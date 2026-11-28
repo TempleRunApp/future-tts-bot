@@ -297,6 +297,7 @@ HELP = ("\U0001F399 أهلاً بك في بوت تقنيات المستقبل ل
  "\U0001F4DE /contact أو زر «تواصل» تحت: واتساب وتيليجرام ورقم الهاتف\n"
  "\U0001F511 /keys أو زر «مفاتيحي» تحت: تحط مفتاحك الخاص لـ Gemini أو Groq أو ElevenLabs (اختياري، بيتخزن مشفر وبس ليك)\n"
  "\U0001F3AD /multi وضع الحوار: كل شخصية بصوت مختلف (اختياري)\n" 
+ "\U0001F3B5 /music موسيقى خلفية، و /effects مؤثرات مثل [باب] (اختياري)\n" 
  "\U0001F539 /help المساعدة\n\n"
  "\U0001F4E2 انضم لمجتمع تقنيات المستقبل:\n"
  "تيليجرام: https://t.me/euvsugxaj\n"
@@ -572,7 +573,9 @@ def parse_multi(text):
     for ln in text.replace("\r","").split("\n"):
         if not ln.strip(): continue
         mm = SPK.match(ln)
-        if mm and len(mm.group(1).split()) <= 3: out.append((mm.group(1).strip(), mm.group(2).strip()))
+        if mm and len(FXTAG.sub("", mm.group(1)).split()) <= 3 and FXTAG.sub("", mm.group(1)).strip():
+            _pre = " ".join(FXTAG.findall(mm.group(1))); _pre = ("".join(f"[{x}]" for x in FXTAG.findall(mm.group(1))) + " ") if _pre else ""
+            out.append((FXTAG.sub("", mm.group(1)).strip(), _pre + mm.group(2).strip()))
         elif out: out[-1] = (out[-1][0], out[-1][1] + " " + ln.strip())
         else: out.append(("الراوي", ln.strip()))
     return out
@@ -584,6 +587,97 @@ def is_fem(name):
 def is_latin(t):
     a = sum(1 for ch in t if ch.isalpha()); l = sum(1 for ch in t if ch.isascii() and ch.isalpha())
     return a > 0 and l / a > 0.6
+MUSIC = {"energetic": ["حماسي", "https://opengameart.org/sites/default/files/megasong_0.mp3", "https://opengameart.org/content/megasong", "Megasong", "emmama"], "calm": ["هادي", "https://opengameart.org/sites/default/files/007_Synthwave_421k.mp3", "https://opengameart.org/content/calm-relax-1-synthwave-421k", "Calm Relax 1 (Synthwave 421k)", "cynicmusic"], "sad": ["حزين", "https://opengameart.org/sites/default/files/Snowfall%20%28Looped%20ver.%29_0.ogg", "https://opengameart.org/content/snowfall", "Snowfall", "kistol"], "epic": ["ملحمي", "https://opengameart.org/sites/default/files/Juhani%20Junkala%20-%20Epic%20Boss%20Battle%20%5BSeamlessly%20Looping%5D.wav", "https://opengameart.org/content/boss-battle-music", "Boss Battle Music", "subspaceaudio"], "battle": ["قتالي", "https://opengameart.org/sites/default/files/CleytonRX%20-%20Battle%20RPG%20Theme_1.mp3", "https://opengameart.org/content/boss-battle-theme", "Boss Battle Theme", "cleytonkauffman"], "suspense": ["تشويق وغموض", "https://opengameart.org/sites/default/files/Night%20of%20the%20Streets_0.mp3", "https://opengameart.org/content/night-of-the-streets-horrorsuspense", "Night of the Streets [Horror/Suspense]", "nene"], "lofi": ["لو-فاي هادئ", "https://opengameart.org/sites/default/files/ChillLofiR_0.mp3", "https://opengameart.org/content/chill-lofi-inspired", "Chill lofi inspired", "omfgdude"], "kids": ["أطفال ومرح", "https://opengameart.org/sites/default/files/carnivalrides.ogg", "https://opengameart.org/content/carnival-rides", "Carnival Rides", "%C3%A9crivain"], "victory": ["انتصار وإيجابي", "https://opengameart.org/sites/default/files/ForgottenVictory.ogg", "https://opengameart.org/content/forgotten-victory", "Forgotten Victory", "yd"], "serene": ["تأمل وصفاء", "https://opengameart.org/sites/default/files/025_A_New_Town.mp3", "https://opengameart.org/content/a-new-town-rpg-theme", "A New Town (RPG Theme)", "cynicmusic"]}
+FX = {"door": ["باب", ["باب", "door"], "https://opengameart.org/sites/default/files/door_preview.ogg", "https://opengameart.org/content/4-door-closes", 3.0, 0.8, "4 Door Closes", "starninjas"], "steps": ["خطوات", ["خطوات", "steps"], "https://opengameart.org/sites/default/files/01-footstep.ogg", "https://opengameart.org/content/footsteps-0", 2.0, 0.9, "Footsteps", "gboxmikefozzy"], "wind": ["رياح", ["رياح", "wind"], "https://opengameart.org/sites/default/files/wind%20woosh%20loop.ogg", "https://opengameart.org/content/wind-whoosh-loop", 3.5, 0.5, "wind whoosh loop", "sketchman3"], "applause": ["تصفيق", ["تصفيق", "applause"], "https://opengameart.org/sites/default/files/applause-clapping-church-crowd-immersive.wav", "https://opengameart.org/content/applause-in-a-large-hall-or-church", 4.0, 0.6, "Applause in a large hall or church", "expl0it3r"], "rain": ["مطر", ["مطر", "rain"], "https://opengameart.org/sites/default/files/audio_preview/1_7.mp3.ogg", "https://opengameart.org/content/rain-loopable", 6.0, 0.5, "Rain (loopable)", "ylmir"], "birds": ["طيور", ["طيور", "birds"], "https://opengameart.org/sites/default/files/birds-isaiah658_0.ogg", "https://opengameart.org/content/ambient-bird-sounds", 6.0, 0.5, "Ambient Bird Sounds", "isaiah658"], "car": ["سيارة", ["سيارة", "car"], "https://opengameart.org/sites/default/files/car_acceleration.ogg", "https://opengameart.org/content/car-sound-effects-pack-low-quality", 3.0, 0.7, "Car Sound Effects Pack (Low Quality)", "ggbotnet"], "phone": ["جرس الباب", ["جرس الباب", "doorbell"], "https://opengameart.org/sites/default/files/doorbell-old-tring.ogg", "https://opengameart.org/content/doorbell-ring", 4.3, 0.8, "Doorbell ring", "?"], "bell": ["جرس", ["جرس", "bell"], "https://opengameart.org/sites/default/files/24.wav", "https://opengameart.org/content/bell-arpeggio-24", 2.6, 0.7, "Bell Arpeggio 24", "cynicmusic"], "water": ["قطرات ماء", ["قطرات", "ماء", "water"], "https://opengameart.org/sites/default/files/audio_preview/atmo.mp3.ogg", "https://opengameart.org/content/dripping-water-loop", 5.0, 0.5, "Dripping water loop", "?"], "fire": ["نار", ["نار", "fire"], "https://opengameart.org/sites/default/files/fire.wav", "https://opengameart.org/content/fireplace-sound-loop", 6.0, 0.5, "Fireplace Sound loop", "pagdev"]}
+
+import wave as _wave
+MC = "/tmp/mcache"; _mlock = threading.Lock()
+FXALIAS = {}
+for _k, _v in FX.items():
+    for _a in _v[1]: FXALIAS[_a.lower()] = _k
+FXTAG = _re.compile(r"\[([^\]\n]{1,20})\]")
+def _dl(url):
+    return urllib.request.urlopen(urllib.request.Request(url.replace(" ", "%20"), headers={"User-Agent": "futuretts/1.0"}), timeout=60).read()
+def asset(kind, key):
+    os.makedirs(MC, exist_ok=True)
+    out = f"{MC}/{kind}_{key}.mp3"
+    if os.path.exists(out) and os.path.getsize(out) > 1000: return out
+    with _mlock:
+        if os.path.exists(out) and os.path.getsize(out) > 1000: return out
+        raw = f"{MC}/{kind}_{key}.src"
+        if kind == "m":
+            open(raw, "wb").write(_dl(MUSIC[key][1]))
+            args = ["ffmpeg","-v","error","-y","-i",raw,"-t","150","-ac","2","-ar","44100","-b:a","64k",out]
+        else:
+            open(raw, "wb").write(_dl(FX[key][2]))
+            if key == "steps":
+                args = ["ffmpeg","-v","error","-y","-i",raw,"-filter_complex","[0:a]asplit=4[a][b][c][d];[b]adelay=450|450[b1];[c]adelay=900|900[c1];[d]adelay=1350|1350[d1];[a][b1][c1][d1]amix=inputs=4:normalize=0","-ac","2","-ar","44100","-b:a","96k",out]
+            else:
+                args = ["ffmpeg","-v","error","-y","-i",raw,"-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","96k",out]
+        subprocess.run(args, check=True, capture_output=True, timeout=120)
+        try: os.remove(raw)
+        except Exception: pass
+    return out
+def split_fx(text):
+    """-> list of ('t', str) / ('x', key); unknown [tags] are dropped"""
+    parts = []; pos = 0
+    for m in FXTAG.finditer(text):
+        if m.start() > pos: parts.append(("t", text[pos:m.start()]))
+        k = FXALIAS.get(m.group(1).strip().lower())
+        if k: parts.append(("x", k))
+        pos = m.end()
+    if pos < len(text): parts.append(("t", text[pos:]))
+    return [(a, b.strip() if a == "t" else b) for a, b in parts if (a == "x" or b.strip())]
+def _norm_wav(raw, mime):
+    ogg = to_ogg(raw, mime)
+    d = tempfile.mkdtemp(); i = os.path.join(d, "i.ogg"); o = os.path.join(d, "o.wav")
+    open(i, "wb").write(ogg)
+    subprocess.run(["ffmpeg","-v","error","-y","-i",i,"-af","loudnorm=I=-19:TP=-2:LRA=7,aresample=24000","-ac","1","-sample_fmt","s16",o], check=True, capture_output=True, timeout=120)
+    return o
+def assemble(pieces, music):
+    """pieces: ('s', raw, mime) or ('x', key). Returns (ogg_bytes, notes)."""
+    d = tempfile.mkdtemp(); notes = []
+    frames = []; t = 0.0; fxs = []
+    def sil(sec): return b"\x00\x00" * int(24000 * sec)
+    for p in pieces:
+        if p[0] == "s":
+            for (raw, mime) in p[1]:
+                w = _norm_wav(raw, mime)
+                with _wave.open(w, "rb") as wf: fr = wf.readframes(wf.getnframes()); n = wf.getnframes()
+                frames.append(fr); t += n / 24000.0
+            frames.append(sil(0.4)); t += 0.4
+        else:
+            fxs.append((p[1], max(0.0, t - 0.25)))
+            frames.append(sil(0.5)); t += 0.5
+    sp = os.path.join(d, "speech.wav")
+    with _wave.open(sp, "wb") as wf:
+        wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(24000); wf.writeframes(b"".join(frames))
+    tot = t
+    inputs = ["-i", sp]; fl = []; idx = 1; fxl = []
+    for k, at in fxs:
+        try: f = asset("x", k)
+        except Exception: notes.append("fx"); continue
+        dur = FX[k][4]; vol = FX[k][5]
+        inputs += ["-i", f]
+        fl.append(f"[{idx}:a]atrim=0:{dur},asetpts=N/SR/TB,afade=t=out:st={max(0,dur-0.5)}:d=0.5,volume={vol},adelay={int(at*1000)}|{int(at*1000)},aformat=channel_layouts=mono[x{idx}]"); fxl.append(f"[x{idx}]"); idx += 1
+    mpath = None
+    if music:
+        try: mpath = asset("m", music)
+        except Exception: notes.append("music")
+    parts = ["[sp0]"]
+    fl.insert(0, "[0:a]aformat=channel_layouts=mono,asplit=2[sp0][sc]" if mpath else "[0:a]aformat=channel_layouts=mono[sp0]")
+    if mpath:
+        inputs += ["-stream_loop", "-1", "-i", mpath]
+        fo = max(0.0, tot - 2.5)
+        fl.append(f"[{idx}:a]atrim=0:{tot},asetpts=N/SR/TB,aformat=channel_layouts=mono,volume=0.22,afade=t=out:st={fo}:d=2.5[m]")
+        fl.append("[m][sc]sidechaincompress=threshold=0.02:ratio=12:attack=15:release=500:makeup=1[duck]")
+        parts.append("[duck]")
+    parts += fxl
+    fl.append("".join(parts) + f"amix=inputs={len(parts)}:duration=longest:normalize=0,alimiter=limit=0.95,atrim=0:{tot}[o]")
+    out = os.path.join(d, "o.ogg")
+    subprocess.run(["ffmpeg","-v","error","-y",*inputs,"-filter_complex",";".join(fl),"-map","[o]","-c:a","libopus","-b:a","48k",out], check=True, capture_output=True, timeout=300)
+    return open(out, "rb").read(), notes
+
 POOLS = {
  "e": (MV, FV),
  "g": (["g:Puck","g:Charon","g:Fenrir","g:Orus"], ["g:Kore","g:Zephyr","g:Aoede","g:Leda"]),
@@ -639,37 +733,78 @@ def multi_line(uid, eng, vid, evoice, t, style, state):
     except Exception:
         if not (eng == "e" or is_latin(t)): state["fb"] = True; state["nfail"] = state.get("nfail", 0) + 1
         return [edge_safe(c, evoice if is_latin(t) else FV[0] if vid in POOLS[eng][1] else MV[0], style) for c in chunks(t)]
-def multi_speak(chat_id, uid, text, mid, lines):
-    s = st(uid); lines = lines[:80]; eng = s.get("mengine", "auto")
+def multi_speak(chat_id, uid, text, mid, lines, solo=False):
+    s = st(uid); lines = lines[:80]
+    segs = []  # ('t', name, text) / ('x', key)
+    for nm, tx in lines:
+        for kind, v in split_fx(tx):
+            segs.append(("t", nm, v) if kind == "t" else ("x", v))
+    speech = [x for x in segs if x[0] == "t"]
+    if not speech:
+        tg("sendMessage", chat_id=chat_id, text="مفيش كلام أحوله، في مؤثرات بس.", reply_to_message_id=mid); return
     names = []
-    for nm, _ in lines:
-        if nm not in names: names.append(nm)
-    total = sum(len(t) for _, t in lines)
+    for x in speech:
+        if x[1] not in names: names.append(x[1])
+    total = sum(len(x[2]) for x in speech)
     note = ""
-    if eng == "auto":
-        eng = "g" if (ukey(uid, "g") or not gem_ok(uid, total)) else "e"
-    elif eng != "e":
+    if solo:
+        vid0 = s["voice"]; eng = vid0[0] if vid0[:2] in ("e:","g:","q:","x:","v:","o:") else "e"
+    else:
+        eng = s.get("mengine", "auto")
+        if eng == "auto":
+            eng = "g" if (ukey(uid, "g") or not gem_ok(uid, total)) else "e"
+    if eng != "e":
         chk = {"g": lambda: None if ukey(uid,"g") else gem_ok(uid,total), "q": lambda: None if ukey(uid,"q") else groq_ok(uid,total),
                "x": lambda: None if ukey(uid,"x") else eleven_ok(uid,total), "v": lambda: voxa_ok(uid,total), "o": lambda: oss_ok(uid,total)}[eng]()
         if chk:
             eng = "e"; note = "\nرصيدك اليومي في المحرك اللي اخترته خلص، فهستخدم Microsoft Edge المجاني."
-    if eng == "o" and len(lines) > 12:
-        lines = lines[:12]; note += "\nAether Voices بطيئة، فهحول أول 12 سطر بس."
-    cast = multi_cast(uid, names, eng)
-    tg("sendMessage", chat_id=chat_id, text="المحرك: " + ENG_NAMES[eng] + "\nالشخصيات: " + "، ".join(f"{n} ({'بنت' if cast[n][0]=='f' else 'ولد'})" for n in names) + note + "\nجاري التحويل، استنى لحظات.", reply_to_message_id=mid)
-    items = []; budget = MAXTOTAL; state = {}
-    for nm, t in lines:
-        t = t[:budget]; budget -= len(t)
+    if eng == "o" and len(speech) > 12:
+        keep = 0; ns = []
+        for x in segs:
+            if x[0] == "t":
+                keep += 1
+                if keep > 12: continue
+            ns.append(x)
+        segs = ns; speech = [x for x in segs if x[0] == "t"]; note += "\nAether Voices بطيئة، فهحول أول 12 سطر بس."
+    if solo:
+        _v = s["voice"]
+        if eng == "e" and not _v.startswith("e:"): _v = edge_fallback(s)
+        cast = {"*": ("m", _v, "en-US-JennyNeural")}
+        names = ["*"]
+    else:
+        cast = multi_cast(uid, names, eng)
+    mk = s.get("music")
+    head = ("المحرك: " + ENG_NAMES[eng] + "\nالشخصيات: " + "، ".join(f"{n} ({'بنت' if cast[n][0]=='f' else 'ولد'})" for n in names) + "\n") if not solo else ""
+    tg("sendMessage", chat_id=chat_id, text=head + ("الموسيقى: " + MUSIC[mk][0] + "\n" if mk in MUSIC else "") + note.strip() + "\nجاري التحويل، استنى لحظات.", reply_to_message_id=mid)
+    pieces = []; budget = MAXTOTAL; state = {}; allitems = []
+    for x in segs:
+        if x[0] == "x": pieces.append(("x", x[1])); continue
+        nm, t = x[1], x[2][:max(budget, 0)]; budget -= len(t)
         if not t.strip(): continue
         tg("sendChatAction", chat_id=chat_id, action="record_voice")
-        items += multi_line(uid, eng, cast[nm][1], cast[nm][2], t, s.get("style","normal"), state)
+        it = multi_line(uid, eng, cast[nm][1], cast[nm][2], t, s.get("style","normal"), state)
+        pieces.append(("s", it)); allitems += it
         if budget <= 0: break
     if state.get("used"):
         {"g": gem_add, "q": groq_add, "x": eleven_add, "v": voxa_add, "o": oss_add}[eng](uid, state["used"]) if not (eng in ("g","q","x") and ukey(uid, eng)) else None
     if state.get("fb"): tg("sendMessage", chat_id=chat_id, text="بعض الأسطر ما اشتغلتش على " + ENG_NAMES[eng] + " فحولتها بصوت Edge.")
-    ok = all("mpeg" in m for r, m in items)
-    data = b"".join(r for r, m in items) if ok else merge_ogg([to_ogg(r, m) for r, m in items])
-    tg_voice(chat_id, data, f"{BRAND} | حوار متعدد الأصوات | {ENG_NAMES[eng]}", mid, "mp3" if ok else "ogg", "audio/mpeg" if ok else "audio/ogg")
+    try:
+        data, notes = assemble(pieces, mk if mk in MUSIC else None)
+        if "music" in notes: tg("sendMessage", chat_id=chat_id, text="الموسيقى مش متاحة دلوقتي، بعتّ الصوت من غيرها.")
+        if "fx" in notes: tg("sendMessage", chat_id=chat_id, text="بعض المؤثرات مش متاحة دلوقتي وتخطيتها.")
+        ext, ct = "ogg", "audio/ogg"
+    except Exception:
+        import traceback as _tb; _tb.print_exc()
+        ok = all("mpeg" in m for r, m in allitems)
+        data = b"".join(r for r, m in allitems) if ok else merge_ogg([to_ogg(r, m) for r, m in allitems])
+        ext, ct = ("mp3", "audio/mpeg") if ok else ("ogg", "audio/ogg")
+        tg("sendMessage", chat_id=chat_id, text="ما قدرتش أضبط الصوت والموسيقى، بعتّ الصوت عادي.")
+    tg_voice(chat_id, data, f"{BRAND} | " + ("حوار متعدد الأصوات | " + ENG_NAMES[eng] if not solo else "مؤثرات وموسيقى | " + ENG_NAMES[eng]), mid, ext, ct)
+def music_kb():
+    its = [{"text": "🎵 " + v[0], "callback_data": "mu:" + k} for k, v in MUSIC.items()]
+    return {"inline_keyboard": kb_rows(its, 2) + [[{"text": "بدون موسيقى", "callback_data": "mu:none"}]]}
+EFFECTS_TEXT = ("🔊 المؤثرات الصوتية\n\nاكتب اسم المؤثر بين قوسين مربعين في النص، وهو بيتحط بعد الكلام اللي قبله (أو قبل الكلام لو كتبته أول السطر). مثال:\nالراوي: دخل أحمد البيت [باب]\n\nالمؤثرات المتاحة:\n" + "\n".join("• [" + v[0] + "] أو [" + v[1][-1] + "]" for v in FX.values()) + "\n\nأي وسم مش معروف بيتشال ومش بيتقري. شغال مع الوضع العادي ووضع الحوار.")
+CREDITS_TEXT = "🎼 مصادر الموسيقى والمؤثرات (كلها CC0 ملك عام من OpenGameArt):\n" + "\n".join(f"• {v[3]} - {v[4]}" for v in list(MUSIC.values()) + [[0,0,0,x[6],x[7]] for x in FX.values()])
 MULTI_HELP = ("\U0001F3AD وضع الحوار (اختياري)\n\n"
  "بيحول النص اللي فيه شخصيات لصوت واحد، وكل شخصية بصوت مختلف.\n"
  "اكتب كل سطر كده: اسم الشخصية: الكلام\n"
@@ -687,9 +822,15 @@ def speak(chat_id, uid, text, mid):
         _ln = parse_multi(text)
         if len({n for n,_ in _ln}) >= 2:
             try: multi_speak(chat_id, uid, text, mid, _ln); return
-            except Exception as _e:
+            except Exception:
                 import traceback as _tb; _tb.print_exc()
-                tg('sendMessage', chat_id=chat_id, text='حصلت مشكلة في وضع الحوار، هحول النص عادي. [dbg ' + type(_e).__name__ + ': ' + str(_e)[:120] + ']')
+                tg('sendMessage', chat_id=chat_id, text='حصلت مشكلة في وضع الحوار، هحول النص عادي.')
+    if FXTAG.search(text) or s.get('music') in MUSIC:
+        try: multi_speak(chat_id, uid, text, mid, [("*", text)], solo=True); return
+        except Exception:
+            import traceback as _tb; _tb.print_exc()
+            tg('sendMessage', chat_id=chat_id, text='حصلت مشكلة في المؤثرات والموسيقى، هحول النص عادي.')
+            text = FXTAG.sub('', text).strip()
     cs = chunks(text[:MAXTOTAL], 190 if s["voice"].startswith("q:") else 200 if s["voice"].startswith("v:") else 150 if s["voice"].startswith("o:") else MAXCH)
     if len(text) > MAXTOTAL:
         tg("sendMessage", chat_id=chat_id, text=f"النص طويل، هحول أول {MAXTOTAL} حرف بس.", reply_to_message_id=mid)
@@ -831,6 +972,13 @@ def on_message(m):
     elif cmd in ("/keys","/key","/mykeys"): tg("sendMessage", chat_id=chat_id, text=keys_text(uid), reply_markup=keys_kb(uid))
     elif cmd in ("/cancel","/الغاء"): await_key.pop(uid, None); tg("sendMessage", chat_id=chat_id, text="تمام، لغيت.")
     elif cmd in ("/voice","/language"): tg("sendMessage", chat_id=chat_id, text=LANG_PROMPT, reply_markup=lang_kb())
+    elif cmd == "/music":
+        cur = st(uid).get("music")
+        tg("sendMessage", chat_id=chat_id, text="🎵 الموسيقى الخلفية: " + (("شغالة (" + MUSIC[cur][0] + ")") if cur in MUSIC else "مقفولة") + "\nاختار نوع الموسيقى اللي تحبها تحت الصوت. بتتقص على طول الكلام وبتنزل لما حد يتكلم.", reply_markup=music_kb())
+    elif cmd in ("/effects","/sfx"):
+        tg("sendMessage", chat_id=chat_id, text=EFFECTS_TEXT)
+    elif cmd == "/credits":
+        tg("sendMessage", chat_id=chat_id, text=CREDITS_TEXT, disable_web_page_preview=True)
     elif cmd == "/multi":
         a = (text.split()[1:2] or [""])[0].lower()
         if a in ("off","ايقاف","إيقاف","اقفل"):
@@ -890,6 +1038,11 @@ def on_cb(q):
         tg("sendMessage", chat_id=chat_id, text=keys_text(uid), reply_markup=keys_kb(uid)); return
     if d == "ct":
         tg("sendMessage", chat_id=chat_id, text=CONTACT_TEXT, reply_markup=contact_kb()); return
+    if d.startswith("mu:"):
+        k = d[3:]; s = st(uid)
+        if k == "none": s["music"] = None; save(); tg("sendMessage", chat_id=chat_id, text="تمام، من غير موسيقى.")
+        elif k in MUSIC: s["music"] = k; save(); tg("sendMessage", chat_id=chat_id, text="تمام، الموسيقى: " + MUSIC[k][0] + ". هتتحط تحت أي صوت تبعته، وبتتقص على طوله. لإيقافها: /music وبدون موسيقى.")
+        return
     if d.startswith("me:"):
         e = d[3:]; s = st(uid)
         if e == "off": s["multi"] = False; save(); tg("sendMessage", chat_id=chat_id, text="تم إيقاف وضع الحوار."); return
@@ -985,6 +1138,8 @@ if __name__ == "__main__":
             {"command":"voice","description":"اختيار اللغة والصوت"},
             {"command":"style","description":"اختيار طريقة الإلقاء"},
             {"command":"multi","description":"وضع الحوار: كل شخصية بصوت (اختياري)"},
+            {"command":"music","description":"موسيقى خلفية تحت الصوت (اختياري)"},
+            {"command":"effects","description":"مؤثرات صوتية بالوسوم مثل [باب]"},
             {"command":"keys","description":"مفاتيحي: أضف مفتاحك الخاص (اختياري)"},
             {"command":"contact","description":"تواصل معنا"},
             {"command":"quota","description":"رصيدي المتبقي النهارده"},

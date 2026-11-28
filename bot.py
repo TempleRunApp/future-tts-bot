@@ -297,7 +297,7 @@ def disp(vid):
     if vid.startswith("q:"):
         lg, vn = vid[2:].split("-", 1); return "Groq " + vn
     if vid.startswith("g:"): return "Gemini "+vid[2:]
-    if vid.startswith("v:"): return "أصوات طبيعية "+vid[2:]
+    if vid.startswith("v:"): return "ViSCO-Ai "+vid[2:]
     if vid.startswith("o:"): return OSS_VOICES[vid[2:]][0].split(" (")[0] + (" - Meta MMS (CC BY-NC 4.0)" if vid == "o:mms" else " - Aether Voices")
     if vid.startswith("x:"): return "ElevenLabs " + ELEVEN_VOICES.get(vid[2:], "").split(" ")[0]
     v = EDGE.get(vid[2:]); return (v["ShortName"] if v else vid[2:])
@@ -325,7 +325,7 @@ def edge_label(k,v):
 def voice_kb(lang, uid=None):
     its=[{"text":"⭐ أصوات Gemini الطبيعية","callback_data":"G:"+lang}]
     its.append({"text":"🌌 Aether Voices (4 أصوات)","callback_data":"O:"+lang})
-    if VOXA_KEY: its.append({"text":"🌟 أصوات طبيعية (10 أصوات)","callback_data":"V:"+lang})
+    if VOXA_KEY: its.append({"text":"🌟 ViSCO-Ai (10 أصوات)","callback_data":"V:"+lang})
     if (GROQ_KEYS or (uid and ukey(uid,"q"))) and lang in GROQ_VOICES: its.append({"text":"🎙 أصوات Groq" + (" (لهجة سعودية)" if lang=="ar" else ""),"callback_data":"Q:"+lang})
     if ELEVEN_KEYS or (uid and ukey(uid,"x")): its.append({"text":"🎧 أصوات ElevenLabs (إنجليزي أساسًا)","callback_data":"X:"+lang})
     its+=[{"text":edge_label(k,v),"callback_data":"v:e:"+k} for k,v in EDGE.items() if k.startswith(lang+"-")]
@@ -579,7 +579,7 @@ POOLS = {
  "v": (["v:egyptianm","v:adrian","v:amr","v:issam"], ["v:sarah","v:huda"]),
  "o": (["o:kareem","o:clartts"], ["o:emirati","o:mms"]),
 }
-ENG_NAMES = {"auto":"تلقائي","e":"Microsoft Edge","g":"Gemini","q":"Groq","x":"ElevenLabs","v":"أصوات طبيعية","o":"Aether Voices"}
+ENG_NAMES = {"auto":"تلقائي","e":"Microsoft Edge","g":"Gemini","q":"Groq","x":"ElevenLabs","v":"ViSCO-Ai","o":"Aether Voices"}
 def multi_engines(uid):
     out = ["auto", "e", "g"]
     if GROQ_KEYS or ukey(uid, "q"): out.append("q")
@@ -711,7 +711,7 @@ def speak(chat_id, uid, text, mid):
         why = voxa_ok(uid, total)
         if why:
             vid = edge_fallback(s)
-            tg("sendMessage", chat_id=chat_id, text=("خلص رصيدك اليومي من أصوات طبيعية، فهحول بصوت Edge المجاني. الرصيد بيتجدد بكرة." if why == "user" else "أصوات طبيعية مش متاحة دلوقتي، هحول بصوت Edge المجاني."))
+            tg("sendMessage", chat_id=chat_id, text=("خلص رصيدك اليومي من ViSCO-Ai، فهحول بصوت Edge المجاني. الرصيد بيتجدد بكرة." if why == "user" else "ViSCO-Ai مش متاحة دلوقتي، هحول بصوت Edge المجاني."))
             cs = chunks(text[:MAXTOTAL])
         else:
             try:
@@ -721,7 +721,7 @@ def speak(chat_id, uid, text, mid):
                 voxa_add(uid, total)
             except Exception:
                 items = []; vid = edge_fallback(s); cs = chunks(text[:MAXTOTAL])
-                tg("sendMessage", chat_id=chat_id, text="أصوات طبيعية مش متاحة دلوقتي (السيرفر بتاعها مجاني وممكن يقف)، حولت بصوت Edge.")
+                tg("sendMessage", chat_id=chat_id, text="ViSCO-Ai مش متاحة دلوقتي (السيرفر بتاعها مجاني وممكن يقف)، حولت بصوت Edge.")
     elif vid.startswith("o:") and vid[2:] in OSS_VOICES:
         why = oss_ok(uid, total)
         if why:
@@ -889,7 +889,7 @@ def on_cb(q):
     elif d.startswith("Q:") and (GROQ_KEYS or ukey(uid,"q")) and d[2:] in GROQ_VOICES:
         show(chat_id, "أصوات Groq (رصيدها اليومي صغير، ولما يخلص بحول بصوت Edge):", groq_kb(d[2:]), q)
     elif d.startswith("V:") and VOXA_KEY:
-        show(chat_id, "أصوات طبيعية. الأصوات سارة وأدريان لكل اللغات، والباقي عربي، ومصري ويمني. لو الخدمة وقفت بحول بصوت Edge:", vox_kb(d[2:]), q)
+        show(chat_id, "ViSCO-Ai. الأصوات سارة وأدريان لكل اللغات، والباقي عربي، ومصري ويمني. لو الخدمة وقفت بحول بصوت Edge:", vox_kb(d[2:]), q)
     elif d.startswith("O:"):
         show(chat_id, "Aether Voices، شغالة جوه البوت. الصوت الأول ممكن ياخد وقت زيادة.\n" + OSS_CREDITS + "\nصوت MMS من Meta للاستخدام غير التجاري فقط.", oss_kb(d[2:]), q)
     elif d.startswith("X:") and (ELEVEN_KEYS or ukey(uid,"x")):

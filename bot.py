@@ -120,12 +120,22 @@ def enc(s):
 def dec(s):
     try: return _ks(base64.b64decode(s)).decode()
     except Exception: return ""
+MAXKEYS = 5
 def ukey(uid, eng):
     v = (state.get(str(uid)) or {}).get("keys", {}).get(eng)
-    return dec(v) if v else ""
+    if not v: return []
+    if isinstance(v, str): v = [v]
+    return [k for k in (dec(x) for x in v) if k]
+def add_ukey(uid, eng, key):
+    s = st(uid); ks = s.setdefault("keys", {})
+    cur = ks.get(eng) or []
+    if isinstance(cur, str): cur = [cur]
+    if enc(key) in cur or key in ukey(uid, eng): return "dup"
+    if len(cur) >= MAXKEYS: return "full"
+    cur.append(enc(key)); ks[eng] = cur; save(); return "ok"
 def set_ukey(uid, eng, key):
     s = st(uid); ks = s.setdefault("keys", {})
-    if key: ks[eng] = enc(key)
+    if key: ks[eng] = [enc(key)]
     else: ks.pop(eng, None)
     save()
 def mask(k):
@@ -142,22 +152,20 @@ def check_key(eng, key):
     except Exception:
         return False
 await_key = {}
+def _kline(name, lst):
+    return name + ": " + (("✅ " + str(len(lst)) + " من " + str(MAXKEYS) + " (" + "، ".join(mask(k) for k in lst) + ")") if lst else "❌ مش متسجل")
 def keys_text(uid):
-    q = ukey(uid, "q"); x = ukey(uid, "x"); g = ukey(uid, "g")
-    return ("\U0001F511 \u0645\u0641\u0627\u062a\u064a\u062d\u064a\n\n"
-      "\u0644\u0648 \u0639\u0646\u062f\u0643 \u0645\u0641\u062a\u0627\u062d API \u062e\u0627\u0635 \u0628\u0643\u060c \u062d\u0637\u0647 \u0647\u0646\u0627 \u0648\u0627\u0644\u0628\u0648\u062a \u0647\u064a\u0633\u062a\u062e\u062f\u0645\u0647 \u0644\u064a\u0643 \u0627\u0646\u062a \u0628\u0633\u060c \u0648\u0645\u0634 \u0628\u064a\u062a\u062d\u0633\u0628 \u0645\u0646 \u0631\u0635\u064a\u062f \u0627\u0644\u0628\u0648\u062a.\n\n"
-      + "Groq: " + (("\u2705 \u0645\u062a\u0633\u062c\u0644 " + mask(q)) if q else "\u274c \u0645\u0634 \u0645\u062a\u0633\u062c\u0644") + "\n"
-      + "ElevenLabs: " + (("\u2705 \u0645\u062a\u0633\u062c\u0644 " + mask(x)) if x else "\u274c \u0645\u0634 \u0645\u062a\u0633\u062c\u0644") + "\n"
-      + "Gemini: " + (("\u2705 \u0645\u062a\u0633\u062c\u0644 " + mask(g)) if g else "\u274c \u0645\u0634 \u0645\u062a\u0633\u062c\u0644") + "\n\n"
-      "\u0645\u0641\u0627\u062a\u064a\u062d \u0627\u0644\u0628\u0648\u062a \u0645\u062a\u0648\u0641\u0631\u0629 \u0628\u062f\u0648\u0646 \u0645\u0641\u062a\u0627\u062d \u062e\u0627\u0635\u060c \u0648\u0644\u0648 \u062d\u0637\u064a\u062a \u0645\u0641\u062a\u0627\u062d\u0643 \u0627\u0644\u062e\u0627\u0635 \u0628\u064a\u0628\u0642\u0649 \u0644\u064a\u0643 \u0627\u0646\u062a \u0648\u0628\u0644\u0627 \u062d\u062f \u062f\u0627\u062e\u0644 \u0627\u0644\u0631\u0635\u064a\u062f \u0627\u0644\u0645\u0634\u062a\u0631\u0643.\n"
-      "\u0627\u0644\u0645\u0641\u062a\u0627\u062d \u0628\u064a\u062a\u062e\u0632\u0646 \u0645\u0634\u0641\u0631 \u0648\u0628\u0633 \u0644\u064a\u0643\u060c \u0648\u0628\u064a\u062a\u0645\u0633\u062d \u0645\u0646 \u0627\u0644\u0634\u0627\u062a \u0628\u0639\u062f \u0645\u0627 \u062a\u062d\u0637\u0647.")
+    return ("🔑 مفاتيحي\n\n"
+      "لو عندك مفاتيح API خاصة بيك، ضيفها هنا (لحد 5 مفاتيح لكل محرك). البوت هيستخدمها بالتبادل، ولو واحد خلص أو وقف بيكمل بالتاني.\n"
+      "المفاتيح بتتخزن مشفرة ولك انت بس، ومستخدمة بدون رصيد يومي من البوت.\n\n"
+      + _kline("Gemini", ukey(uid, "g")) + "\n" + _kline("Groq", ukey(uid, "q")) + "\n" + _kline("ElevenLabs", ukey(uid, "x")) + "\n\n"
+      "مفاتيح البوت العامة شغالة بدون مفتاح خاص. لمسح مفاتيح محرك، استخدم زر المسح تحت.")
 def keys_kb(uid):
-    rows = [[{"text": ("\u062a\u063a\u064a\u064a\u0631 \u0645\u0641\u062a\u0627\u062d Gemini" if ukey(uid, "g") else "\u0625\u0636\u0627\u0641\u0629 \u0645\u0641\u062a\u0627\u062d Gemini"), "callback_data": "kg"}],
-            [{"text": ("\u062a\u063a\u064a\u064a\u0631 \u0645\u0641\u062a\u0627\u062d Groq" if ukey(uid, "q") else "\u0625\u0636\u0627\u0641\u0629 \u0645\u0641\u062a\u0627\u062d Groq"), "callback_data": "kq"}],
-            [{"text": ("\u062a\u063a\u064a\u064a\u0631 \u0645\u0641\u062a\u0627\u062d ElevenLabs" if ukey(uid, "x") else "\u0625\u0636\u0627\u0641\u0629 \u0645\u0641\u062a\u0627\u062d ElevenLabs"), "callback_data": "kx"}]]
-    if ukey(uid, "g"): rows.append([{"text": "\u0645\u0633\u062d \u0645\u0641\u062a\u0627\u062d Gemini", "callback_data": "dg"}])
-    if ukey(uid, "q"): rows.append([{"text": "\u0645\u0633\u062d \u0645\u0641\u062a\u0627\u062d Groq", "callback_data": "dq"}])
-    if ukey(uid, "x"): rows.append([{"text": "\u0645\u0633\u062d \u0645\u0641\u062a\u0627\u062d ElevenLabs", "callback_data": "dx"}])
+    def lab(n, e): return f"إضافة مفتاح {n} ({len(ukey(uid, e))}/{MAXKEYS})"
+    rows = [[{"text": lab("Gemini", "g"), "callback_data": "kg"}], [{"text": lab("Groq", "q"), "callback_data": "kq"}], [{"text": lab("ElevenLabs", "x"), "callback_data": "kx"}]]
+    if ukey(uid, "g"): rows.append([{"text": "مسح كل مفاتيح Gemini", "callback_data": "dg"}])
+    if ukey(uid, "q"): rows.append([{"text": "مسح كل مفاتيح Groq", "callback_data": "dq"}])
+    if ukey(uid, "x"): rows.append([{"text": "مسح كل مفاتيح ElevenLabs", "callback_data": "dx"}])
     return {"inline_keyboard": rows}
 
 def tg(method, **p):
@@ -208,11 +216,11 @@ def edge_tts_run(text, voice, style):
 LANGNAMES = {"ar":"العربية","en":"English","fr":"Français","de":"Deutsch","es":"Español","tr":"Türkçe","it":"Italiano","ru":"Русский","fa":"فارسی","ur":"اردو","hi":"हिन्दी","pt":"Português","id":"Indonesia","zh":"中文","ja":"日本語","ko":"한국어"}
 _ki = [0]
 def gemini_tts(text, voice, style, own=None):
-    pool = [own] if own else GKEYS
+    pool = own if isinstance(own, list) else [own] if own else GKEYS
     last = None
     for model in MODELS:
         for _ in range(len(pool)):
-            key = own or pool[_ki[0] % len(pool)]
+            key = pool[_ki[0] % len(pool)]
             body = {"contents":[{"parts":[{"text": text}]}],
                     "generationConfig":{"responseModalities":["AUDIO"],
                       "speechConfig":{"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":voice}}}}}
@@ -224,6 +232,7 @@ def gemini_tts(text, voice, style, own=None):
                 j = json.load(urllib.request.urlopen(r, timeout=90))
                 for p in j["candidates"][0]["content"]["parts"]:
                     if "inlineData" in p:
+                        if own and len(pool) > 1: _ki[0] += 1
                         return base64.b64decode(p["inlineData"]["data"]), p["inlineData"].get("mimeType","")
                 last = "no audio"
             except urllib.error.HTTPError as e:
@@ -374,19 +383,21 @@ GROQ_VOICES = {"ar": ("canopylabs/orpheus-arabic-saudi", {"abdullah":"عبدال
 _gi = [0]
 def groq_tts(text, lang, voice, own=None):
     model = GROQ_VOICES[lang][0]
-    pool = [own] if own else GROQ_KEYS
+    pool = own if isinstance(own, list) else [own] if own else GROQ_KEYS
     last = None
     for _ in range(len(pool)):
-        key = own or pool[_gi[0] % len(pool)]
+        key = pool[_gi[0] % len(pool)]
         body = {"model": model, "input": text, "voice": voice, "response_format": "wav"}
         r = urllib.request.Request("https://api.groq.com/openai/v1/audio/speech", json.dumps(body).encode(),
                                    {"Content-Type": "application/json", "Authorization": "Bearer " + key, "User-Agent": "futuretts/1.0"})
         try:
-            return urllib.request.urlopen(r, timeout=90).read(), "audio/wav"
+            _o = urllib.request.urlopen(r, timeout=90).read()
+            if own and len(pool) > 1: _gi[0] += 1
+            return _o, "audio/wav"
         except urllib.error.HTTPError as e:
             try: last = str(e.code) + ":" + e.read().decode()[:160]
             except Exception: last = str(e.code)
-            if e.code in (429, 403) and not own: _gi[0] += 1
+            if e.code in (429, 403, 401): _gi[0] += 1
         except Exception as e:
             last = str(e)
     raise RuntimeError(last)
@@ -398,18 +409,20 @@ ELEVEN_VOICES = {"CwhRBWXzGAHq8TQ4Fs17":"Roger (رجل)","JBFqnCBsd6RMkjVDRZzb":
 _ei = [0]
 eusage = {"day": "", "u": {}, "g": 0}
 def eleven_tts(text, vid, own=None):
-    pool = [own] if own else ELEVEN_KEYS
+    pool = own if isinstance(own, list) else [own] if own else ELEVEN_KEYS
     last = None
     for _ in range(len(pool)):
-        key = own or pool[_ei[0] % len(pool)]
+        key = pool[_ei[0] % len(pool)]
         body = {"text": text, "model_id": "eleven_multilingual_v2"}
         r = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{vid}?output_format=mp3_44100_64", json.dumps(body).encode(),
                                    {"Content-Type": "application/json", "xi-api-key": key, "User-Agent": "futuretts/1.0"})
         try:
-            return urllib.request.urlopen(r, timeout=90).read(), "audio/mpeg"
+            _o = urllib.request.urlopen(r, timeout=90).read()
+            if own and len(pool) > 1: _ei[0] += 1
+            return _o, "audio/mpeg"
         except urllib.error.HTTPError as e:
             last = str(e.code)
-            if e.code in (401, 402, 403, 429) and not own: _ei[0] += 1
+            if e.code in (401, 402, 403, 429): _ei[0] += 1
         except Exception as e:
             last = str(e)
     raise RuntimeError(last)
@@ -661,7 +674,7 @@ MULTI_HELP = ("\U0001F3AD وضع الحوار (اختياري)\n\n"
 
 def speak(chat_id, uid, text, mid):
     s = st(uid)
-    text = text.strip()
+    text = text.replace('\\n', '\n').replace('\\r', '').strip()
     if s.get('multi'):
         _ln = parse_multi(text)
         if len({n for n,_ in _ln}) >= 2:
@@ -834,8 +847,10 @@ def on_message(m):
             if not check_key(eng, k):
                 await_key[uid] = eng
                 tg("sendMessage", chat_id=chat_id, text="المفتاح مش شغال (المزود رفضه). راجع المفتاح وجرب تاني، أو /cancel."); return
-            set_ukey(uid, eng, k)
-            tg("sendMessage", chat_id=chat_id, text=f"تم حفظ مفتاحك لـ {'Gemini' if eng=='g' else 'Groq' if eng=='q' else 'ElevenLabs'} ({mask(k)}) وهستخدمه ليك انت بس. المفتاح مشفر ومربوط بحسابك.")
+            r = add_ukey(uid, eng, k); nm = 'Gemini' if eng=='g' else 'Groq' if eng=='q' else 'ElevenLabs'
+            if r == 'dup': tg("sendMessage", chat_id=chat_id, text="المفتاح ده متسجل قبل كده.")
+            elif r == 'full': tg("sendMessage", chat_id=chat_id, text=f"وصلت للحد الأقصى ({MAXKEYS} مفاتيح) لـ {nm}. امسح المفاتيح من /keys وضيف من جديد.")
+            else: tg("sendMessage", chat_id=chat_id, text=f"تم حفظ مفتاحك لـ {nm} ({mask(k)}). عندك دلوقتي {len(ukey(uid, eng))} من {MAXKEYS}، هستخدمهم بالتبادل ليك انت بس. المفتاح مشفر ومربوط بحسابك. تقدر تبعت مفتاح تاني من /keys.")
             return
         if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
         if not st(uid).get("chosen"):
@@ -877,6 +892,8 @@ def on_cb(q):
         show(chat_id, f"اختار الصوت للغة {LANGNAMES.get(l,l)}:", voice_kb(l, uid), q)
     elif d.startswith("G:"):
         show(chat_id, "أصوات Gemini الطبيعية (بتقرا أي لغة):", gem_kb(d[2:]), q)
+    elif d in ("kg","kq","kx") and len(ukey(uid, d[1])) >= MAXKEYS:
+        tg("sendMessage", chat_id=chat_id, text=f"وصلت للحد الأقصى ({MAXKEYS} مفاتيح) للمحرك ده. امسحهم الأول بزر المسح وضيف من جديد.")
     elif d == "kg":
         await_key[uid] = "g"
         tg("sendMessage", chat_id=chat_id, text="ابعت مفتاح Gemini بتاعك في رسالة لوحده هنا.\nهتجيبه مجانًا من aistudio.google.com/apikey.\nهشيل رسالتك من الشات بعد الحفظ. لو غيرت رأيك ابعت /cancel.")

@@ -550,6 +550,24 @@ def gstatus_text(uid=None):
     with ThreadPoolExecutor(8) as ex: res = list(ex.map(lambda j: _gtest(j[1], j[2]), jobs))
     for (lab, k, m), r in zip(jobs, res): out.append("%s [%s]: %s" % (lab, m, r))
     return "\n".join(out)
+def _gproj(k):
+    try:
+        r = urllib.request.Request("https://youtube.googleapis.com/youtube/v3/videoCategories?part=snippet&regionCode=US&key=" + k, headers={"User-Agent":"futuretts/1.0"})
+        urllib.request.urlopen(r, timeout=25).read(); return "مفتوح (مفيش رقم)"
+    except urllib.error.HTTPError as e:
+        b = e.read().decode("utf-8","replace")
+        m = _re.search(r"project[ =:/]+(\d{6,15})", b)
+        return ("project " + m.group(1)) if m else "HTTP %s بدون رقم مشروع: %s" % (e.code, _re.sub(r"\s+", " ", b)[:120])
+    except Exception as e: return "خطأ " + type(e).__name__
+def gproj_text(uid):
+    from concurrent.futures import ThreadPoolExecutor
+    own = ukey(uid, "g")
+    items = [("مفتاحك %d (%s)" % (n, mask(k)), k) for n, k in enumerate(own, 1)] + [("مشترك %d (%s)" % (n, mask(k)), k) for n, k in enumerate(GKEYS, 1)]
+    with ThreadPoolExecutor(8) as ex: res = list(ex.map(lambda it: _gproj(it[1]), items))
+    groups = {}
+    for (lab, k), r in zip(items, res): groups.setdefault(r, []).append(lab)
+    out = ["%s: %s" % (r, "، ".join(v)) for r, v in groups.items()]
+    return "\n".join(out)
 def stats_text():
     uids = [k for k in state.keys() if not k.startswith("__")]
     own = sum(1 for k in uids if (state.get(k) or {}).get("keys"))
@@ -1024,6 +1042,8 @@ def on_message(m):
                 if len(_buf) + len(_l) > 3500: tg("sendMessage", chat_id=chat_id, text=_buf); _buf = ""
                 _buf += _l + "\n"
             if _buf: tg("sendMessage", chat_id=chat_id, text=_buf)
+    elif cmd == "/gproj":
+        if is_owner(uid): tg("sendMessage", chat_id=chat_id, text="بقارن مشاريع المفاتيح..."); tg("sendMessage", chat_id=chat_id, text=gproj_text(uid)[:3900])
     elif cmd == "/stats":
         if is_owner(uid): tg("sendMessage", chat_id=chat_id, text=stats_text())
     elif cmd in ("/contact","/support"): tg("sendMessage", chat_id=chat_id, text=CONTACT_TEXT, reply_markup=contact_kb())

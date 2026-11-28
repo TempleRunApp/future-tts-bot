@@ -1017,7 +1017,13 @@ def on_message(m):
         tg("sendMessage", chat_id=chat_id, text=LANG_PROMPT, reply_markup=lang_kb())
     elif cmd == "/quota": tg("sendMessage", chat_id=chat_id, text=quota_text(uid))
     elif cmd == "/gstatus":
-        if is_owner(uid): tg("sendMessage", chat_id=chat_id, text="بفحص مفاتيح Gemini..."); tg("sendMessage", chat_id=chat_id, text=gstatus_text(uid))
+        if is_owner(uid):
+            tg("sendMessage", chat_id=chat_id, text="بفحص مفاتيح Gemini...")
+            _gt = gstatus_text(uid); _buf = ""
+            for _l in _gt.split("\n"):
+                if len(_buf) + len(_l) > 3500: tg("sendMessage", chat_id=chat_id, text=_buf); _buf = ""
+                _buf += _l + "\n"
+            if _buf: tg("sendMessage", chat_id=chat_id, text=_buf)
     elif cmd == "/stats":
         if is_owner(uid): tg("sendMessage", chat_id=chat_id, text=stats_text())
     elif cmd in ("/contact","/support"): tg("sendMessage", chat_id=chat_id, text=CONTACT_TEXT, reply_markup=contact_kb())

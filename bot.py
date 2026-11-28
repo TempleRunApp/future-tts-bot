@@ -613,10 +613,18 @@ def multi_cast(uid, names, eng):
         i = used[k]; used[k] += 1
         res[nm] = (k, (pf if k == "f" else pm)[i % len(pf if k == "f" else pm)], (FVE if k == "f" else MVE)[i % 2])
     return res
+def edge_safe(c, voice, style):
+    alts = [voice] + [v for v in (FV if voice in FV else MV) if v != voice][:2]
+    for v in alts:
+        for _ in range(2):
+            try: return edge_tts_run(c, v, style)
+            except Exception: time.sleep(1.5)
+    raise RuntimeError("edge")
 def multi_line(uid, eng, vid, evoice, t, style, state):
     """one line -> list of (raw,mime). Falls back to Edge voice on any failure."""
     uk = ukey(uid, eng) if eng in ("g","q","x") else None
     try:
+        if eng != "e" and state.get("nfail", 0) >= 2: raise RuntimeError("breaker")
         if eng == "e": return [one_chunk(c, "e:" + (evoice if is_latin(t) else vid[2:] if vid.startswith("e:") else vid), style, True, None) for c in chunks(t)]
         if is_latin(t) and eng in ("q","o"): raise RuntimeError("latin")
         res = []
@@ -629,8 +637,8 @@ def multi_line(uid, eng, vid, evoice, t, style, state):
         state["used"] = state.get("used", 0) + len(t) if not uk else state.get("used", 0)
         return res
     except Exception:
-        if not (eng == "e" or is_latin(t)): state["fb"] = True
-        return [one_chunk(c, "e:" + (evoice if is_latin(t) else FV[0] if vid in POOLS[eng][1] else MV[0]), style, True, None) for c in chunks(t)]
+        if not (eng == "e" or is_latin(t)): state["fb"] = True; state["nfail"] = state.get("nfail", 0) + 1
+        return [edge_safe(c, evoice if is_latin(t) else FV[0] if vid in POOLS[eng][1] else MV[0], style) for c in chunks(t)]
 def multi_speak(chat_id, uid, text, mid, lines):
     s = st(uid); lines = lines[:80]; eng = s.get("mengine", "auto")
     names = []

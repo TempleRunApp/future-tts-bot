@@ -216,7 +216,7 @@ def edge_tts_run(text, voice, style):
 LANGNAMES = {"ar":"العربية","en":"English","fr":"Français","de":"Deutsch","es":"Español","tr":"Türkçe","it":"Italiano","ru":"Русский","fa":"فارسی","ur":"اردو","hi":"हिन्दी","pt":"Português","id":"Indonesia","zh":"中文","ja":"日本語","ko":"한국어"}
 _ki = [0]
 def gemini_tts(text, voice, style, own=None):
-    pool = own if isinstance(own, list) else [own] if own else GKEYS
+    pool = own if (isinstance(own, list) and own) else [own] if (own and not isinstance(own, list)) else GKEYS
     last = None
     for model in MODELS:
         for _ in range(len(pool)):
@@ -383,7 +383,7 @@ GROQ_VOICES = {"ar": ("canopylabs/orpheus-arabic-saudi", {"abdullah":"عبدال
 _gi = [0]
 def groq_tts(text, lang, voice, own=None):
     model = GROQ_VOICES[lang][0]
-    pool = own if isinstance(own, list) else [own] if own else GROQ_KEYS
+    pool = own if (isinstance(own, list) and own) else [own] if (own and not isinstance(own, list)) else GROQ_KEYS
     last = None
     for _ in range(len(pool)):
         key = pool[_gi[0] % len(pool)]
@@ -409,7 +409,7 @@ ELEVEN_VOICES = {"CwhRBWXzGAHq8TQ4Fs17":"Roger (رجل)","JBFqnCBsd6RMkjVDRZzb":
 _ei = [0]
 eusage = {"day": "", "u": {}, "g": 0}
 def eleven_tts(text, vid, own=None):
-    pool = own if isinstance(own, list) else [own] if own else ELEVEN_KEYS
+    pool = own if (isinstance(own, list) and own) else [own] if (own and not isinstance(own, list)) else ELEVEN_KEYS
     last = None
     for _ in range(len(pool)):
         key = pool[_ei[0] % len(pool)]

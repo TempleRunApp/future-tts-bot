@@ -523,6 +523,27 @@ def edge_fallback(s):
 OWNER_IDS = [x.strip() for x in os.environ.get("OWNER_IDS", "").split(",") if x.strip()]
 def is_owner(uid):
     return (not OWNER_IDS) or (str(uid) in OWNER_IDS)
+GSTAT_LOG = {"429": 0, "other": 0, "ok": 0}
+def gstatus_text():
+    out = ["Gemini: %d مفتاح مشترك" % len(GKEYS), "حروف اليوم: %s | مستخدمين نشطين: %s" % (gusage.get("g"), len(gusage.get("u", {})))]
+    for n, k in enumerate(GKEYS, 1):
+        for model in MODELS[:1]:
+            body = {"contents":[{"parts":[{"text":"ok"}]}],"generationConfig":{"responseModalities":["AUDIO"],"speechConfig":{"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":"Kore"}}}}}
+            r = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % model, json.dumps(body).encode(), {"Content-Type":"application/json","x-goog-api-key":k})
+            try:
+                urllib.request.urlopen(r, timeout=60).read(); res = "شغال"
+            except urllib.error.HTTPError as e:
+                try: j = json.loads(e.read().decode("utf-8","replace")).get("error", {})
+                except Exception: j = {}
+                det = []
+                for d in j.get("details", []):
+                    if d.get("retryDelay"): det.append("retry " + str(d["retryDelay"]))
+                    for v in d.get("violations", []): det.append(str(v.get("quotaId") or v.get("quotaMetric") or "")[:60])
+                res = "HTTP %s %s %s" % (e.code, j.get("status",""), " ".join(det))
+                res += " | " + str(j.get("message",""))[:140].replace("\n"," ")
+            except Exception as e: res = "خطأ " + type(e).__name__
+            out.append("مفتاح %d (%s): %s" % (n, model, res))
+    return "\n".join(out)
 def stats_text():
     uids = [k for k in state.keys() if not k.startswith("__")]
     own = sum(1 for k in uids if (state.get(k) or {}).get("keys"))
@@ -983,6 +1004,8 @@ def on_message(m):
         tg("sendMessage", chat_id=chat_id, text=HELP)
         tg("sendMessage", chat_id=chat_id, text=LANG_PROMPT, reply_markup=lang_kb())
     elif cmd == "/quota": tg("sendMessage", chat_id=chat_id, text=quota_text(uid))
+    elif cmd == "/gstatus":
+        if is_owner(uid): tg("sendMessage", chat_id=chat_id, text="بفحص مفاتيح Gemini..."); tg("sendMessage", chat_id=chat_id, text=gstatus_text())
     elif cmd == "/stats":
         if is_owner(uid): tg("sendMessage", chat_id=chat_id, text=stats_text())
     elif cmd in ("/contact","/support"): tg("sendMessage", chat_id=chat_id, text=CONTACT_TEXT, reply_markup=contact_kb())

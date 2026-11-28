@@ -539,7 +539,7 @@ def _gtest(k, model):
         for d in j.get("details", []):
             if d.get("retryDelay"): det.append("retry " + str(d["retryDelay"]))
             for v in d.get("violations", []): det.append(str(v.get("quotaId") or v.get("quotaMetric") or "")[:70])
-        return "HTTP %s %s %s | %s" % (e.code, j.get("status",""), " ".join(det), str(j.get("message",""))[:160].replace("\n"," "))
+        return "HTTP %s %s %s | %s" % (e.code, j.get("status",""), " ".join(det), (lambda m: m[m.find("Quota exceeded"):][:380] if "Quota exceeded" in m else m[:160])(str(j.get("message",""))).replace("\n"," "))
     except Exception as e: return "خطأ " + type(e).__name__ + " " + str(e)[:60]
 def gstatus_text(uid=None):
     from concurrent.futures import ThreadPoolExecutor
@@ -1057,7 +1057,11 @@ def on_message(m):
                 if len(k) < 15: bad.append(("؟", "مش شكل مفتاح")); continue
                 if not check_key(eng, k): bad.append((mask(k), "رفضه المزود")); continue
                 r = add_ukey(uid, eng, k)
-                if r == "ok": saved.append(mask(k))
+                if r == "ok":
+                    saved.append(mask(k))
+                    if eng == "g":
+                        _t = _gtest(k, MODELS[0])
+                        if "429" in _t: saved[-1] += " (صالح بس كوتا الصوت اليومية بتاعته خلصت، هيشتغل لما تتجدد)"
                 elif r == "dup": dups.append(mask(k))
                 else: full = True; break
             n = len(ukey(uid, eng))
@@ -1130,10 +1134,10 @@ def on_cb(q):
         tg("sendMessage", chat_id=chat_id, text=f"وصلت للحد الأقصى ({MAXKEYS} مفاتيح) للمحرك ده. امسحهم الأول بزر المسح وضيف من جديد.")
     elif d == "kg":
         await_key[uid] = "g"
-        tg("sendMessage", chat_id=chat_id, text="ابعت مفتاح Gemini بتاعك في رسالة لوحده هنا.\nهتجيبه مجانًا من aistudio.google.com/apikey.\nهشيل رسالتك من الشات بعد الحفظ. لو غيرت رأيك ابعت /cancel.")
+        tg("sendMessage", chat_id=chat_id, text="ابعت مفتاح Gemini بتاعك هنا، مفتاح في كل رسالة أو كذا مفتاح في رسالة واحدة (لحد 5). هفضل مستني لحد ما تكمل 5 أو تضغط تم أو تبعت /cancel.\nهتجيبه مجانًا من aistudio.google.com/apikey.\nهشيل رسالتك من الشات بعد الحفظ. لو غيرت رأيك ابعت /cancel.")
     elif d in ("kq","kx"):
         eng = d[1]; await_key[uid] = eng
-        tg("sendMessage", chat_id=chat_id, text=("ابعت مفتاح Groq بتاعك في رسالة لوحده هنا.\nهتجيبه مجانًا من console.groq.com/keys.\nهشيل رسالتك من الشات بعد الحفظ. لو غيرت رأيك ابعت /cancel." if eng == "q" else "ابعت مفتاح ElevenLabs بتاعك في رسالة لوحده هنا.\nهتجيبه مجانًا من elevenlabs.io (Profile ثم API keys).\nهشيل رسالتك من الشات بعد الحفظ. لو غيرت رأيك ابعت /cancel."))
+        tg("sendMessage", chat_id=chat_id, text=("ابعت مفتاح Groq بتاعك هنا، مفتاح في كل رسالة أو كذا مفتاح في رسالة واحدة (لحد 5). هفضل مستني لحد ما تكمل 5 أو تضغط تم أو تبعت /cancel.\nهتجيبه مجانًا من console.groq.com/keys.\nهشيل رسالتك من الشات بعد الحفظ. لو غيرت رأيك ابعت /cancel." if eng == "q" else "ابعت مفتاح ElevenLabs بتاعك هنا، مفتاح في كل رسالة أو كذا مفتاح في رسالة واحدة (لحد 5). هفضل مستني لحد ما تكمل 5 أو تضغط تم أو تبعت /cancel.\nهتجيبه مجانًا من elevenlabs.io (Profile ثم API keys).\nهشيل رسالتك من الشات بعد الحفظ. لو غيرت رأيك ابعت /cancel."))
     elif d == "kd":
         await_key.pop(uid, None); tg("sendMessage", chat_id=chat_id, text="تمام، قفلت إضافة المفاتيح.")
     elif d in ("dg","dq","dx"):

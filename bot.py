@@ -287,6 +287,7 @@ HELP = ("\U0001F399 أهلاً بك في بوت تقنيات المستقبل ل
  "\U0001F539 /style اختيار طريقة الإلقاء\n"
  "\U0001F4DE /contact أو زر «تواصل» تحت: واتساب وتيليجرام ورقم الهاتف\n"
  "\U0001F511 /keys أو زر «مفاتيحي» تحت: تحط مفتاحك الخاص لـ Gemini أو Groq أو ElevenLabs (اختياري، بيتخزن مشفر وبس ليك)\n"
+ "\U0001F3AD /multi وضع الحوار: كل شخصية بصوت مختلف (اختياري)\n" 
  "\U0001F539 /help المساعدة\n\n"
  "\U0001F4E2 انضم لمجتمع تقنيات المستقبل:\n"
  "تيليجرام: https://t.me/euvsugxaj\n"
@@ -546,9 +547,126 @@ def one_chunk(c, vid, style, allow_fb, own=None):
     if not allow_fb: raise RuntimeError("gemini")
     return edge_tts_run(c, "ar-EG-SalmaNeural", style)
 
+import re as _re
+FEM = set("سارة ساره سارا مريم منى منة نور نورا هدى هبة هبه فاطمة فاطمه عائشة عايشة ليلى سلمى سلمي نادية رنا دينا ياسمين ملك أمل امل شيماء شروق رحاب نهى آية اية بنت ست الأم الام الجدة جدتي ماما امي أمي البنت sarah sara mary maria mona noor nour layla leila salma lina emma anna girl woman mom mother she".split())
+MAL = set("ولد الولد الراوي الأب الاب بابا ابي أبي الجد boy man dad father narrator".split())
+MV = ["ar-EG-ShakirNeural","ar-SA-HamedNeural","ar-AE-HamdanNeural","ar-JO-TaimNeural"]
+FV = ["ar-EG-SalmaNeural","ar-SA-ZariyahNeural","ar-AE-FatimaNeural","ar-JO-SanaNeural"]
+MVE = ["en-US-GuyNeural","en-GB-RyanNeural"]; FVE = ["en-US-JennyNeural","en-GB-SoniaNeural"]
+SPK = _re.compile(r"^\s*[-\u2022*]?\s*([^:\uff1a\n]{1,25}?)\s*[:\uff1a]\s*(.+)$")
+def parse_multi(text):
+    out = []
+    for ln in text.replace("\r","").split("\n"):
+        if not ln.strip(): continue
+        mm = SPK.match(ln)
+        if mm and len(mm.group(1).split()) <= 3: out.append((mm.group(1).strip(), mm.group(2).strip()))
+        elif out: out[-1] = (out[-1][0], out[-1][1] + " " + ln.strip())
+        else: out.append(("الراوي", ln.strip()))
+    return out
+def is_fem(name):
+    n = name.strip().lower().strip("()")
+    if n in FEM: return True
+    if n in MAL: return False
+    return n.endswith(("ة","a","ه")) and n not in ("بابا","عبده")
+def is_latin(t):
+    a = sum(1 for ch in t if ch.isalpha()); l = sum(1 for ch in t if ch.isascii() and ch.isalpha())
+    return a > 0 and l / a > 0.6
+POOLS = {
+ "e": (MV, FV),
+ "g": (["g:Puck","g:Charon","g:Fenrir","g:Orus"], ["g:Kore","g:Zephyr","g:Aoede","g:Leda"]),
+ "q": (["q:ar-abdullah","q:ar-fahad","q:ar-sultan"], ["q:ar-lulwa","q:ar-noura","q:ar-aisha"]),
+ "x": (["x:CwhRBWXzGAHq8TQ4Fs17","x:JBFqnCBsd6RMkjVDRZzb","x:nPczCjzI2devNBz1zQrb","x:onwK4e9ZLuTAKqWW03F9"], ["x:EXAVITQu4vr4xnSDxMaL","x:XrExE9yKIg1WjnnlVkGX","x:pFZP5JQG7iQjIQuC4Bku","x:Xb7hH8MSUJpSbSDYk0k2"]),
+ "v": (["v:egyptianm","v:adrian","v:amr","v:issam"], ["v:sarah","v:huda"]),
+ "o": (["o:kareem","o:clartts"], ["o:emirati","o:mms"]),
+}
+ENG_NAMES = {"auto":"تلقائي","e":"Microsoft Edge","g":"Gemini","q":"Groq","x":"ElevenLabs","v":"أصوات طبيعية","o":"Aether Voices"}
+def multi_engines(uid):
+    out = ["auto", "e", "g"]
+    if GROQ_KEYS or ukey(uid, "q"): out.append("q")
+    if ELEVEN_KEYS or ukey(uid, "x"): out.append("x")
+    if VOXA_KEY: out.append("v")
+    out.append("o")
+    return out
+def multi_kb(uid):
+    its = [{"text": ENG_NAMES[e] + (" (يختار الأنسب)" if e == "auto" else ""), "callback_data": "me:" + e} for e in multi_engines(uid)]
+    return {"inline_keyboard": kb_rows(its, 2) + [[{"text": "إيقاف وضع الحوار", "callback_data": "me:off"}]]}
+def multi_cast(uid, names, eng):
+    cast = st(uid).setdefault("cast", {}); used = {"m":0,"f":0}; res = {}
+    pm, pf = POOLS[eng]
+    for nm in names:
+        g = cast.get(nm.strip().lower())
+        if g is None: g = "f" if is_fem(nm) else "m"
+        k = "f" if g == "f" else "m"
+        i = used[k]; used[k] += 1
+        res[nm] = (k, (pf if k == "f" else pm)[i % len(pf if k == "f" else pm)], (FVE if k == "f" else MVE)[i % 2])
+    return res
+def multi_line(uid, eng, vid, evoice, t, style, state):
+    """one line -> list of (raw,mime). Falls back to Edge voice on any failure."""
+    uk = ukey(uid, eng) if eng in ("g","q","x") else None
+    try:
+        if eng == "e": return [one_chunk(c, "e:" + (evoice if is_latin(t) else vid[2:] if vid.startswith("e:") else vid), style, True, None) for c in chunks(t)]
+        if is_latin(t) and eng in ("q","o"): raise RuntimeError("latin")
+        res = []
+        for c in chunks(t, 150 if eng == "o" else 190 if eng == "q" else 200 if eng == "v" else MAXCH):
+            if eng == "g": res.append(one_chunk(c, vid, style, False, uk))
+            elif eng == "q": lg, vn = vid[2:].split("-", 1); res.append(groq_tts(c, lg, vn, uk))
+            elif eng == "x": res.append(eleven_tts(c, vid[2:], uk))
+            elif eng == "v": res.append(voxa_tts(c, vid[2:]))
+            elif eng == "o": res.append(oss_tts(c, vid[2:]))
+        state["used"] = state.get("used", 0) + len(t) if not uk else state.get("used", 0)
+        return res
+    except Exception:
+        if not (eng == "e" or is_latin(t)): state["fb"] = True
+        return [one_chunk(c, "e:" + (evoice if is_latin(t) else FV[0] if vid in POOLS[eng][1] else MV[0]), style, True, None) for c in chunks(t)]
+def multi_speak(chat_id, uid, text, mid, lines):
+    s = st(uid); lines = lines[:80]; eng = s.get("mengine", "auto")
+    names = []
+    for nm, _ in lines:
+        if nm not in names: names.append(nm)
+    total = sum(len(t) for _, t in lines)
+    note = ""
+    if eng == "auto":
+        eng = "g" if (ukey(uid, "g") or not gem_ok(uid, total)) else "e"
+    elif eng != "e":
+        chk = {"g": lambda: None if ukey(uid,"g") else gem_ok(uid,total), "q": lambda: None if ukey(uid,"q") else groq_ok(uid,total),
+               "x": lambda: None if ukey(uid,"x") else eleven_ok(uid,total), "v": lambda: voxa_ok(uid,total), "o": lambda: oss_ok(uid,total)}[eng]()
+        if chk:
+            eng = "e"; note = "\nرصيدك اليومي في المحرك اللي اخترته خلص، فهستخدم Microsoft Edge المجاني."
+    if eng == "o" and len(lines) > 12:
+        lines = lines[:12]; note += "\nAether Voices بطيئة، فهحول أول 12 سطر بس."
+    cast = multi_cast(uid, names, eng)
+    tg("sendMessage", chat_id=chat_id, text="المحرك: " + ENG_NAMES[eng] + "\nالشخصيات: " + "، ".join(f"{n} ({'بنت' if cast[n][0]=='f' else 'ولد'})" for n in names) + note + "\nجاري التحويل، استنى لحظات.", reply_to_message_id=mid)
+    items = []; budget = MAXTOTAL; state = {}
+    for nm, t in lines:
+        t = t[:budget]; budget -= len(t)
+        if not t.strip(): continue
+        tg("sendChatAction", chat_id=chat_id, action="record_voice")
+        items += multi_line(uid, eng, cast[nm][1], cast[nm][2], t, s.get("style","normal"), state)
+        if budget <= 0: break
+    if state.get("used"):
+        {"g": gem_add, "q": groq_add, "x": eleven_add, "v": voxa_add, "o": oss_add}[eng](uid, state["used"]) if not (eng in ("g","q","x") and ukey(uid, eng)) else None
+    if state.get("fb"): tg("sendMessage", chat_id=chat_id, text="بعض الأسطر ما اشتغلتش على " + ENG_NAMES[eng] + " فحولتها بصوت Edge.")
+    ok = all("mpeg" in m for r, m in items)
+    data = b"".join(r for r, m in items) if ok else merge_ogg([to_ogg(r, m) for r, m in items])
+    tg_voice(chat_id, data, f"{BRAND} | حوار متعدد الأصوات | {ENG_NAMES[eng]}", mid, "mp3" if ok else "ogg", "audio/mpeg" if ok else "audio/ogg")
+MULTI_HELP = ("\U0001F3AD وضع الحوار (اختياري)\n\n"
+ "بيحول النص اللي فيه شخصيات لصوت واحد، وكل شخصية بصوت مختلف.\n"
+ "اكتب كل سطر كده: اسم الشخصية: الكلام\n"
+ "مثال:\nأحمد: إزيك يا سارة\nسارة: الحمد لله، عامل إيه؟\n\n"
+ "• /multi on لتشغيله: هتختار الأول المحرك (تلقائي أو Gemini أو ElevenLabs أو Groq أو Edge أو غيرهم)، وأصوات الولد والبنت بتيجي منه. /multi off لإيقافه (الأصل إنه مقفول).\n"
+ "• البوت بيختار صوت ولد أو بنت من الاسم.\n"
+ "• لو غلط: /cast اسم=بنت أو /cast اسم=ولد\n"
+ "• السطر من غير اسم بيتقري بصوت الراوي.\n"
+ "• بيحسب من رصيدك اليومي في المحرك المختار، ولو خلص أو فشل بيكمل بصوت Edge المجاني.")
+
 def speak(chat_id, uid, text, mid):
     s = st(uid)
     text = text.strip()
+    if s.get('multi'):
+        _ln = parse_multi(text)
+        if len({n for n,_ in _ln}) >= 2:
+            try: multi_speak(chat_id, uid, text, mid, _ln); return
+            except Exception: tg('sendMessage', chat_id=chat_id, text='حصلت مشكلة في وضع الحوار، هحول النص عادي.')
     cs = chunks(text[:MAXTOTAL], 190 if s["voice"].startswith("q:") else 200 if s["voice"].startswith("v:") else 150 if s["voice"].startswith("o:") else MAXCH)
     if len(text) > MAXTOTAL:
         tg("sendMessage", chat_id=chat_id, text=f"النص طويل، هحول أول {MAXTOTAL} حرف بس.", reply_to_message_id=mid)
@@ -690,6 +808,19 @@ def on_message(m):
     elif cmd in ("/keys","/key","/mykeys"): tg("sendMessage", chat_id=chat_id, text=keys_text(uid), reply_markup=keys_kb(uid))
     elif cmd in ("/cancel","/الغاء"): await_key.pop(uid, None); tg("sendMessage", chat_id=chat_id, text="تمام، لغيت.")
     elif cmd in ("/voice","/language"): tg("sendMessage", chat_id=chat_id, text=LANG_PROMPT, reply_markup=lang_kb())
+    elif cmd == "/multi":
+        a = (text.split()[1:2] or [""])[0].lower()
+        if a in ("off","ايقاف","إيقاف","اقفل"):
+            st(uid)["multi"] = False; save(); tg("sendMessage", chat_id=chat_id, text="تم إيقاف وضع الحوار.")
+        else:
+            tg("sendMessage", chat_id=chat_id, text=("الحالة: " + (("شغال ✅ على " + ENG_NAMES.get(st(uid).get("mengine","auto"),"")) if st(uid).get("multi") else "مقفول") + "\n\n" + MULTI_HELP + "\n\nاختار المحرك اللي تحب أصوات الشخصيات تيجي منه:"), reply_markup=multi_kb(uid))
+    elif cmd == "/cast":
+        mm = _re.match(r"/cast\S*\s+(.+?)\s*=\s*(\S+)", text)
+        if mm:
+            g = "f" if mm.group(2) in ("بنت","girl","f","انثى","أنثى") else "m"
+            st(uid).setdefault("cast", {})[mm.group(1).strip().lower()] = g; save()
+            tg("sendMessage", chat_id=chat_id, text=f"تمام، {mm.group(1)} بقى {'بنت' if g=='f' else 'ولد'}.")
+        else: tg("sendMessage", chat_id=chat_id, text="اكتب كده: /cast سارة=بنت أو /cast أحمد=ولد")
     elif cmd == "/style": tg("sendMessage", chat_id=chat_id, text="اختار طريقة الإلقاء:", reply_markup=style_kb())
     elif cmd: tg("sendMessage", chat_id=chat_id, text=HELP)
     else:
@@ -734,6 +865,11 @@ def on_cb(q):
         tg("sendMessage", chat_id=chat_id, text=keys_text(uid), reply_markup=keys_kb(uid)); return
     if d == "ct":
         tg("sendMessage", chat_id=chat_id, text=CONTACT_TEXT, reply_markup=contact_kb()); return
+    if d.startswith("me:"):
+        e = d[3:]; s = st(uid)
+        if e == "off": s["multi"] = False; save(); tg("sendMessage", chat_id=chat_id, text="تم إيقاف وضع الحوار."); return
+        if e in ENG_NAMES: s["multi"] = True; s["mengine"] = e; save(); tg("sendMessage", chat_id=chat_id, text="تمام، وضع الحوار شغال على: " + ENG_NAMES[e] + ".\nابعت النص وكل سطر: اسم الشخصية: الكلام.\nلتغيير جنس شخصية: /cast اسم=بنت")
+        return
     if d.startswith("lp:"):
         show(chat_id, LANG_PROMPT, lang_kb(int(d[3:] or 0)), q)
     elif d.startswith("L:"):
@@ -821,6 +957,7 @@ if __name__ == "__main__":
             {"command":"start","description":"ابدأ من هنا: حوّل النص لصوت"},
             {"command":"voice","description":"اختيار اللغة والصوت"},
             {"command":"style","description":"اختيار طريقة الإلقاء"},
+            {"command":"multi","description":"وضع الحوار: كل شخصية بصوت (اختياري)"},
             {"command":"keys","description":"مفاتيحي: أضف مفتاحك الخاص (اختياري)"},
             {"command":"contact","description":"تواصل معنا"},
             {"command":"quota","description":"رصيدي المتبقي النهارده"},

@@ -547,6 +547,16 @@ def merge_ogg(parts):
     if r.returncode: raise RuntimeError("merge")
     return open(out, "rb").read()
 
+GFEM = {"Kore","Zephyr","Aoede","Leda","Callirrhoe","Autonoe","Despina","Erinome","Laomedeia","Achernar","Gacrux","Pulcherrima","Vindemiatrix","Sulafat","Algieba"}
+def vox_fb(c, vid, fem=None):
+    """ViSCO-Ai fallback voice with the same gender; raises if unavailable"""
+    if not VOXA_KEY: raise RuntimeError("novox")
+    if fem is None:
+        n = vid.split(":",1)[-1]
+        fem = n in GFEM or any(x in n.lower() for x in ("lulwa","noura","aisha","sarah","huda","emirati","mms")) or vid in (POOLS.get(vid[:1], ([],[]))[1])
+    if is_latin(c): v = "sarah" if fem else "adrian"
+    else: v = "huda" if fem else "egyptianm"
+    return voxa_tts(c, v)
 def one_chunk(c, vid, style, allow_fb, own=None):
     gstyle = STYLES[style][1]
     if vid.startswith("e:"):
@@ -559,6 +569,8 @@ def one_chunk(c, vid, style, allow_fb, own=None):
         except Exception:
             time.sleep(8 if attempt < 2 else 0)
     if not allow_fb: raise RuntimeError("gemini")
+    try: return vox_fb(c, vid)
+    except Exception: pass
     return edge_tts_run(c, "ar-EG-SalmaNeural", style)
 
 import re as _re
@@ -732,6 +744,11 @@ def multi_line(uid, eng, vid, evoice, t, style, state):
         return res
     except Exception:
         if not (eng == "e" or is_latin(t)): state["fb"] = True; state["nfail"] = state.get("nfail", 0) + 1
+        if eng not in ("v","e"):
+            try:
+                r = [vox_fb(c, vid) for c in chunks(t, 200)]
+                state["fbv"] = True; return r
+            except Exception: pass
         return [edge_safe(c, evoice if is_latin(t) else FV[0] if vid in POOLS[eng][1] else MV[0], style) for c in chunks(t)]
 def multi_speak(chat_id, uid, text, mid, lines, solo=False):
     s = st(uid); lines = lines[:80]
@@ -787,7 +804,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False):
         if budget <= 0: break
     if state.get("used"):
         {"g": gem_add, "q": groq_add, "x": eleven_add, "v": voxa_add, "o": oss_add}[eng](uid, state["used"]) if not (eng in ("g","q","x") and ukey(uid, eng)) else None
-    if state.get("fb"): tg("sendMessage", chat_id=chat_id, text="بعض الأسطر ما اشتغلتش على " + ENG_NAMES[eng] + " فحولتها بصوت Edge.")
+    if state.get("fb"): tg("sendMessage", chat_id=chat_id, text="بعض الأسطر ما اشتغلتش على " + ENG_NAMES[eng] + (" فحولتها بصوت ViSCO-Ai بنفس النوع ولد/بنت." if state.get("fbv") else " فحولتها بصوت Edge."))
     try:
         data, notes = assemble(pieces, mk if mk in MUSIC else None)
         if "music" in notes: tg("sendMessage", chat_id=chat_id, text="الموسيقى مش متاحة دلوقتي، بعتّ الصوت من غيرها.")

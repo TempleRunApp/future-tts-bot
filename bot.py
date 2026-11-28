@@ -215,7 +215,7 @@ def edge_tts_run(text, voice, style):
     return b, "audio/mpeg"
 LANGNAMES = {"ar":"العربية","en":"English","fr":"Français","de":"Deutsch","es":"Español","tr":"Türkçe","it":"Italiano","ru":"Русский","fa":"فارسی","ur":"اردو","hi":"हिन्दी","pt":"Português","id":"Indonesia","zh":"中文","ja":"日本語","ko":"한국어"}
 _ki = [0]
-def gemini_tts(text, voice, style, own=None):
+def gemini_tts(text, voice, style, own=None, speech=None):
     pool = own if (isinstance(own, list) and own) else [own] if (own and not isinstance(own, list)) else GKEYS
     last = None
     for model in MODELS:
@@ -223,8 +223,8 @@ def gemini_tts(text, voice, style, own=None):
             key = pool[_ki[0] % len(pool)]
             body = {"contents":[{"parts":[{"text": text}]}],
                     "generationConfig":{"responseModalities":["AUDIO"],
-                      "speechConfig":{"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":voice}}}}}
-            if style:
+                      "speechConfig":speech or {"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":voice}}}}}
+            if style and not speech:
                 body["contents"][0]["parts"][0]["text"] = f"Say this {style}: {text}"
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
             r = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type":"application/json","x-goog-api-key":key})
@@ -797,6 +797,38 @@ def multi_line(uid, eng, vid, evoice, t, style, state):
                 state["fbv"] = True; return r
             except Exception: pass
         return [edge_safe(c, evoice if is_latin(t) else FV[0] if vid in POOLS[eng][1] else MV[0], style) for c in chunks(t)]
+def gem_run(uid, run, cast, style, state):
+    """one Gemini request for a run of consecutive lines (max 2 characters). returns list of (raw,mime) or raises"""
+    uk = ukey(uid, "g")
+    names = []
+    for nm, t in run:
+        if nm not in names: names.append(nm)
+    gstyle = STYLES[style][1] if style in STYLES else ""
+    if len(names) == 1:
+        text = "\n".join(t for _, t in run)
+        r = gemini_tts(text, cast[names[0]][1][2:], gstyle, uk or None)
+    else:
+        lab = {names[0]: "A", names[1]: "B"}
+        script = "Read this conversation naturally, as two different people:\n" + "\n".join("%s: %s" % (lab[n], t) for n, t in run)
+        sp = {"multiSpeakerVoiceConfig": {"speakerVoiceConfigs": [{"speaker": lab[n], "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": cast[n][1][2:]}}} for n in names]}}
+        r = gemini_tts(script, "", "", uk or None, sp)
+    if not uk: state["used"] = state.get("used", 0) + sum(len(t) for _, t in run)
+    state["greq"] = state.get("greq", 0) + 1
+    return [r]
+def gem_runs(segs, maxc=1500):
+    """split segs into ('run',[(nm,t)...]) / ('x',key) with <=2 characters per run, broken at effects"""
+    out = []; cur = []; names = []; size = 0
+    def flush():
+        nonlocal cur, names, size
+        if cur: out.append(("run", cur))
+        cur = []; names = []; size = 0
+    for x in segs:
+        if x[0] == "x": flush(); out.append(("x", x[1])); continue
+        nm, t = x[1], x[2]
+        if (nm not in names and len(names) >= 2) or size + len(t) > maxc: flush()
+        if nm not in names: names.append(nm)
+        cur.append((nm, t)); size += len(t)
+    flush(); return out
 def multi_speak(chat_id, uid, text, mid, lines, solo=False):
     s = st(uid); lines = lines[:80]
     segs = []  # ('t', name, text) / ('x', key)
@@ -845,7 +877,22 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False):
     head = ("المحرك: " + ENG_NAMES[eng] + "\nالشخصيات: " + "، ".join(f"{n} ({'بنت' if cast[n][0]=='f' else 'ولد'})" for n in names) + "\n") if not solo else ""
     tg("sendMessage", chat_id=chat_id, text=head + ("الموسيقى: " + MUSIC[mk][0] + (" (مقطوعة %d)" % (mi + 1) if len(TRACKS[mk]) > 1 else "") + "\n" if mk in MUSIC else "") + note.strip() + "\nجاري التحويل، استنى لحظات.", reply_to_message_id=mid)
     pieces = []; budget = MAXTOTAL; state = {}; allitems = []
-    for x in segs:
+    if eng == "g":
+        for kind, v in gem_runs(segs):
+            if kind == "x": pieces.append(("x", v)); continue
+            tg("sendChatAction", chat_id=chat_id, action="record_voice")
+            it = None
+            if not state.get("gdead"):
+                try: it = gem_run(uid, v, cast, s.get("style","normal"), state)
+                except Exception:
+                    import traceback as _tb; _tb.print_exc(); state["gdead"] = True
+            if it is None:
+                it = []; st2 = dict(state); st2["nfail"] = 99
+                for nm, t in v: it += multi_line(uid, "g", cast[nm][1], cast[nm][2], t, s.get("style","normal"), st2)
+                state["fb"] = True; state["fbv"] = state.get("fbv") or st2.get("fbv")
+            pieces.append(("s", it)); allitems += it
+    else:
+      for x in segs:
         if x[0] == "x": pieces.append(("x", x[1])); continue
         nm, t = x[1], x[2][:max(budget, 0)]; budget -= len(t)
         if not t.strip(): continue
@@ -853,6 +900,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False):
         it = multi_line(uid, eng, cast[nm][1], cast[nm][2], t, s.get("style","normal"), state)
         pieces.append(("s", it)); allitems += it
         if budget <= 0: break
+    print("MULTI_REQS eng=%s gemini_requests=%s segs=%d" % (eng, state.get("greq", 0), len(segs)))
     if state.get("used"):
         {"g": gem_add, "q": groq_add, "x": eleven_add, "v": voxa_add, "o": oss_add}[eng](uid, state["used"]) if not (eng in ("g","q","x") and ukey(uid, eng)) else None
     if state.get("fb"): tg("sendMessage", chat_id=chat_id, text="بعض الأسطر ما اشتغلتش على " + ENG_NAMES[eng] + (" فحولتها بصوت ViSCO-Ai بنفس النوع ولد/بنت." if state.get("fbv") else " فحولتها بصوت Edge."))

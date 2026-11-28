@@ -527,29 +527,28 @@ OWNER_IDS = [x.strip() for x in os.environ.get("OWNER_IDS", "").split(",") if x.
 def is_owner(uid):
     return (not OWNER_IDS) or (str(uid) in OWNER_IDS)
 GSTAT_LOG = {"429": 0, "other": 0, "ok": 0}
+def _gtest(k, model):
+    body = {"contents":[{"parts":[{"text":"ok"}]}],"generationConfig":{"responseModalities":["AUDIO"],"speechConfig":{"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":"Kore"}}}}}
+    r = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % model, json.dumps(body).encode(), {"Content-Type":"application/json","x-goog-api-key":k})
+    try:
+        urllib.request.urlopen(r, timeout=30).read(); return "شغال (صوت اتولد)"
+    except urllib.error.HTTPError as e:
+        try: j = json.loads(e.read().decode("utf-8","replace")).get("error", {})
+        except Exception: j = {}
+        det = []
+        for d in j.get("details", []):
+            if d.get("retryDelay"): det.append("retry " + str(d["retryDelay"]))
+            for v in d.get("violations", []): det.append(str(v.get("quotaId") or v.get("quotaMetric") or "")[:70])
+        return "HTTP %s %s %s | %s" % (e.code, j.get("status",""), " ".join(det), str(j.get("message",""))[:160].replace("\n"," "))
+    except Exception as e: return "خطأ " + type(e).__name__ + " " + str(e)[:60]
 def gstatus_text(uid=None):
-    out = ["Gemini: %d مفتاح مشترك" % len(GKEYS), "حروف اليوم: %s | مستخدمين نشطين: %s" % (gusage.get("g"), len(gusage.get("u", {})))]
+    from concurrent.futures import ThreadPoolExecutor
     _own = ukey(uid, "g") if uid else []
-    if not isinstance(_own, list): _own = [_own] if _own else []
-    _all = [("مشترك %d" % n, k) for n, k in enumerate(GKEYS, 1)] + [("مفتاحك %d" % n, k) for n, k in enumerate(_own, 1)]
-    out.append("مفاتيحك الخاصة: %d" % len(_own))
-    for lab, k in _all:
-        for model in MODELS:
-            body = {"contents":[{"parts":[{"text":"ok"}]}],"generationConfig":{"responseModalities":["AUDIO"],"speechConfig":{"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":"Kore"}}}}}
-            r = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % model, json.dumps(body).encode(), {"Content-Type":"application/json","x-goog-api-key":k})
-            try:
-                urllib.request.urlopen(r, timeout=60).read(); res = "شغال"
-            except urllib.error.HTTPError as e:
-                try: j = json.loads(e.read().decode("utf-8","replace")).get("error", {})
-                except Exception: j = {}
-                det = []
-                for d in j.get("details", []):
-                    if d.get("retryDelay"): det.append("retry " + str(d["retryDelay"]))
-                    for v in d.get("violations", []): det.append(str(v.get("quotaId") or v.get("quotaMetric") or "")[:60])
-                res = "HTTP %s %s %s" % (e.code, j.get("status",""), " ".join(det))
-                res += " | " + str(j.get("message",""))[:140].replace("\n"," ")
-            except Exception as e: res = "خطأ " + type(e).__name__
-            out.append("%s (%s): %s" % (lab, model, res))
+    items = [("مفتاحك %d (%s)" % (n, mask(k)), k) for n, k in enumerate(_own, 1)]
+    out = ["Gemini: %d مفتاح مشترك + %d مفتاح خاص بيك" % (len(GKEYS), len(_own)), "حروف اليوم: %s | مستخدمين نشطين: %s" % (gusage.get("g"), len(gusage.get("u", {})))]
+    jobs = [(lab, k, m) for lab, k in items for m in MODELS] + [("مشترك %d" % n, k, MODELS[0]) for n, k in enumerate(GKEYS[:3], 1)]
+    with ThreadPoolExecutor(8) as ex: res = list(ex.map(lambda j: _gtest(j[1], j[2]), jobs))
+    for (lab, k, m), r in zip(jobs, res): out.append("%s [%s]: %s" % (lab, m, r))
     return "\n".join(out)
 def stats_text():
     uids = [k for k in state.keys() if not k.startswith("__")]
@@ -1048,20 +1047,32 @@ def on_message(m):
     elif cmd == "/style": tg("sendMessage", chat_id=chat_id, text="اختار طريقة الإلقاء:", reply_markup=style_kb())
     elif cmd: tg("sendMessage", chat_id=chat_id, text=HELP)
     else:
-        eng = await_key.pop(uid, None)
+        eng = await_key.get(uid)
         if eng:
-            k = text.strip()
+            toks = [t for t in _re.split(r"[\s,;،]+", text.strip()) if t]
             tg("deleteMessage", chat_id=chat_id, message_id=mid)
-            if len(k) < 15 or " " in k or "\n" in k:
-                await_key[uid] = eng
-                tg("sendMessage", chat_id=chat_id, text="ده مش شكل مفتاح. ابعت المفتاح كامل في رسالة لوحده، أو /cancel."); return
-            if not check_key(eng, k):
-                await_key[uid] = eng
-                tg("sendMessage", chat_id=chat_id, text="المفتاح مش شغال (المزود رفضه). راجع المفتاح وجرب تاني، أو /cancel."); return
-            r = add_ukey(uid, eng, k); nm = 'Gemini' if eng=='g' else 'Groq' if eng=='q' else 'ElevenLabs'
-            if r == 'dup': tg("sendMessage", chat_id=chat_id, text="المفتاح ده متسجل قبل كده.")
-            elif r == 'full': tg("sendMessage", chat_id=chat_id, text=f"وصلت للحد الأقصى ({MAXKEYS} مفاتيح) لـ {nm}. امسح المفاتيح من /keys وضيف من جديد.")
-            else: tg("sendMessage", chat_id=chat_id, text=f"تم حفظ مفتاحك لـ {nm} ({mask(k)}). عندك دلوقتي {len(ukey(uid, eng))} من {MAXKEYS}، هستخدمهم بالتبادل ليك انت بس. المفتاح مشفر ومربوط بحسابك. تقدر تبعت مفتاح تاني من /keys.")
+            nm = 'Gemini' if eng=='g' else 'Groq' if eng=='q' else 'ElevenLabs'
+            saved = []; dups = []; bad = []; full = False
+            for k in toks[:10]:
+                if len(k) < 15: bad.append(("؟", "مش شكل مفتاح")); continue
+                if not check_key(eng, k): bad.append((mask(k), "رفضه المزود")); continue
+                r = add_ukey(uid, eng, k)
+                if r == "ok": saved.append(mask(k))
+                elif r == "dup": dups.append(mask(k))
+                else: full = True; break
+            n = len(ukey(uid, eng))
+            lines = []
+            if saved: lines.append("اتحفظ %d: %s" % (len(saved), "، ".join(saved)))
+            if dups: lines.append("متسجل قبل كده %d: %s" % (len(dups), "، ".join(dups)))
+            if bad: lines.append("مش شغال %d: %s" % (len(bad), "، ".join(m + " (" + w + ")" for m, w in bad)))
+            if not toks: lines.append("ما لقيتش مفتاح في الرسالة.")
+            lines.append("عندك دلوقتي %d من %d لـ %s." % (n, MAXKEYS, nm))
+            if n >= MAXKEYS or full:
+                await_key.pop(uid, None); lines.append("وصلت للحد الأقصى، قفلت وضع إضافة المفاتيح.")
+                tg("sendMessage", chat_id=chat_id, text="\n".join(lines))
+            else:
+                lines.append("ابعت المفتاح اللي بعده (أو كذا مفتاح في رسالة واحدة)، أو اضغط تم.")
+                tg("sendMessage", chat_id=chat_id, text="\n".join(lines), reply_markup={"inline_keyboard": [[{"text": "تم", "callback_data": "kd"}]]})
             return
         if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
         if not st(uid).get("chosen"):
@@ -1123,6 +1134,8 @@ def on_cb(q):
     elif d in ("kq","kx"):
         eng = d[1]; await_key[uid] = eng
         tg("sendMessage", chat_id=chat_id, text=("ابعت مفتاح Groq بتاعك في رسالة لوحده هنا.\nهتجيبه مجانًا من console.groq.com/keys.\nهشيل رسالتك من الشات بعد الحفظ. لو غيرت رأيك ابعت /cancel." if eng == "q" else "ابعت مفتاح ElevenLabs بتاعك في رسالة لوحده هنا.\nهتجيبه مجانًا من elevenlabs.io (Profile ثم API keys).\nهشيل رسالتك من الشات بعد الحفظ. لو غيرت رأيك ابعت /cancel."))
+    elif d == "kd":
+        await_key.pop(uid, None); tg("sendMessage", chat_id=chat_id, text="تمام، قفلت إضافة المفاتيح.")
     elif d in ("dg","dq","dx"):
         eng = d[1]; set_ukey(uid, eng, "")
         tg("sendMessage", chat_id=chat_id, text={"g": "تم مسح مفتاح Gemini بتاعك، رجع البوت لمفاتيحه العامة.", "q": "تم مسح مفتاح Groq بتاعك، رجع البوت لمفتاحه العام."}.get(eng, "تم مسح مفتاح ElevenLabs بتاعك، رجع البوت لمفتاحه العام."))

@@ -679,7 +679,9 @@ def speak(chat_id, uid, text, mid):
         _ln = parse_multi(text)
         if len({n for n,_ in _ln}) >= 2:
             try: multi_speak(chat_id, uid, text, mid, _ln); return
-            except Exception: tg('sendMessage', chat_id=chat_id, text='حصلت مشكلة في وضع الحوار، هحول النص عادي.')
+            except Exception as _e:
+                import traceback as _tb; _tb.print_exc()
+                tg('sendMessage', chat_id=chat_id, text='حصلت مشكلة في وضع الحوار، هحول النص عادي. [dbg ' + type(_e).__name__ + ': ' + str(_e)[:120] + ']')
     cs = chunks(text[:MAXTOTAL], 190 if s["voice"].startswith("q:") else 200 if s["voice"].startswith("v:") else 150 if s["voice"].startswith("o:") else MAXCH)
     if len(text) > MAXTOTAL:
         tg("sendMessage", chat_id=chat_id, text=f"النص طويل، هحول أول {MAXTOTAL} حرف بس.", reply_to_message_id=mid)

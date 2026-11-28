@@ -236,7 +236,10 @@ def gemini_tts(text, voice, style, own=None):
                         return base64.b64decode(p["inlineData"]["data"]), p["inlineData"].get("mimeType","")
                 last = "no audio"
             except urllib.error.HTTPError as e:
+                try: _b = e.read().decode("utf-8","replace")[:300]
+                except Exception: _b = ""
                 last = f"{e.code}"
+                print("GEMINI_ERR", model, e.code, _b.replace("\n"," "))
                 _ki[0] += 1
             except Exception as e:
                 last = str(e)
@@ -524,10 +527,14 @@ OWNER_IDS = [x.strip() for x in os.environ.get("OWNER_IDS", "").split(",") if x.
 def is_owner(uid):
     return (not OWNER_IDS) or (str(uid) in OWNER_IDS)
 GSTAT_LOG = {"429": 0, "other": 0, "ok": 0}
-def gstatus_text():
+def gstatus_text(uid=None):
     out = ["Gemini: %d مفتاح مشترك" % len(GKEYS), "حروف اليوم: %s | مستخدمين نشطين: %s" % (gusage.get("g"), len(gusage.get("u", {})))]
-    for n, k in enumerate(GKEYS, 1):
-        for model in MODELS[:1]:
+    _own = ukey(uid, "g") if uid else []
+    if not isinstance(_own, list): _own = [_own] if _own else []
+    _all = [("مشترك %d" % n, k) for n, k in enumerate(GKEYS, 1)] + [("مفتاحك %d" % n, k) for n, k in enumerate(_own, 1)]
+    out.append("مفاتيحك الخاصة: %d" % len(_own))
+    for lab, k in _all:
+        for model in MODELS:
             body = {"contents":[{"parts":[{"text":"ok"}]}],"generationConfig":{"responseModalities":["AUDIO"],"speechConfig":{"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":"Kore"}}}}}
             r = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % model, json.dumps(body).encode(), {"Content-Type":"application/json","x-goog-api-key":k})
             try:
@@ -542,7 +549,7 @@ def gstatus_text():
                 res = "HTTP %s %s %s" % (e.code, j.get("status",""), " ".join(det))
                 res += " | " + str(j.get("message",""))[:140].replace("\n"," ")
             except Exception as e: res = "خطأ " + type(e).__name__
-            out.append("مفتاح %d (%s): %s" % (n, model, res))
+            out.append("%s (%s): %s" % (lab, model, res))
     return "\n".join(out)
 def stats_text():
     uids = [k for k in state.keys() if not k.startswith("__")]
@@ -1011,7 +1018,7 @@ def on_message(m):
         tg("sendMessage", chat_id=chat_id, text=LANG_PROMPT, reply_markup=lang_kb())
     elif cmd == "/quota": tg("sendMessage", chat_id=chat_id, text=quota_text(uid))
     elif cmd == "/gstatus":
-        if is_owner(uid): tg("sendMessage", chat_id=chat_id, text="بفحص مفاتيح Gemini..."); tg("sendMessage", chat_id=chat_id, text=gstatus_text())
+        if is_owner(uid): tg("sendMessage", chat_id=chat_id, text="بفحص مفاتيح Gemini..."); tg("sendMessage", chat_id=chat_id, text=gstatus_text(uid))
     elif cmd == "/stats":
         if is_owner(uid): tg("sendMessage", chat_id=chat_id, text=stats_text())
     elif cmd in ("/contact","/support"): tg("sendMessage", chat_id=chat_id, text=CONTACT_TEXT, reply_markup=contact_kb())

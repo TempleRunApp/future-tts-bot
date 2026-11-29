@@ -180,13 +180,20 @@ def tg(method, **p):
         return {"ok":False}
 
 def tg_voice(chat_id, ogg, caption, reply_to, ext="ogg", ct="audio/ogg"):
+    method, field = "sendVoice", "voice"
+    try:
+        _p = subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-vn", "-c:a", "libmp3lame", "-b:a", "96k", "-ar", "44100", "-f", "mp3", "pipe:1"], input=ogg, capture_output=True, timeout=180, check=True)
+        if len(_p.stdout) > 1000: ogg = _p.stdout; ext = "mp3"; ct = "audio/mpeg"; method, field = "sendAudio", "audio"
+    except Exception:
+        import traceback as _tb; _tb.print_exc()
     b = uuid.uuid4().hex
     parts = []
     def f(n, v): parts.append(f'--{b}\r\nContent-Disposition: form-data; name="{n}"\r\n\r\n{v}\r\n'.encode())
     f("chat_id", chat_id); f("caption", caption); f("reply_to_message_id", reply_to); f("allow_sending_without_reply","true")
-    parts.append((f'--{b}\r\nContent-Disposition: form-data; name="voice"; filename="tts.{ext}"\r\nContent-Type: {ct}\r\n\r\n').encode()+ogg+b"\r\n")
+    if method == "sendAudio": f("title", BRAND); f("performer", BRAND)
+    parts.append((f'--{b}\r\nContent-Disposition: form-data; name="{field}"; filename="tts.{ext}"\r\nContent-Type: {ct}\r\n\r\n').encode()+ogg+b"\r\n")
     parts.append(f"--{b}--\r\n".encode())
-    r = urllib.request.Request(API+"sendVoice", b"".join(parts), {"Content-Type":f"multipart/form-data; boundary={b}"})
+    r = urllib.request.Request(API+method, b"".join(parts), {"Content-Type":f"multipart/form-data; boundary={b}"})
     try: return json.load(urllib.request.urlopen(r, timeout=180))
     except Exception as e: return {"ok":False,"err":str(e)}
 
@@ -765,21 +772,48 @@ def _norm_wav(raw, mime):
     open(i, "wb").write(ogg)
     subprocess.run(["ffmpeg","-v","error","-y","-i",i,"-af","loudnorm=I=-19:TP=-2:LRA=7,aresample=24000","-ac","1","-sample_fmt","s16",o], check=True, capture_output=True, timeout=120)
     return o
+def _news_frames(kind):
+    """lead / sting / tail from the news theme as raw s16 mono 24k bytes (same recipe as the group news clips)"""
+    out = f"{MC}/news_{kind}.raw"
+    if os.path.exists(out) and os.path.getsize(out) > 1000: return open(out, "rb").read()
+    os.makedirs(MC, exist_ok=True)
+    src = f"{MC}/news_theme.mp3"
+    if not (os.path.exists(src) and os.path.getsize(src) > 1000):
+        open(src, "wb").write(_dl("https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/3-news_theme.mp3"))
+    dur = {"lead": "4.5", "sting": "3", "tail": "6"}[kind]
+    af = {"lead": "afade=t=in:d=0.1,afade=t=out:st=3.3:d=1.2", "sting": "afade=t=in:d=0.2,afade=t=out:st=2.2:d=0.8,volume=0.9",
+          "tail": "afade=t=in:d=0.5,afade=t=out:st=3.5:d=2.5,volume=0.8"}[kind]
+    subprocess.run(["ffmpeg", "-v", "error", "-y"] + (["-ss", "8"] if kind == "tail" else []) + ["-i", src, "-t", dur, "-af", af, "-f", "s16le", "-ar", "24000", "-ac", "1", out], check=True, capture_output=True, timeout=60)
+    return open(out, "rb").read()
 def assemble(pieces, music):
     """pieces: ('s', raw, mime) or ('x', key). Returns (ogg_bytes, notes)."""
     d = tempfile.mkdtemp(); notes = []
     frames = []; t = 0.0; fxs = []
     def sil(sec): return b"\x00\x00" * int(24000 * sec)
-    for p in pieces:
+    news = bool(music) and music.split("|")[0] == "news" and music.endswith("|n")
+    if news:
+        try:
+            _fr = {k: _news_frames(k) for k in ("lead", "sting", "tail")}
+            frames.append(_fr["lead"]); t += len(_fr["lead"]) / 48000.0
+        except Exception:
+            import traceback as _tb; _tb.print_exc(); news = False; notes.append("news")
+    _spi = [i for i, p in enumerate(pieces) if p[0] == "s"]; _lastsp = _spi[-1] if _spi else -1
+    for pi, p in enumerate(pieces):
         if p[0] == "s":
+            if news: frames.append(sil(0.35)); t += 0.35
             for (raw, mime) in p[1]:
                 w = _norm_wav(raw, mime)
                 with _wave.open(w, "rb") as wf: fr = wf.readframes(wf.getnframes()); n = wf.getnframes()
                 frames.append(fr); t += n / 24000.0
-            frames.append(sil(0.4)); t += 0.4
+            if news:
+                if pi != _lastsp:
+                    frames.append(sil(0.35)); frames.append(_fr["sting"]); t += 0.35 + len(_fr["sting"]) / 48000.0
+            else:
+                frames.append(sil(0.4)); t += 0.4
         else:
             fxs.append((p[1], max(0.0, t - 0.25)))
             frames.append(sil(0.5)); t += 0.5
+    if news: frames.append(_fr["tail"]); t += len(_fr["tail"]) / 48000.0
     sp = os.path.join(d, "speech.wav")
     with _wave.open(sp, "wb") as wf:
         wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(24000); wf.writeframes(b"".join(frames))
@@ -793,7 +827,7 @@ def assemble(pieces, music):
         fl.append(f"[{idx}:a]atrim=0:{dur},asetpts=N/SR/TB,afade=t=out:st={max(0,dur-0.5)}:d=0.5,volume={vol},adelay={int(at*1000)}|{int(at*1000)},aformat=channel_layouts=mono[x{idx}]"); fxl.append(f"[x{idx}]"); idx += 1
     mpath = None
     if music:
-        try: mkey, midx = music.split("|"); mpath = asset("m", mkey, int(midx))
+        try: mkey, midx = music.split("|")[:2]; mpath = asset("m", mkey, int(midx))
         except Exception: notes.append("music")
     parts = ["[sp0]"]
     fl.insert(0, "[0:a]aformat=channel_layouts=mono,asplit=2[sp0][sc]" if mpath else "[0:a]aformat=channel_layouts=mono[sp0]")
@@ -868,6 +902,7 @@ def multi_line(uid, eng, vid, evoice, t, style, state):
         return res
     except Exception:
         if not (eng == "e" or is_latin(t)): state["fb"] = True; state["nfail"] = state.get("nfail", 0) + 1
+        elif eng == "q" and is_latin(t): state["lat"] = True
         if eng not in ("v","e"):
             try:
                 r = [vox_fb(c, vid) for c in chunks(t, 200)]
@@ -910,6 +945,10 @@ def gem_runs(segs, maxc=1500):
     flush(); return out
 def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_force=None):
     s = st(uid); lines = lines[:80]
+    _news_solo = bool(solo and (MOOD_NOW.get(uid) or s.get("music")) == "news")
+    if _news_solo:
+        _paras = [p.strip() for p in _re.split(r"\n\s*\n", text) if p.strip()]
+        if len(_paras) > 1: lines = [("*", p) for p in _paras[:40]]
     segs = []  # ('t', name, text) / ('x', key)
     for nm, tx in lines:
         for kind, v in split_fx(tx, bool(s.get('autofx'))):
@@ -968,7 +1007,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
     tg("sendMessage", chat_id=chat_id, text=head + ("الموسيقى: " + MUSIC[mk][0] + (" (مقطوعة %d)" % (mi + 1) if len(TRACKS[mk]) > 1 else "") + "\n" if mk in MUSIC else "") + note.strip() + "\nجاري التحويل، استنى لحظات.", reply_to_message_id=mid)
     pieces = []; budget = MAXTOTAL; state = {}; allitems = []
     if eng == "g":
-        for kind, v in gem_runs(segs):
+        for kind, v in (gem_runs(segs) if not _news_solo else [(("run", [(x[1], x[2])]) if x[0] == "t" else ("x", x[1])) for x in segs]):
             if kind == "x": pieces.append(("x", v)); continue
             tg("sendChatAction", chat_id=chat_id, action="record_voice")
             it = None
@@ -993,9 +1032,10 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
     print("MULTI_REQS eng=%s gemini_requests=%s segs=%d" % (eng, state.get("greq", 0), len(segs)))
     if state.get("used"):
         {"g": gem_add, "q": groq_add, "x": eleven_add, "v": voxa_add, "o": oss_add}[eng](uid, state["used"]) if not (eng in ("g","q","x") and ukey(uid, eng)) else None
+    if state.get("lat") and not state.get("fb"): tg("sendMessage", chat_id=chat_id, text="الأسطر الإنجليزي اتقرت بصوت بديل (ViSCO-Ai أو Edge) لأن أصوات Groq عربي بس.")
     if state.get("fb"): tg("sendMessage", chat_id=chat_id, text="بعض الأسطر ما اشتغلتش على " + ENG_NAMES[eng] + (" فحولتها بصوت ViSCO-Ai بنفس النوع ولد/بنت." if state.get("fbv") else " فحولتها بصوت Edge."))
     try:
-        data, notes = assemble(pieces, ("%s|%d" % (mk, mi)) if mk in MUSIC else None)
+        data, notes = assemble(pieces, (("%s|%d" % (mk, mi)) + ("|n" if (_news_solo and mk == "news") else "")) if mk in MUSIC else None)
         if "music" in notes: tg("sendMessage", chat_id=chat_id, text="الموسيقى مش متاحة دلوقتي، بعتّ الصوت من غيرها.")
         if "fx" in notes: tg("sendMessage", chat_id=chat_id, text="بعض المؤثرات مش متاحة دلوقتي وتخطيتها.")
         ext, ct = "ogg", "audio/ogg"
@@ -1062,6 +1102,10 @@ def eng_voice_list(eng):
     pm, pf = POOLS[eng]
     return list(pm) + list(pf)
 def vlabel(eng, vid):
+    if eng == "q":
+        try: return GROQ_VOICES["ar"][1].get(vid[2:].split("-", 1)[1], vid)
+        except Exception: return vid
+    if eng == "x": return ELEVEN_VOICES.get(vid[2:], vid)
     if eng == "g": n = vid[2:]; return n + " - " + VOICES.get(n, "")
     if eng == "e":
         try:
@@ -1395,13 +1439,13 @@ def on_cb(q):
         eng = d[1]; set_ukey(uid, eng, "")
         tg("sendMessage", chat_id=chat_id, text={"g": "تم مسح مفتاح Gemini بتاعك. من غير مفتاح، البوت بيستخدم أصوات ViSCO-Ai وEdge.", "q": "تم مسح مفتاح Groq بتاعك. من غير مفتاح، أصوات Groq مش هتظهر."}.get(eng, "تم مسح مفتاح ElevenLabs بتاعك. من غير مفتاح، أصوات ElevenLabs مش هتظهر."))
     elif d.startswith("Q:") and (GROQ_KEYS or ukey(uid,"q")) and d[2:] in GROQ_VOICES:
-        show(chat_id, "أصوات Groq (رصيدها اليومي صغير، ولما يخلص بحول بصوت Edge):", groq_kb(d[2:]), q)
+        show(chat_id, ("أصوات Groq بمفتاحك الخاص (من غير رصيد يومي من البوت، ولو المفتاح وقف بحول بصوت Edge):" if ukey(uid,"q") else "أصوات Groq (رصيدها اليومي صغير، ولما يخلص بحول بصوت Edge):"), groq_kb(d[2:]), q)
     elif d.startswith("V:") and VOXA_KEY:
         show(chat_id, "ViSCO-Ai. الأصوات سارة وأدريان لكل اللغات، والباقي عربي، ومصري ويمني. لو الخدمة وقفت بحول بصوت Edge:", vox_kb(d[2:]), q)
     elif d.startswith("O:"):
         show(chat_id, "Aether Voices، شغالة جوه البوت. الصوت الأول ممكن ياخد وقت زيادة.\n" + OSS_CREDITS + "\nصوت MMS من Meta للاستخدام غير التجاري فقط.", oss_kb(d[2:]), q)
     elif d.startswith("X:") and (ELEVEN_KEYS or ukey(uid,"x")):
-        show(chat_id, "أصوات ElevenLabs (رصيدها اليومي صغير جدًا، ولما يخلص بحول بصوت Edge):", eleven_kb(d[2:]), q)
+        show(chat_id, ("أصوات ElevenLabs بمفتاحك الخاص (من غير رصيد يومي من البوت، ولو المفتاح وقف بحول بصوت Edge):" if ukey(uid,"x") else "أصوات ElevenLabs (رصيدها اليومي صغير جدًا، ولما يخلص بحول بصوت Edge):"), eleven_kb(d[2:]), q)
     elif d == "chv":
         l = cur_lang(uid)
         show(chat_id, f"اختار الصوت للغة {LANGNAMES.get(l,l)}:", voice_kb(l, uid), q)

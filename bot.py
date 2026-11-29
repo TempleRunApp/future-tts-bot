@@ -54,7 +54,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from collections import defaultdict, deque
 
 TOKEN = os.environ["BOT_TOKEN"]
-GKEYS = [k.strip() for k in os.environ["GEMINI_API_KEY"].split(",") if k.strip()]
+GKEYS = [k.strip() for k in os.environ.get("GEMINI_API_KEY", "").split(",") if k.strip()]
 SECRET = os.environ.get("WEBHOOK_SECRET", "hook")
 CHANNELS = [c.strip() for c in os.environ.get("REQUIRED_CHANNELS", "").split(",") if c.strip()]  # @name or -100id
 CH_LINKS = [c.strip() for c in os.environ.get("CHANNEL_LINKS", "").split(",") if c.strip()]

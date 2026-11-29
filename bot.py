@@ -677,7 +677,40 @@ def asset(kind, key, idx=0):
         try: os.remove(raw)
         except Exception: pass
     return out
-def split_fx(text):
+_AN = str.maketrans({"أ":"ا","إ":"ا","آ":"ا","ى":"ي","ة":"ه"})
+def _anorm(s): return _re.sub("[\u064B-\u0652\u0640]", "", s).translate(_AN).lower()
+_AFX_STEMS = [
+ ("phone", ["جرس الباب", "doorbell", "door bell"]),
+ ("bell", ["جرس", "اجراس", "bell"]),
+ ("door", ["باب", "ابواب", "خبط", "طرق الباب", "door", "knock"]),
+ ("steps", ["خطوات", "خطوه", "خطوة", "footstep", "footsteps", "steps"]),
+ ("wind", ["ريح", "رياح", "عاصفه", "هبه هوا", "wind", "breeze"]),
+ ("applause", ["تصفيق", "صفق", "applause", "clapping"]),
+ ("rain", ["مطر", "امطار", "شتا", "تمطر", "rain"]),
+ ("birds", ["عصافير", "عصفور", "طيور", "طير", "طائر", "زقزقه", "bird", "birds"]),
+ ("car", ["سياره", "سيارات", "عربيه", "عربية", "car"]),
+ ("water", ["قطرات", "مياه", "ميه", "ماء", "نهر", "water", "drip"]),
+ ("fire", ["نار", "نيران", "حريق", "لهب", "fire"]),
+]
+_AFX_RE = []
+for _k, _ws in _AFX_STEMS:
+    _alts = "|".join(sorted({_re.escape(_anorm(w)) for w in _ws}, key=len, reverse=True))
+    _AFX_RE.append((_k, _re.compile(r"(?<![\u0621-\u064Aa-z])(?:و|ف|ب|ل|ك|ال|وال|بال|فال|لل|كال)?(?:" + _alts + r")(?:ات|ان|ين|ه|ها|هم|ك|ي)?(?![\u0621-\u064Aa-z])")))
+def auto_fx_parts(text, maxn=6):
+    """-> list of ('t', str) / ('x', key): effect after the sentence that mentions it"""
+    out = []; last = None; n = 0
+    for m in _re.finditer(r"[^.!?\u061F\u060C\n]+[.!?\u061F\u060C\n]*", text):
+        sent = m.group(0); ns = _anorm(sent); best = None
+        for k, rx in _AFX_RE:
+            mm = rx.search(ns)
+            if mm and (best is None or mm.start() < best[0] or (mm.start() == best[0] and k in ("phone",))): best = (mm.start(), k)
+        if out and out[-1][0] == "t": out[-1] = ("t", out[-1][1] + sent)
+        else: out.append(("t", sent))
+        if best and n < maxn and best[1] != last:
+            out.append(("x", best[1])); last = best[1]; n += 1
+    return [(a, b.strip() if a == "t" else b) for a, b in out if (a == "x" or b.strip())]
+def auto_has(text): return any(k == "x" for k, _ in auto_fx_parts(text))
+def split_fx(text, auto=False):
     """-> list of ('t', str) / ('x', key); unknown [tags] are dropped"""
     parts = []; pos = 0
     for m in FXTAG.finditer(text):
@@ -686,7 +719,14 @@ def split_fx(text):
         if k: parts.append(("x", k))
         pos = m.end()
     if pos < len(text): parts.append(("t", text[pos:]))
-    return [(a, b.strip() if a == "t" else b) for a, b in parts if (a == "x" or b.strip())]
+    res = [(a, b.strip() if a == "t" else b) for a, b in parts if (a == "x" or b.strip())]
+    if auto:
+        nr = []
+        for a, b in res:
+            if a == "t": nr += auto_fx_parts(b)
+            else: nr.append((a, b))
+        res = nr
+    return res
 def _norm_wav(raw, mime):
     ogg = to_ogg(raw, mime)
     d = tempfile.mkdtemp(); i = os.path.join(d, "i.ogg"); o = os.path.join(d, "o.wav")
@@ -833,7 +873,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False):
     s = st(uid); lines = lines[:80]
     segs = []  # ('t', name, text) / ('x', key)
     for nm, tx in lines:
-        for kind, v in split_fx(tx):
+        for kind, v in split_fx(tx, bool(s.get('autofx'))):
             segs.append(("t", nm, v) if kind == "t" else ("x", v))
     speech = [x for x in segs if x[0] == "t"]
     if not speech:
@@ -916,6 +956,9 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False):
         ext, ct = ("mp3", "audio/mpeg") if ok else ("ogg", "audio/ogg")
         tg("sendMessage", chat_id=chat_id, text="ما قدرتش أضبط الصوت والموسيقى، بعتّ الصوت عادي.")
     tg_voice(chat_id, data, f"{BRAND} | " + ("حوار متعدد الأصوات | " + ENG_NAMES[eng] if not solo else "مؤثرات وموسيقى | " + ENG_NAMES[eng]), mid, ext, ct)
+def autofx_kb(uid):
+    on = bool(st(uid).get("autofx"))
+    return {"inline_keyboard": [[{"text": "🎬 مؤثرات تلقائية: " + ("شغالة (اضغط للإيقاف)" if on else "مقفولة (اضغط للتشغيل)"), "callback_data": "af:t"}]]}
 def music_kb():
     its = [{"text": "🎵 " + v[0], "callback_data": "mu:" + k} for k, v in MUSIC.items()]
     return {"inline_keyboard": kb_rows(its, 2) + [[{"text": "بدون موسيقى", "callback_data": "mu:none"}]]}
@@ -941,7 +984,7 @@ def speak(chat_id, uid, text, mid):
             except Exception:
                 import traceback as _tb; _tb.print_exc()
                 tg('sendMessage', chat_id=chat_id, text='حصلت مشكلة في وضع الحوار، هحول النص عادي.')
-    if FXTAG.search(text) or s.get('music') in MUSIC:
+    if FXTAG.search(text) or s.get('music') in MUSIC or (s.get('autofx') and auto_has(text)):
         try: multi_speak(chat_id, uid, text, mid, [("*", text)], solo=True); return
         except Exception:
             import traceback as _tb; _tb.print_exc()
@@ -1102,7 +1145,7 @@ def on_message(m):
         cur = st(uid).get("music")
         tg("sendMessage", chat_id=chat_id, text="🎵 الموسيقى الخلفية: " + (("شغالة (" + MUSIC[cur][0] + ")") if cur in MUSIC else "مقفولة") + "\nاختار نوع الموسيقى اللي تحبها تحت الصوت. بتتقص على طول الكلام وبتنزل لما حد يتكلم.", reply_markup=music_kb())
     elif cmd in ("/effects","/sfx"):
-        tg("sendMessage", chat_id=chat_id, text=EFFECTS_TEXT)
+        tg("sendMessage", chat_id=chat_id, text=EFFECTS_TEXT + "\n\nالمؤثرات التلقائية: " + ("شغالة" if st(uid).get("autofx") else "مقفولة") + ". لما تشغلها البوت يقرا النص ويحط المؤثر المناسب لوحده (عصافير، باب، مطر، وغيرهم).", reply_markup=autofx_kb(uid))
     elif cmd == "/credits":
         tg("sendMessage", chat_id=chat_id, text=CREDITS_TEXT, disable_web_page_preview=True)
     elif cmd == "/multi":
@@ -1180,6 +1223,10 @@ def on_cb(q):
         tg("sendMessage", chat_id=chat_id, text=keys_text(uid), reply_markup=keys_kb(uid)); return
     if d == "ct":
         tg("sendMessage", chat_id=chat_id, text=CONTACT_TEXT, reply_markup=contact_kb()); return
+    if d == "af:t":
+        s = st(uid); s["autofx"] = not s.get("autofx"); save()
+        tg("sendMessage", chat_id=chat_id, text=("تمام، المؤثرات التلقائية شغالة. ابعت نص فيه أصوات زي عصافير أو باب أو مطر وهتتحط لوحدها. الموسيقى من /music زي ما هي." if s["autofx"] else "تمام، المؤثرات التلقائية اتقفلت. الوسوم اليدوية زي [باب] لسه شغالة."), reply_markup=autofx_kb(uid))
+        return
     if d.startswith("mu:"):
         k = d[3:]; s = st(uid)
         if k == "none": s["music"] = None; save(); tg("sendMessage", chat_id=chat_id, text="تمام، من غير موسيقى.")

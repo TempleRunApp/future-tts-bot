@@ -121,3 +121,50 @@ All tracks below are by Kevin MacLeod (incompetech.com), licensed under Creative
 - هادي (calm): Easy Lemon, Carefree
 - حماسي (energetic): Hot Pursuit
 - مغامرة (adventure): Pamgaea
+
+## Added 2026-11-30 (v44): more music, more effects, scene montage
+
+### License check (redone)
+- Kevin MacLeod / incompetech: their own license page https://incompetech.com/music/royalty-free/licenses/ says the free option requires crediting the music and links the license https://creativecommons.org/licenses/by/4.0/ (checked 2026-11-30). So every Kevin MacLeod track below is CC BY 4.0 with credit.
+- Every OpenGameArt item below was opened on its own page on 2026-11-30 and the page lists the license CC0 (public domain dedication). No CC-BY-SA item is used.
+
+### New Kevin MacLeod tracks (incompetech.com, CC BY 4.0, credit: "Kevin MacLeod (incompetech.com) - CC BY 4.0")
+Each file was requested from https://incompetech.com/music/royalty-free/mp3-royaltyfree/<title>.mp3 on 2026-11-30 and came back as a valid MP3 (43 of 50 candidate titles checked; the ones that 404'd were dropped).
+- مرح وكوميدي (funny): Scheming Weasel faster, Wallpaper, Fig Leaf Times Two
+- أطفال ومرح (kids): Life of Riley, Happy Happy Game Show
+- ملحمي (epic): Rynos Theme, Five Armies, Curse of the Scarab, Impact Prelude, Long Road Ahead
+- قتالي (battle): Five Armies, Impact Prelude
+- جاز وهدوء (jazz): AcidJazz, Backbay Lounge, Cool Vibes, Hard Boiled, Sidewalk Shade, Apero Hour
+- رعب (horror): Crypto, Anxiety, Darkest Child, The House of Leaves, Long Note One
+- تشويق وغموض (suspense): Investigations, Spy Glass, Dark Fog, Deadly Roulette
+- تحقيق وغموض (detective): Investigations, Spy Glass
+- هادي (calm): Meditation Impromptu 01, Windswept, Almost in F, Deliberate Thought
+- حماسي (energetic): Faster Does It, Take the Lead, Pump, Rocket Power, Voltaic
+- مغامرة (adventure): Achaidh Cheide, Master of the Feast, Folk Round
+- رومانسي (romantic): Air Prelude
+- حزين (sad): Heartbreaking, Sad Trio
+- خيال علمي (scifi): Space Fighter Loop, Floating Cities
+- درامي (drama): Curse of the Scarab
+- انتصار وإيجابي (victory): Fanfare for Space
+
+### New sound effects (OpenGameArt, CC0)
+- effect/heartbeat: Heartbeat sounds by bart - https://opengameart.org/content/heartbeat-sounds
+- effect/typing: typing soundeffect by johndekale - https://opengameart.org/content/typing-soundeffect
+- effect/siren: Sirens and Alarm Noise by aquinn - https://opengameart.org/content/sirens-and-alarm-noise
+- effect/alarm: Alarm Sound Effect by bonzille - https://opengameart.org/content/alarm-sound-effect
+- effect/cheer: Cheers by Nocturnal_Vanguard - https://opengameart.org/content/cheers-0
+- effect/magic: Magic Spell SFX by JaggedStone - https://opengameart.org/content/magic-spell-sfx
+- effect/dog: Dog barking mono by HaelDB - https://opengameart.org/content/dog-barking-mono
+- effect/horse: Horse Trotting by EZduzziteh - https://opengameart.org/content/horse-trotting
+- effect/glass: Glass Break by Till Behrend - https://opengameart.org/content/glass-break
+- effect/crickets: Crickets Ambient Noise - loopable by Wolfgang_ - https://opengameart.org/content/crickets-ambient-noise-loopable
+- effect/wolf: Wolf Monster Sound by CaveboyTup - https://opengameart.org/content/wolf-monster-sound
+- effect/camera: Camera by themightyglider - https://opengameart.org/content/camera
+- effect/static: Radio Noise 1 by Kresiek The Furry - https://opengameart.org/content/radio-noise-1
+- effect/horn: Their Coming (generic horn sound) by StumpyStrust - https://opengameart.org/content/their-coming-generic-horn-sound
+- effect/baby: Baby Sound Effect by TokyoGeisha - https://opengameart.org/content/baby-sound-effect
+
+### How the bot builds the montage now
+- Narration is split into scenes (blank-line paragraphs, else sentence groups). Between scenes the bot puts a short musical sting cut from the incoming scene's track.
+- With music on "تلقائي حسب النص" (auto), each scene's own mood is scored from its words and the bed switches to that mood's track (at most 3 different tracks per clip), with fades at the boundaries. An explicitly chosen mood/track still plays one track for the whole clip, with stings between scenes.
+- Sound effects are still chosen from the words of each sentence (auto mode) or from [وسم] tags, now up to 10 per clip and placed under the end of the sentence that mentions them.

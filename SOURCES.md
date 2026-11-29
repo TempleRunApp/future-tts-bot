@@ -72,3 +72,34 @@ All items below were checked on their own OpenGameArt page: the page lists only 
 - [جرس] Bell Arpeggio 24 by cynicmusic - https://opengameart.org/content/bell-arpeggio-24
 - [قطرات ماء] Dripping water loop by ? - https://opengameart.org/content/dripping-water-loop
 - [نار] Fireplace Sound loop by pagdev - https://opengameart.org/content/fireplace-sound-loop
+
+## Added: more moods and effects (all CC0, verified on each OpenGameArt page)
+
+- music/horror: Creepy by TokyoGeisha - https://opengameart.org/content/creepy - CC0
+- music/horror: At the end of hope by Emma_MA - https://opengameart.org/content/at-the-end-of-hope - CC0
+- music/romantic: Gasmask Love (Loop) by kani chow - https://opengameart.org/content/gasmask-love-loop - CC0
+- music/romantic: Daisy by Kistol - https://opengameart.org/content/daisy - CC0
+- music/funny: The Fridge is Hungry by congusbongus - https://opengameart.org/content/the-fridge-is-hungry - CC0
+- music/funny: 8-bit - I am not clumsy! by HydroGene - https://opengameart.org/content/8-bit-i-am-not-clumsy - CC0
+- music/scifi: Magic Space by CodeManu - https://opengameart.org/content/magic-space - CC0
+- music/scifi: Cyberpunk Moonlight Sonata by Joth - https://opengameart.org/content/cyberpunk-moonlight-sonata - CC0
+- music/jazz: Bossa Nova by Joth - https://opengameart.org/content/bossa-nova - CC0
+- music/jazz: Jazzy blues by LushoGames - https://opengameart.org/content/jazzy-blues - CC0
+- music/detective: Unsolved Investigation by isaiah658 - https://opengameart.org/content/unsolved-investigation - CC0
+- music/detective: I swear I saw it - background track by yd - https://opengameart.org/content/i-swear-i-saw-it-background-track - CC0
+- music/nature: Nature Comes by Écrivain - https://opengameart.org/content/nature-comes - CC0
+- music/nature: Blue Meadow In Green Sky by yd - https://opengameart.org/content/blue-meadow-in-green-sky - CC0
+- music/nature: Calm Ambient 2 (Synthwave 15k) by cynicmusic - https://opengameart.org/content/calm-ambient-2-synthwave-15k - CC0
+- music/drama: Dramatic Boss Encounter by cynicmusic - https://opengameart.org/content/dramatic-boss-encounter - CC0
+- music/drama: Generic trailer music by Emma_MA - https://opengameart.org/content/generic-trailer-music - CC0
+- effect/laugh: Group giggling by Nocturnal_Vanguard - https://opengameart.org/content/group-giggling - CC0
+- effect/evil: Evil Laugh by AntumDeluge - https://opengameart.org/content/evil-laugh - CC0
+- effect/scream: Horror scream1 by Vinrax - https://opengameart.org/content/horror-scream1 - CC0
+- effect/clock: Ticking clock. by bart - https://opengameart.org/content/ticking-clock - CC0
+- effect/explosion: Muffled Distant Explosion by NenadSimic - https://opengameart.org/content/muffled-distant-explosion - CC0
+- effect/gun: Gunshot sound effect by hingydunyas - https://opengameart.org/content/gunshot-sound-effect - CC0
+- effect/cat: Meow by IgnasD - https://opengameart.org/content/meow - CC0
+- effect/notify: Alert/Notification Sound by frosty ham - https://opengameart.org/content/alertnotification-sound - CC0
+- effect/ding: Pleasing Bell Sound Effect by Spring Spring - https://opengameart.org/content/pleasing-bell-sound-effect - CC0
+- effect/win: 16bit Success sound by flush - https://opengameart.org/content/16bit-success-sound - CC0
+- effect/whoosh: Air whoosh by pyranostudios - https://opengameart.org/content/air-whoosh - CC0

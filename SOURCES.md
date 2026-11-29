@@ -325,3 +325,7 @@ Every item below was opened on its own page and its license read there. OpenGame
 ### Music added
 - [horror] Horror Movie Ambiance - SoundBible - CC BY 3.0 - https://soundbible.com/1351-Horror-Movie-Ambiance.html
 - [suspense] Incoming Suspense - Maximilien - CC BY 3.0 - https://soundbible.com/2046-Incoming-Suspense.html
+
+## User sound effects pack (v46) — من حزمة المستخدم
+
+107 ملف مؤثرات صوتية (mp3) من حزمة المستخدم الخاصة، مضغوطة في 9 أجزاء (فك الضغط يتم عند أول استخدام). الروابط: https://files.catbox.moe/q3nwlk.zip , k59iwj.zip , l250h6.zip , eu6rpi.zip , 42ixzx.zip , nqiwkh.zip , m4hs1l.zip , p3r9yo.zip , 4cayx0.zip (رفع مؤقت على catbox لأن رفع الملفات الثنائية على GitHub ويب كان يرفض بخطأ 400 وقت النشر). المصدر: ملفات أرسلها المستخدم بنفسه — تُنسب في /credits كـ"من حزمة المستخدم" بدون نسبة لمصدر خارجي (الترخيص غير معروف). تشمل: engage (اشتراك/لايك)، whoosh، wow، riser، pop، ding، boom، notification، laugh، horror، camera، applause، transition، scratch، heartbeat، glass، typing، success، steps، sea، rain، islamic، door، birds، animals، wind، village، underwater، thunder، night، error.

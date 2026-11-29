@@ -215,34 +215,51 @@ def edge_tts_run(text, voice, style):
     return b, "audio/mpeg"
 LANGNAMES = {"ar":"العربية","en":"English","fr":"Français","de":"Deutsch","es":"Español","tr":"Türkçe","it":"Italiano","ru":"Русский","fa":"فارسی","ur":"اردو","hi":"हिन्दी","pt":"Português","id":"Indonesia","zh":"中文","ja":"日本語","ko":"한국어"}
 _ki = [0]
-def gemini_tts(text, voice, style, own=None, speech=None):
+_MS_SHAPE = [0]
+def _gbody(text, voice, style, speech, turns, shape):
+    if turns:
+        parts = []
+        for lab, t, stl in turns:
+            md = {"speaker": lab}
+            if stl: md["style"] = stl
+            parts.append({"text": t, "speech_metadata": md})
+        sc = speech
+        if shape == 1:
+            sc = {"multiSpeakerVoiceConfig": {"speakerVoiceConfigs": [{"speaker": c["speaker"], "voiceConfig": {"voice": c["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"]}} for c in speech["multiSpeakerVoiceConfig"]["speakerVoiceConfigs"]]}}
+    else:
+        part = {"text": text}
+        if style: part["speech_metadata"] = {"style": style}
+        parts = [part]
+        sc = {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}
+    return {"contents": [{"role": "user", "parts": parts}], "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": sc}}
+def gemini_tts(text, voice, style, own=None, speech=None, turns=None):
     pool = own if (isinstance(own, list) and own) else [own] if (own and not isinstance(own, list)) else GKEYS
     last = None
     for model in MODELS:
         for _ in range(len(pool)):
             key = pool[_ki[0] % len(pool)]
-            body = {"contents":[{"parts":[{"text": text}]}],
-                    "generationConfig":{"responseModalities":["AUDIO"],
-                      "speechConfig":speech or {"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":voice}}}}}
-            if style and not speech:
-                body["contents"][0]["parts"][0]["text"] = f"Say this {style}: {text}"
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-            r = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type":"application/json","x-goog-api-key":key})
-            try:
-                j = json.load(urllib.request.urlopen(r, timeout=90))
-                for p in j["candidates"][0]["content"]["parts"]:
-                    if "inlineData" in p:
-                        if own and len(pool) > 1: _ki[0] += 1
-                        return base64.b64decode(p["inlineData"]["data"]), p["inlineData"].get("mimeType","")
-                last = "no audio"
-            except urllib.error.HTTPError as e:
-                try: _b = e.read().decode("utf-8","replace")[:300]
-                except Exception: _b = ""
-                last = f"{e.code}"
-                print("GEMINI_ERR", model, e.code, _b.replace("\n"," "))
-                _ki[0] += 1
-            except Exception as e:
-                last = str(e)
+            shapes = [_MS_SHAPE[0], 1 - _MS_SHAPE[0]] if turns else [0]
+            for sh in shapes:
+                body = _gbody(text, voice, style, speech, turns, sh)
+                r = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type":"application/json","x-goog-api-key":key})
+                try:
+                    j = json.load(urllib.request.urlopen(r, timeout=90))
+                    for p in j["candidates"][0]["content"]["parts"]:
+                        if "inlineData" in p:
+                            if own and len(pool) > 1: _ki[0] += 1
+                            if turns: _MS_SHAPE[0] = sh
+                            return base64.b64decode(p["inlineData"]["data"]), p["inlineData"].get("mimeType","")
+                    last = "no audio"; break
+                except urllib.error.HTTPError as e:
+                    try: _b = e.read().decode("utf-8","replace")[:300]
+                    except Exception: _b = ""
+                    last = f"{e.code}"
+                    print("GEMINI_ERR", model, e.code, "shape", sh, _b.replace("\n"," "))
+                    if e.code == 400 and turns and sh == shapes[0]: continue
+                    _ki[0] += 1; break
+                except Exception as e:
+                    last = str(e); break
     raise RuntimeError(last)
 
 def to_ogg(raw, mime):
@@ -654,6 +671,10 @@ TRACKS.update({"horror": [["https://opengameart.org/sites/default/files/CrEEP.og
 import random as _random
 import wave as _wave
 MC = "/tmp/mcache"; _mlock = threading.Lock()
+TRACKS.update({k: TRACKS[k] + v for k, v in {"horror": [["https://opengameart.org/sites/default/files/foreboding-theme_0.ogg", "https://opengameart.org/content/foreboding-theme-0", "foreboding theme", "pebonius"], ["https://opengameart.org/sites/default/files/evil_0.ogg", "https://opengameart.org/content/a-lurking-evil-horror-ambience", "A lurking evil (horror ambience)", "congusbongus"]], "suspense": [["https://opengameart.org/sites/default/files/abandoned_castle_music_-_starninjas_6.ogg", "https://opengameart.org/content/abandoned-castle-music-loop", "Abandoned Castle Music (Loop)", "StarNinjas"], ["https://opengameart.org/sites/default/files/GameMusic_ForestTheme_24_0.mp3", "https://opengameart.org/content/dark-forest-theme", "Dark Forest Theme", "cynicmusic"], ["https://opengameart.org/sites/default/files/dark_cavern_ambient_001.ogg", "https://opengameart.org/content/dark-cavern-ambient", "Dark Cavern Ambient", "Paul Wortmann"], ["https://opengameart.org/sites/default/files/haunting%20piano_0.mp3", "https://opengameart.org/content/haunting-piano", "Haunting piano", "Emma_MA"]], "serene": [["https://opengameart.org/sites/default/files/rememberWinter.ogg", "https://opengameart.org/content/short-loop-winter-theme", "Short Loop: winter theme", "yd"], ["https://opengameart.org/sites/default/files/Ambient-Loop-isaiah658_0.ogg", "https://opengameart.org/content/ambient-relaxing-loop", "Ambient Relaxing Loop", "isaiah658"]]}.items()})
+TRACKS.update({"fantasy": [["https://opengameart.org/sites/default/files/Magic%20Town_0.mp3", "https://opengameart.org/content/magic-town", "Magic Town", "controllerhead"], ["https://opengameart.org/sites/default/files/song18_0.mp3", "https://opengameart.org/content/crystal-cave-song18", "Crystal Cave (song18)", "cynicmusic"], ["https://opengameart.org/sites/default/files/song17.mp3", "https://opengameart.org/content/happy-lullaby-song17", "Happy Lullaby (song17)", "cynicmusic"]], "adventure": [["https://opengameart.org/sites/default/files/Sword%20Of%20Mystery_0.mp3", "https://opengameart.org/content/sword-of-mystery", "Sword Of Mystery", "Pro Sensory"], ["https://opengameart.org/sites/default/files/dungeon.wav", "https://opengameart.org/content/zelda-like-dungeon-theme", "Zelda-like Dungeon theme", "genderfreak"]], "news": [["https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/2-news_bed.mp3", "https://www.incompetech.com/wordpress/2017/01/gamelan-gamelan-gamelan/", "Digital Lemonade", "Kevin MacLeod (incompetech.com) - CC BY 4.0"], ["https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/3-news_theme.mp3", "https://incompetech.com/wordpress/2009/01/3-pieces-soundtrack-tuesday/", "News Theme", "Kevin MacLeod (incompetech.com) - CC BY 4.0"]]})
+MUSIC.update({"fantasy": ["سحري وخيالي", "https://opengameart.org/sites/default/files/Magic%20Town_0.mp3", "https://opengameart.org/content/magic-town", "Magic Town", "controllerhead"], "adventure": ["مغامرة", "https://opengameart.org/sites/default/files/Sword%20Of%20Mystery_0.mp3", "https://opengameart.org/content/sword-of-mystery", "Sword Of Mystery", "Pro Sensory"], "news": ["أخبار وإعلانات", "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/2-news_bed.mp3", "https://www.incompetech.com/wordpress/2017/01/gamelan-gamelan-gamelan/", "Digital Lemonade", "Kevin MacLeod (incompetech.com) - CC BY 4.0"]})
+FX.update({"thunder": ["رعد", ["رعد", "برق", "thunder"], "https://opengameart.org/sites/default/files/rain-thunder.ogg", "https://opengameart.org/content/rain-long-thunder", 6.0, 0.7, "Rain + Long Thunder", "WuxiaScrub"]})
 FXALIAS = {}
 for _k, _v in FX.items():
     for _a in _v[1]: FXALIAS[_a.lower()] = _k
@@ -683,6 +704,7 @@ def asset(kind, key, idx=0):
 _AN = str.maketrans({"أ":"ا","إ":"ا","آ":"ا","ى":"ي","ة":"ه"})
 def _anorm(s): return _re.sub("[\u064B-\u0652\u0640]", "", s).translate(_AN).lower()
 _AFX_STEMS = [
+ ("thunder", ["رعد", "برق", "thunder"]),
  ("evil", ["ضحكه شريره", "ضحكة شريرة"]),
  ("laugh", ["ضحك", "ضحكه", "يضحك", "laugh", "giggle"]),
  ("scream", ["صرخه", "صرخ", "scream"]),
@@ -815,6 +837,11 @@ def multi_cast(uid, names, eng):
         k = "f" if g == "f" else "m"
         i = used[k]; used[k] += 1
         res[nm] = (k, (pf if k == "f" else pm)[i % len(pf if k == "f" else pm)], (FVE if k == "f" else MVE)[i % 2])
+    sv = st(uid).get("mvoice", {}).get(eng, {})
+    for nm in names:
+        v = sv.get(nm.strip().lower())
+        if v and v != "auto":
+            res[nm] = ("f" if v in pf else "m", v, res[nm][2])
     return res
 def edge_safe(c, voice, style):
     alts = [voice] + [v for v in (FV if voice in FV else MV) if v != voice][:2]
@@ -854,14 +881,16 @@ def gem_run(uid, run, cast, style, state):
     for nm, t in run:
         if nm not in names: names.append(nm)
     gstyle = STYLES[style][1] if style in STYLES else ""
+    ms = MOOD_STYLE.get(MOOD_NOW.get(uid) or "", "")
+    stl = ", ".join(x for x in (ms, gstyle) if x)
     if len(names) == 1:
         text = "\n".join(t for _, t in run)
-        r = gemini_tts(text, cast[names[0]][1][2:], gstyle, uk or None)
+        r = gemini_tts(text, cast[names[0]][1][2:], stl, uk or None)
     else:
         lab = {names[0]: "A", names[1]: "B"}
-        script = "Read this conversation naturally, as two different people:\n" + "\n".join("%s: %s" % (lab[n], t) for n, t in run)
+        turns = [(lab[n], t, stl) for n, t in run]
         sp = {"multiSpeakerVoiceConfig": {"speakerVoiceConfigs": [{"speaker": lab[n], "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": cast[n][1][2:]}}} for n in names]}}
-        r = gemini_tts(script, "", "", uk or None, sp)
+        r = gemini_tts("", "", "", uk or None, sp, turns)
     if not uk: state["used"] = state.get("used", 0) + sum(len(t) for _, t in run)
     state["greq"] = state.get("greq", 0) + 1
     return [r]
@@ -879,7 +908,7 @@ def gem_runs(segs, maxc=1500):
         if nm not in names: names.append(nm)
         cur.append((nm, t)); size += len(t)
     flush(); return out
-def multi_speak(chat_id, uid, text, mid, lines, solo=False):
+def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_force=None):
     s = st(uid); lines = lines[:80]
     segs = []  # ('t', name, text) / ('x', key)
     for nm, tx in lines:
@@ -896,7 +925,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False):
     if solo:
         vid0 = s["voice"]; eng = vid0[0] if vid0[:2] in ("e:","g:","q:","x:","v:","o:") else "e"
     else:
-        eng = s.get("mengine", "auto")
+        eng = eng_force or s.get("mengine", "auto")
         if eng == "auto":
             eng = "g" if (ukey(uid, "g") or not gem_ok(uid, total)) else "e"
     if eng != "e":
@@ -912,6 +941,16 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False):
                 if keep > 12: continue
             ns.append(x)
         segs = ns; speech = [x for x in segs if x[0] == "t"]; note += "\nAether Voices بطيئة، فهحول أول 12 سطر بس."
+    if not solo and not picked and eng in POOLS:
+        sv = s.setdefault("mvoice", {}).setdefault(eng, {})
+        if any(n.strip().lower() not in sv for n in names):
+            PICK[uid] = {"chat": chat_id, "text": text, "mid": mid, "lines": lines, "eng": eng, "names": names, "mood": MOOD_NOW.get(uid)}
+            for ci, n in enumerate(names):
+                if n.strip().lower() in sv: continue
+                its = [{"text": vlabel(eng, v), "callback_data": f"mv:{ci}:{vi}"} for vi, v in enumerate(eng_voice_list(eng))]
+                its.append({"text": "اختار لي تلقائي", "callback_data": f"mv:{ci}:-1"})
+                tg("sendMessage", chat_id=chat_id, text="🎙 اختار صوت «" + n + "» (" + ENG_NAMES[eng] + "):" + note, reply_markup={"inline_keyboard": kb_rows(its, 2)})
+            return
     if solo:
         _v = s["voice"]
         if eng == "e" and not _v.startswith("e:"): _v = edge_fallback(s)
@@ -919,10 +958,11 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False):
         names = ["*"]
     else:
         cast = multi_cast(uid, names, eng)
-    mk = s.get("music")
+    mk = MOOD_NOW.get(uid) or s.get("music")
+    if mk == "auto": mk = auto_mood(" ".join(x[2] for x in speech))
     mi = 0
     if mk in MUSIC:
-        _t = s.get("mtrack"); n_t = len(TRACKS[mk])
+        _t = s.get("mtrack") if mk == s.get("music") else None; n_t = len(TRACKS[mk])
         mi = _random.randrange(n_t) if _t in (None, "r") else min(int(_t), n_t - 1)
     head = ("المحرك: " + ENG_NAMES[eng] + "\nالشخصيات: " + "، ".join(f"{n} ({'بنت' if cast[n][0]=='f' else 'ولد'})" for n in names) + "\n") if not solo else ""
     tg("sendMessage", chat_id=chat_id, text=head + ("الموسيقى: " + MUSIC[mk][0] + (" (مقطوعة %d)" % (mi + 1) if len(TRACKS[mk]) > 1 else "") + "\n" if mk in MUSIC else "") + note.strip() + "\nجاري التحويل، استنى لحظات.", reply_to_message_id=mid)
@@ -971,9 +1011,9 @@ def autofx_kb(uid):
     return {"inline_keyboard": [[{"text": "🎬 مؤثرات تلقائية: " + ("شغالة (اضغط للإيقاف)" if on else "مقفولة (اضغط للتشغيل)"), "callback_data": "af:t"}]]}
 def music_kb():
     its = [{"text": "🎵 " + v[0], "callback_data": "mu:" + k} for k, v in MUSIC.items()]
-    return {"inline_keyboard": kb_rows(its, 2) + [[{"text": "بدون موسيقى", "callback_data": "mu:none"}]]}
+    return {"inline_keyboard": [[{"text": "🤖 تلقائي حسب النص", "callback_data": "mu:auto"}]] + kb_rows(its, 2) + [[{"text": "بدون موسيقى", "callback_data": "mu:none"}]]}
 EFFECTS_TEXT = ("🔊 المؤثرات الصوتية\n\nاكتب اسم المؤثر بين قوسين مربعين في النص، وهو بيتحط بعد الكلام اللي قبله (أو قبل الكلام لو كتبته أول السطر). مثال:\nالراوي: دخل أحمد البيت [باب]\n\nالمؤثرات المتاحة:\n" + "\n".join("• [" + v[0] + "] أو [" + v[1][-1] + "]" for v in FX.values()) + "\n\nأي وسم مش معروف بيتشال ومش بيتقري. شغال مع الوضع العادي ووضع الحوار.")
-CREDITS_TEXT = "🎼 مصادر الموسيقى والمؤثرات (كلها CC0 ملك عام من OpenGameArt):\n" + "\n".join(f"• {x[2]} - {x[3]}" for v in TRACKS.values() for x in v) + "\n" + "\n".join(f"• {v[6]} - {v[7]}" for v in FX.values())
+CREDITS_TEXT = "🎼 مصادر الموسيقى والمؤثرات (CC0 ملك عام من OpenGameArt)\nالموسيقى: Kevin MacLeod (incompetech.com)، رخصة CC BY 4.0\n" + "\n".join(f"• {x[2]} - {x[3]}" for v in TRACKS.values() for x in v) + "\n" + "\n".join(f"• {v[6]} - {v[7]}" for v in FX.values())
 MULTI_HELP = ("\U0001F3AD وضع الحوار (اختياري)\n\n"
  "بيحول النص اللي فيه شخصيات لصوت واحد، وكل شخصية بصوت مختلف.\n"
  "اكتب كل سطر كده: اسم الشخصية: الكلام\n"
@@ -984,10 +1024,66 @@ MULTI_HELP = ("\U0001F3AD وضع الحوار (اختياري)\n\n"
  "• السطر من غير اسم بيتقري بصوت الراوي.\n"
  "• بيحسب من رصيدك اليومي في المحرك المختار، ولو خلص أو فشل بيكمل بصوت Edge المجاني.")
 
+
+MOOD_NOW = {}
+PICK = {}
+MOOD_STYLE = {"energetic":"excited and energetic","calm":"calm and relaxed","sad":"sad and slow","epic":"epic and powerful","battle":"intense and aggressive","suspense":"suspenseful and tense","lofi":"relaxed and mellow","kids":"playful and cheerful","victory":"triumphant and joyful","serene":"serene and gentle","horror":"eerie, tense, low whispering","romantic":"soft, warm and tender","funny":"playful and humorous","scifi":"mysterious and futuristic","jazz":"smooth and relaxed","detective":"mysterious and serious","nature":"gentle and peaceful","drama":"dramatic and intense","news":"like a professional news announcer","fantasy":"wondrous, like a storyteller","adventure":"adventurous and lively"}
+_MW = {"energetic":"حماسي متحمس حماس excited energetic","calm":"هادي هادئ هدوء calm relax relaxed استرخاء","sad":"حزين حزن sad","epic":"ملحمي ملحمه epic","battle":"قتالي قتال معركه battle action اكشن","suspense":"تشويق غموض suspense تشويق وغموض","lofi":"لوفاي lofi","kids":"اطفال كيدز kids","victory":"انتصار نصر victory","serene":"تاملي صفاء serene","horror":"رعب مرعب horror scary","romantic":"رومانسي حب romantic love","funny":"كوميدي مرح مضحك funny comedy","scifi":"خيال علمي scifi sci-fi فضاء","jazz":"جاز jazz","detective":"تحقيق بوليسي detective","nature":"طبيعه nature","drama":"درامي دراما drama","news":"اخباري اخبار نشره news اعلان اعلاني اعلانات promo","fantasy":"سحري خيالي فانتازيا fantasy magic","adventure":"مغامره adventure"}
+MOOD_WORDS = {}
+for _k, _ws in _MW.items():
+    for _w in (_ws.split() if _k != "scifi" else ["خيال علمي", "scifi", "sci-fi", "فضاء"]) if _k not in ("suspense",) else ["تشويق", "غموض", "suspense", "تشويق وغموض"]:
+        MOOD_WORDS[_anorm(_w)] = _k
+def lead_mood(text):
+    t = text.lstrip()
+    m = _re.match(r"\[\s*([^\]\n]{1,24}?)\s*\]\s*", t)
+    if m:
+        k = MOOD_WORDS.get(_anorm(m.group(1)).strip())
+        if k: return k, t[m.end():].lstrip()
+    first, _, rest = t.partition("\n")
+    m = _re.match(r"^\s*([^:\uFF1A\n]{1,24}?)\s*[:\uFF1A]\s*(.*)$", first)
+    if m:
+        k = MOOD_WORDS.get(_anorm(m.group(1)).strip())
+        if k and (m.group(2).strip() or rest.strip()): return k, (m.group(2) + "\n" + rest).strip()
+    k = MOOD_WORDS.get(_anorm(first).strip(" .\u060c-!"))
+    if k and rest.strip(): return k, rest.strip()
+    return None, text
+_AKW = {"horror":"رعب مرعب شبح اشباح جثه ظلام مخيف كابوس وحش horror ghost blood scream monster","romantic":"حب احبك عشق حبيبي حبيبتي رومانس غرام love kiss","sad":"حزين بكا دموع وفاه فراق حزن sad cry tears","energetic":"حماس سباق انطلاق مذهل excited amazing race","calm":"هدوء سكون استرخاء نسيم calm peace quiet","battle":"معركه حرب قتال سيف جيش battle war fight sword","drama":"دراما مأساه صدمه خيانه drama betray","news":"خبر اخبار عاجل اعلن تعلن اطلقت news announced breaking","scifi":"فضاء روبوت مستقبل صاروخ space robot future alien","detective":"جريمه تحقيق شرطه لغز مجرم قاتل detective crime murder clue","nature":"غابه نهر جبل طبيعه شجر بحر forest river mountain sea","funny":"نكته مضحك هزار funny joke","fantasy":"سحر ساحر تنين اميره magic dragon wizard fairy","adventure":"مغامره رحله كنز استكشاف adventure treasure journey"}
+def auto_mood(text):
+    toks = _re.findall(r"[a-z\u0621-\u064A]+", _anorm(text)); best = None; bs = 0
+    for k, ws in _AKW.items():
+        kws = ws.split(); sc = 0
+        for tk in toks:
+            for w in kws:
+                if tk == w or (len(w) >= 4 and tk.startswith(w)) or (len(w) >= 4 and len(tk) > 4 and tk.startswith("\u0627\u0644" + w)): sc += 1; break
+        if sc > bs: best, bs = k, sc
+    return best or "calm"
+def eng_voice_list(eng):
+    if eng == "g": return ["g:" + n for n in VOICES]
+    pm, pf = POOLS[eng]
+    return list(pm) + list(pf)
+def vlabel(eng, vid):
+    if eng == "g": n = vid[2:]; return n + " - " + VOICES.get(n, "")
+    if eng == "e":
+        try:
+            _, cc, nm = vid.split("-", 2)
+            return nm.replace("Neural", "") + " (" + ARC.get(cc, cc) + ") " + ("ولد" if vid in MV else "بنت")
+        except Exception: return vid
+    return disp(vid)
+def run_picked(uid, p):
+    with HEAVY:
+        MOOD_NOW[uid] = p["mood"]
+        try: multi_speak(p["chat"], uid, p["text"], p["mid"], p["lines"], picked=True, eng_force=p["eng"])
+        except Exception:
+            import traceback as _tb; _tb.print_exc()
+            tg("sendMessage", chat_id=p["chat"], text="حصلت مشكلة في التحويل، جرب تاني.")
+        finally: MOOD_NOW.pop(uid, None)
 HEAVY = threading.Semaphore(2)
 def speak(chat_id, uid, text, mid):
     with HEAVY:
-        return _speak_impl(chat_id, uid, text, mid)
+        mood, text2 = lead_mood(text)
+        if mood: MOOD_NOW[uid] = mood
+        try: return _speak_impl(chat_id, uid, text2 if mood else text, mid)
+        finally: MOOD_NOW.pop(uid, None)
 def _speak_impl(chat_id, uid, text, mid):
     s = st(uid)
     text = text.replace('\\n', '\n').replace('\\r', '').strip()
@@ -998,7 +1094,7 @@ def _speak_impl(chat_id, uid, text, mid):
             except Exception:
                 import traceback as _tb; _tb.print_exc()
                 tg('sendMessage', chat_id=chat_id, text='حصلت مشكلة في وضع الحوار، هحول النص عادي.')
-    if FXTAG.search(text) or s.get('music') in MUSIC or (s.get('autofx') and auto_has(text)):
+    if FXTAG.search(text) or s.get('music') in MUSIC or MOOD_NOW.get(uid) or s.get('music') == 'auto' or (s.get('autofx') and auto_has(text)):
         try: multi_speak(chat_id, uid, text, mid, [("*", text)], solo=True); return
         except Exception:
             import traceback as _tb; _tb.print_exc()
@@ -1157,7 +1253,7 @@ def on_message(m):
     elif cmd in ("/voice","/language"): tg("sendMessage", chat_id=chat_id, text=LANG_PROMPT, reply_markup=lang_kb())
     elif cmd == "/music":
         cur = st(uid).get("music")
-        tg("sendMessage", chat_id=chat_id, text="🎵 الموسيقى الخلفية: " + (("شغالة (" + MUSIC[cur][0] + ")") if cur in MUSIC else "مقفولة") + "\nاختار نوع الموسيقى اللي تحبها تحت الصوت. بتتقص على طول الكلام وبتنزل لما حد يتكلم.", reply_markup=music_kb())
+        tg("sendMessage", chat_id=chat_id, text="🎵 الموسيقى الخلفية: " + (("شغالة (" + MUSIC[cur][0] + ")") if cur in MUSIC else "مقفولة") + "\nاختار نوع الموسيقى اللي تحبها تحت الصوت. بتتقص على طول الكلام وبتنزل لما حد يتكلم.\nأو اكتب كلمة المود في أول النص (رعب، حماسي، هادي، رومانسي، اخباري، سحري، مغامرة) والموسيقى بتتحط لوحدها، والكلمة مش بتتقري.", reply_markup=music_kb())
     elif cmd in ("/effects","/sfx"):
         tg("sendMessage", chat_id=chat_id, text=EFFECTS_TEXT + "\n\nالمؤثرات التلقائية: " + ("شغالة" if st(uid).get("autofx") else "مقفولة") + ". لما تشغلها البوت يقرا النص ويحط المؤثر المناسب لوحده (عصافير، باب، مطر، وغيرهم).", reply_markup=autofx_kb(uid))
     elif cmd == "/credits":
@@ -1174,7 +1270,9 @@ def on_message(m):
             tg("sendMessage", chat_id=chat_id, text=("الحالة: " + (("شغال ✅ على " + ENG_NAMES.get(st(uid).get("mengine","auto"),"")) if st(uid).get("multi") else "مقفول") + "\n\n" + MULTI_HELP + "\n\nاختار المحرك اللي تحب أصوات الشخصيات تيجي منه:"), reply_markup=multi_kb(uid))
     elif cmd == "/cast":
         mm = _re.match(r"/cast\S*\s+(.+?)\s*=\s*(\S+)", text)
-        if mm:
+        if _re.match(r"/cast\S*\s+(مسح|reset)", text):
+            st(uid)["mvoice"] = {}; st(uid)["cast"] = {}; save(); tg("sendMessage", chat_id=chat_id, text="تم مسح الأصوات المحفوظة للشخصيات. المرة الجاية هتختار من جديد.")
+        elif mm:
             g = "f" if mm.group(2) in ("بنت","girl","f","انثى","أنثى") else "m"
             st(uid).setdefault("cast", {})[mm.group(1).strip().lower()] = g; save()
             tg("sendMessage", chat_id=chat_id, text=f"تمام، {mm.group(1)} بقى {'بنت' if g=='f' else 'ولد'}.")
@@ -1245,13 +1343,27 @@ def on_cb(q):
         s = st(uid); s["autofx"] = not s.get("autofx"); save()
         tg("sendMessage", chat_id=chat_id, text=("تمام، المؤثرات التلقائية شغالة. ابعت نص فيه أصوات زي عصافير أو باب أو مطر وهتتحط لوحدها. الموسيقى من /music زي ما هي." if s["autofx"] else "تمام، المؤثرات التلقائية اتقفلت. الوسوم اليدوية زي [باب] لسه شغالة."), reply_markup=autofx_kb(uid))
         return
+    if d.startswith("mv:"):
+        pk = PICK.get(uid)
+        if not pk: tg("sendMessage", chat_id=chat_id, text="الطلب خلص أو اتلغى، ابعت النص تاني."); return
+        _x, ci, vi = d.split(":"); ci = int(ci); vi = int(vi)
+        n = pk["names"][ci]; eng = pk["eng"]; s = st(uid)
+        sv = s.setdefault("mvoice", {}).setdefault(eng, {})
+        lst = eng_voice_list(eng)
+        sv[n.strip().lower()] = "auto" if vi < 0 else lst[vi]
+        save()
+        tg("sendMessage", chat_id=chat_id, text="تمام، «" + n + "»: " + ("تلقائي" if vi < 0 else vlabel(eng, lst[vi])))
+        if all(x.strip().lower() in sv for x in pk["names"]):
+            PICK.pop(uid, None)
+            threading.Thread(target=run_picked, args=(uid, pk), daemon=True).start()
+        return
     if d.startswith("mu:"):
         k = d[3:]; s = st(uid)
         if k == "none": s["music"] = None; save(); tg("sendMessage", chat_id=chat_id, text="تمام، من غير موسيقى.")
+        elif k == "auto": s["music"] = "auto"; s["mtrack"] = None; save(); tg("sendMessage", chat_id=chat_id, text="تمام، البوت هيقرا النص ويختار الموسيقى المناسبة لوحده. وتقدر في أي وقت تكتب كلمة المود في أول النص (مثلا: رعب) وهي بتحدد الموسيقى ومش بتتقري.")
         elif k in MUSIC:
             s["music"] = k; s["mtrack"] = None; save()
-            n = len(TRACKS[k]); its = [{"text": "عشوائي", "callback_data": "mt:r"}] + [{"text": "مقطوعة %d" % (i + 1), "callback_data": "mt:%d" % i} for i in range(n)]
-            tg("sendMessage", chat_id=chat_id, text="تمام، الموسيقى: " + MUSIC[k][0] + " (" + str(n) + " مقطوعات). الاختيار دلوقتي عشوائي في كل مرة، ولو عايز مقطوعة ثابتة اختار رقمها. هتتحط تحت أي صوت تبعته وبتتقص على طوله. لإيقافها: /music وبدون موسيقى.", reply_markup={"inline_keyboard": kb_rows(its, 3)})
+            tg("sendMessage", chat_id=chat_id, text="تمام، الموسيقى: " + MUSIC[k][0] + ". بيتختار مقطع مناسب كل مرة، وبتتحط تحت الصوت وبتتقص على طوله. لإيقافها: /music وبدون موسيقى.")
         return
     if d.startswith("mt:"):
         s = st(uid); v = d[3:]; s["mtrack"] = None if v == "r" else int(v); save()

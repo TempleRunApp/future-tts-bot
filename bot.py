@@ -787,6 +787,86 @@ FX_VARIANTS = {
  ],
 }
 
+
+# ================= v46: user fx pack (ملفات المستخدم) =================
+_FXP_ZIPS = ["https://files.catbox.moe/q3nwlk.zip", "https://files.catbox.moe/k59iwj.zip", "https://files.catbox.moe/l250h6.zip", "https://files.catbox.moe/eu6rpi.zip", "https://files.catbox.moe/42ixzx.zip", "https://files.catbox.moe/nqiwkh.zip", "https://files.catbox.moe/m4hs1l.zip", "https://files.catbox.moe/p3r9yo.zip", "https://files.catbox.moe/4cayx0.zip"]
+def _fxp_dir(): return os.path.join(MC, "fxpack")
+def _ensure_fxpack():
+    d = _fxp_dir(); mark = os.path.join(d, ".okv46")
+    if os.path.exists(mark): return
+    os.makedirs(d, exist_ok=True)
+    import io as _io, zipfile as _zf
+    for zn in _FXP_ZIPS:
+        z = _zf.ZipFile(_io.BytesIO(_dl(zn)))
+        z.extractall(d)
+    open(mark, "w").write("ok")
+def _fxp_file(fn):
+    _ensure_fxpack()
+    p = os.path.join(_fxp_dir(), fn)
+    if not os.path.exists(p): raise RuntimeError("fxp missing " + fn)
+    return p
+_FXP_GAIN = {'animals_1.mp3': 1.905, 'animals_2.mp3': 0.966, 'applause_1.mp3': 0.933, 'applause_2.mp3': 0.871, 'applause_3.mp3': 0.495, 'applause_4.mp3': 0.617, 'birds_1.mp3': 1.413, 'birds_2.mp3': 1.462, 'boom_1.mp3': 0.851, 'boom_2.mp3': 0.575, 'boom_3.mp3': 0.841, 'boom_4.mp3': 0.501, 'boom_5.mp3': 0.724, 'camera_1.mp3': 1.928, 'camera_2.mp3': 0.684, 'camera_3.mp3': 0.955, 'camera_4.mp3': 0.638, 'ding_1.mp3': 1.023, 'ding_2.mp3': 0.977, 'ding_3.mp3': 1.429, 'ding_4.mp3': 4.5, 'ding_5.mp3': 0.813, 'door_1.mp3': 1.365, 'door_2.mp3': 0.912, 'engage_1.mp3': 2.291, 'engage_10.mp3': 4.5, 'engage_11.mp3': 4.5, 'engage_12.mp3': 4.5, 'engage_13.mp3': 0.741, 'engage_14.mp3': 4.5, 'engage_15.mp3': 4.5, 'engage_16.mp3': 4.5, 'engage_17.mp3': 4.074, 'engage_18.mp3': 1.023, 'engage_19.mp3': 4.5, 'engage_2.mp3': 3.631, 'engage_20.mp3': 3.846, 'engage_3.mp3': 2.483, 'engage_4.mp3': 2.512, 'engage_5.mp3': 0.912, 'engage_6.mp3': 2.065, 'engage_7.mp3': 2.951, 'engage_8.mp3': 3.162, 'engage_9.mp3': 1.641, 'error_1.mp3': 0.603, 'glass_1.mp3': 1.396, 'glass_2.mp3': 1.396, 'glass_3.mp3': 0.851, 'heartbeat_1.mp3': 0.38, 'heartbeat_2.mp3': 0.376, 'heartbeat_3.mp3': 0.385, 'horrorfx_1.mp3': 0.966, 'horrorfx_2.mp3': 0.891, 'horrorfx_3.mp3': 1.161, 'horrorfx_4.mp3': 1.462, 'islamic_2.mp3': 1.109, 'islamic_3.mp3': 0.733, 'laugh_1.mp3': 0.653, 'laugh_2.mp3': 0.668, 'laugh_3.mp3': 0.624, 'laugh_4.mp3': 0.49, 'night_1.mp3': 0.944, 'notification_1.mp3': 0.447, 'notification_2.mp3': 0.519, 'notification_3.mp3': 0.989, 'notification_4.mp3': 0.813, 'pop_1.mp3': 1.884, 'pop_2.mp3': 1.396, 'pop_3.mp3': 0.966, 'pop_4.mp3': 1.738, 'pop_5.mp3': 1.66, 'rain_1.mp3': 0.841, 'rain_2.mp3': 1.334, 'riser_1.mp3': 1.318, 'riser_2.mp3': 1.274, 'riser_3.mp3': 1.122, 'riser_4.mp3': 1.334, 'riser_5.mp3': 0.785, 'scratch_1.mp3': 0.804, 'scratch_2.mp3': 0.759, 'scratch_3.mp3': 1.66, 'sea_1.mp3': 1.245, 'sea_2.mp3': 1.738, 'steps_1.mp3': 1.202, 'steps_2.mp3': 4.5, 'success_1.mp3': 1.084, 'success_2.mp3': 0.653, 'thunder_1.mp3': 0.331, 'transition_1.mp3': 2.917, 'transition_2.mp3': 0.38, 'transition_3.mp3': 1.175, 'typing_1.mp3': 2.57, 'typing_2.mp3': 1.072, 'underwater_1.mp3': 1.012, 'village_1.mp3': 4.5, 'whoosh_1.mp3': 0.484, 'whoosh_2.mp3': 0.394, 'whoosh_3.mp3': 0.495, 'whoosh_4.mp3': 0.7, 'whoosh_5.mp3': 2.371, 'whoosh_6.mp3': 1.059, 'wind_1.mp3': 0.668, 'wow_1.mp3': 1.084, 'wow_2.mp3': 0.822, 'wow_3.mp3': 0.977, 'wow_4.mp3': 2.239}
+_FXP_SEEK = {"village_1.mp3": 120, "night_1.mp3": 120, "birds_1.mp3": 30, "rain_2.mp3": 15}
+def _fxpv(fn, t): return ("fxp:" + fn, "pack", t, "من حزمة المستخدم")
+def _v0(k): return (FX[k][2], FX[k][3], FX[k][6], FX[k][7])
+FX.update({
+ "wow": ["واو", ["واو", "دهشة", "wow"], "fxp:wow_1.mp3", "pack", 7.0, 1.0, "wow 1", "من حزمة المستخدم"],
+ "riser": ["تصاعد", ["تصاعد", "رايزر", "riser"], "fxp:riser_1.mp3", "pack", 7.0, 1.0, "riser 1", "من حزمة المستخدم"],
+ "boom": ["دوي", ["دوي", "بوم", "boom"], "fxp:boom_1.mp3", "pack", 9.0, 1.0, "boom 1", "من حزمة المستخدم"],
+ "transition": ["انتقال", ["انتقال", "ترانزيشن", "transition"], "fxp:transition_1.mp3", "pack", 6.0, 1.0, "transition 1", "من حزمة المستخدم"],
+ "scratch": ["خدش", ["خدش", "سكراتش", "scratch"], "fxp:scratch_1.mp3", "pack", 8.0, 1.0, "scratch 1", "من حزمة المستخدم"],
+ "success": ["نجاح", ["نجاح", "success"], "fxp:success_1.mp3", "pack", 7.0, 1.0, "success 1", "من حزمة المستخدم"],
+ "sea": ["بحر", ["بحر", "أمواج", "موج", "sea"], "fxp:sea_1.mp3", "pack", 8.0, 1.0, "sea 1", "من حزمة المستخدم"],
+ "night": ["ليل", ["ليل", "أجواء ليلية", "night"], "fxp:night_1.mp3", "pack", 8.0, 1.0, "night 1", "من حزمة المستخدم"],
+ "village": ["قرية", ["قرية", "village"], "fxp:village_1.mp3", "pack", 8.0, 1.0, "village 1", "من حزمة المستخدم"],
+ "underwater": ["تحت الماء", ["تحت الماء", "غوص", "underwater"], "fxp:underwater_1.mp3", "pack", 8.0, 1.0, "underwater 1", "من حزمة المستخدم"],
+ "error": ["خطأ", ["خطأ", "غلط", "error"], "fxp:error_1.mp3", "pack", 7.0, 1.0, "error 1", "من حزمة المستخدم"],
+ "islamic": ["إسلامي", ["إسلامي", "ديني", "islamic"], "fxp:islamic_2.mp3", "pack", 8.0, 1.0, "islamic 2", "من حزمة المستخدم"],
+ "horrorfx": ["رعب", ["رعب", "مخيف", "horror fx"], "fxp:horror_1.mp3", "pack", 8.0, 1.0, "horror 1", "من حزمة المستخدم"],
+ "animals": ["حيوانات", ["حيوانات", "حيوان", "animals"], "fxp:animals_1.mp3", "pack", 8.0, 1.0, "animals 1", "من حزمة المستخدم"],
+ "engage": ["تفاعل", ["تفاعل", "engage"], "fxp:engage_1.mp3", "pack", 8.0, 1.0, "engage 1", "من حزمة المستخدم"],
+})
+FX_VARIANTS.update({
+ "wow": [_fxpv("wow_%d.mp3" % i, "wow %d" % i) for i in (1, 2, 3, 4)],
+ "riser": [_fxpv("riser_%d.mp3" % i, "riser %d" % i) for i in (1, 2, 3, 4, 5)],
+ "boom": [_fxpv("boom_%d.mp3" % i, "boom %d" % i) for i in (1, 2, 3, 4, 5)],
+ "transition": [_fxpv("transition_%d.mp3" % i, "transition %d" % i) for i in (1, 2, 3)],
+ "scratch": [_fxpv("scratch_%d.mp3" % i, "scratch %d" % i) for i in (1, 2, 3)],
+ "success": [_fxpv("success_%d.mp3" % i, "success %d" % i) for i in (1, 2)],
+ "sea": [_fxpv("sea_%d.mp3" % i, "sea %d" % i) for i in (1, 2)],
+ "night": [_fxpv("night_1.mp3", "night 1")],
+ "village": [_fxpv("village_1.mp3", "village 1")],
+ "underwater": [_fxpv("underwater_1.mp3", "underwater 1")],
+ "error": [_fxpv("error_1.mp3", "error 1")],
+ "islamic": [_fxpv("islamic_%d.mp3" % i, "islamic %d" % i) for i in (2, 3)],
+ "horrorfx": [_fxpv("horror_%d.mp3" % i, "horror %d" % i) for i in (1, 2, 3, 4)],
+ "animals": [_fxpv("animals_%d.mp3" % i, "animals %d" % i) for i in (1, 2)],
+ "engage": [_fxpv("engage_%d.mp3" % i, "engage %d" % i) for i in range(1, 21)],
+ "applause": [_v0("applause")] + [_fxpv("applause_%d.mp3" % i, "applause %d" % i) for i in (1, 2, 3, 4)],
+ "rain": [_v0("rain")] + [_fxpv("rain_%d.mp3" % i, "rain %d" % i) for i in (1, 2)],
+ "birds": [_v0("birds")] + [_fxpv("birds_%d.mp3" % i, "birds %d" % i) for i in (1, 2)],
+ "wind": [_v0("wind"), _fxpv("wind_1.mp3", "wind 1")],
+ "steps": [_v0("steps")] + [_fxpv("steps_%d.mp3" % i, "steps %d" % i) for i in (1, 2)],
+ "door": [_v0("door")] + [_fxpv("door_%d.mp3" % i, "door %d" % i) for i in (1, 2)],
+ "glass": [_v0("glass")] + [_fxpv("glass_%d.mp3" % i, "glass %d" % i) for i in (1, 2, 3)],
+ "typing": [_v0("typing")] + [_fxpv("typing_%d.mp3" % i, "typing %d" % i) for i in (1, 2)],
+ "heartbeat": [_v0("heartbeat")] + [_fxpv("heartbeat_%d.mp3" % i, "heartbeat %d" % i) for i in (1, 2, 3)],
+ "laugh": [_v0("laugh")] + [_fxpv("laugh_%d.mp3" % i, "laugh %d" % i) for i in (1, 2, 3, 4)],
+ "camera": [_v0("camera")] + [_fxpv("camera_%d.mp3" % i, "camera %d" % i) for i in (1, 2, 3, 4)],
+ "ding": [_v0("ding")] + [_fxpv("ding_%d.mp3" % i, "ding %d" % i) for i in (1, 2, 3, 4, 5)],
+ "pop": [_v0("pop")] + [_fxpv("pop_%d.mp3" % i, "pop %d" % i) for i in (1, 2, 3, 4, 5)],
+ "whoosh": [_v0("whoosh")] + [_fxpv("whoosh_%d.mp3" % i, "whoosh %d" % i) for i in (1, 2, 3, 4, 5, 6)],
+ "thunder": [_v0("thunder"), _fxpv("thunder_1.mp3", "thunder 1")],
+ "notify": [_v0("notify")] + [_fxpv("notification_%d.mp3" % i, "notification %d" % i) for i in (1, 2, 3, 4)],
+ "subscribe": [_fxpv("engage_13.mp3", "subscribe (حزمة المستخدم) 1"), _fxpv("engage_5.mp3", "subscribe (حزمة المستخدم) 2")],
+ "like": [_fxpv("engage_18.mp3", "like (حزمة المستخدم) 1"), _fxpv("engage_17.mp3", "like (حزمة المستخدم) 2")],
+})
+for _k, _d in {"applause": 8.0, "rain": 8.0, "birds": 8.0, "wind": 8.0, "steps": 6.0, "door": 5.5, "glass": 5.0, "typing": 8.0, "heartbeat": 8.0, "laugh": 8.0, "camera": 5.0, "ding": 5.5, "pop": 7.5, "whoosh": 6.0, "thunder": 8.0, "notify": 7.0, "subscribe": 6.0, "like": 6.0}.items():
+    if _k in FX: FX[_k][4] = _d
+for _k, _v2 in {"dog": 1.25, "cat": 0.95}.items():
+    if _k in FX: FX[_k][5] = _v2
+# ================= end v46 =================
+
 FXALIAS = {}
 for _k, _v in FX.items():
     for _a in _v[1]: FXALIAS[_a.lower()] = _k
@@ -839,14 +919,22 @@ def asset(kind, key, idx=0):
         else:
             _vv = FX_VARIANTS.get(key)
             _src = _vv[idx % len(_vv)][0] if _vv else FX[key][2]
-            raw = _fetch(_src, raw)
-            if key == "steps":
-                args = ["ffmpeg","-v","error","-y","-i",raw,"-filter_complex","[0:a]asplit=4[a][b][c][d];[b]adelay=450|450[b1];[c]adelay=900|900[c1];[d]adelay=1350|1350[d1];[a][b1][c1][d1]amix=inputs=4:normalize=0","-ac","2","-ar","44100","-b:a","96k",out]
+            if str(_src).startswith("fxp:"):
+                _fn = _src[4:]
+                raw = _fxp_file(_fn)
+                _g = _FXP_GAIN.get(_fn, 1.0)
+                _sk = _FXP_SEEK.get(_fn, 0)
+                args = ["ffmpeg","-v","error","-y"] + (["-ss", str(_sk)] if _sk else []) + ["-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB,volume=%.3f" % _g,"-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","96k",out]
             else:
-                args = ["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB","-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","96k",out]
-        subprocess.run(args, check=True, capture_output=True, timeout=120)
-        try: os.remove(raw)
-        except Exception: pass
+                raw = _fetch(_src, raw)
+                if key == "steps":
+                    args = ["ffmpeg","-v","error","-y","-i",raw,"-filter_complex","[0:a]asplit=4[a][b][c][d];[b]adelay=450|450[b1];[c]adelay=900|900[c1];[d]adelay=1350|1350[d1];[a][b1][c1][d1]amix=inputs=4:normalize=0","-ac","2","-ar","44100","-b:a","96k",out]
+                else:
+                    args = ["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB","-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","96k",out]
+        subprocess.run(args, check=True, capture_output=True, timeout=180)
+        if not str(raw).startswith(_fxp_dir()):
+            try: os.remove(raw)
+            except Exception: pass
     return out
 _AN = str.maketrans({"أ":"ا","إ":"ا","آ":"ا","ى":"ي","ة":"ه"})
 def _anorm(s): return _re.sub("[\u064B-\u0652\u0640]", "", s).translate(_AN).lower()
@@ -931,6 +1019,24 @@ _AFX_STEMS = [
  ('whip', ['كرباج', 'سوط', 'whip']),
  ('balloon', ['بالون', 'balloon']),
  ('storm', ['عاصفه', 'امطار غزيره', 'storm']),
+]
+_AFX_STEMS += [
+ ("subscribe", ["اشترك", "يشترك", "اشتراك", "سبسكرايب", "subscribe"]),
+ ("like", ["لايك", "لايكات", "اعجاب", "أعجب", "like"]),
+ ("wow", ["واو", "دهشه", "دهشة", "wow"]),
+ ("riser", ["تصاعد", "رايزر", "riser"]),
+ ("boom", ["دوي", "بوم", "boom"]),
+ ("transition", ["انتقال", "ترانزيشن", "transition"]),
+ ("scratch", ["خدش", "سكراتش", "scratch"]),
+ ("success", ["نجاح", "success"]),
+ ("sea", ["بحر", "امواج", "موج", "sea"]),
+ ("village", ["قريه", "قرية", "village"]),
+ ("underwater", ["تحت الماء", "غوص", "underwater"]),
+ ("error", ["خطا", "خطأ", "غلط", "error"]),
+ ("islamic", ["اسلامي", "إسلامي", "ديني", "islamic"]),
+ ("horrorfx", ["رعب", "مخيف", "horror"]),
+ ("animals", ["حيوانات", "حيوان", "animals"]),
+ ("engage", ["تفاعل", "engage"]),
 ]
 _AFX_RE = []
 for _k, _ws in _AFX_STEMS:

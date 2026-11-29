@@ -168,3 +168,160 @@ Each file was requested from https://incompetech.com/music/royalty-free/mp3-roya
 - Narration is split into scenes (blank-line paragraphs, else sentence groups). Between scenes the bot puts a short musical sting cut from the incoming scene's track.
 - With music on "تلقائي حسب النص" (auto), each scene's own mood is scored from its words and the bed switches to that mood's track (at most 3 different tracks per clip), with fades at the boundaries. An explicitly chosen mood/track still plays one track for the whole clip, with stings between scenes.
 - Sound effects are still chosen from the words of each sentence (auto mode) or from [وسم] tags, now up to 10 per clip and placed under the end of the sentence that mentions them.
+
+## Added: animals, birds, screams and UI sounds (Nov 30, 2026)
+
+Every item below was opened on its own page and its license read there. OpenGameArt items are CC0; SoundBible items are CC BY 3.0 (credit the author) or Public Domain.
+
+### ديك (rooster)
+- Rooster Crowing - Mike Koenig - CC BY 3.0 - https://soundbible.com/1134-Rooster-Crowing.html
+- Rooster - SoundBible - CC BY 3.0 - https://soundbible.com/1510-Rooster.html
+
+### دجاجة (chicken)
+- Chicken Sounds - SoundBible - Public Domain - https://soundbible.com/871-Chicken.html
+
+### بقرة (cow)
+- Cow Moo - Mike Koenig - CC BY 3.0 - https://soundbible.com/1778-Cow-Moo.html
+- Small Herd Cattle - SoundBible - CC BY 3.0 - https://soundbible.com/1568-Small-Herd-Cattle.html
+
+### خروف (sheep)
+- Sheep Baa - AntumDeluge - CC0 - https://opengameart.org/content/sheep-baa
+- Bleat - SoundBible - CC BY 3.0 - https://soundbible.com/821-Bleat.html
+
+### ماعز (goat)
+- Goat Bah - SoundBible - CC BY 3.0 - https://soundbible.com/619-Goat-Bah.html
+- Billy Goat Bleat - SoundBible - CC BY 3.0 - https://soundbible.com/852-Billy-Goat-Bleat.html
+
+### صهيل (neigh)
+- Horse Neigh - SoundBible - CC BY 3.0 - https://soundbible.com/1296-Horse-Neigh.html
+
+### حمار (donkey)
+- Donkey Bray - starninjas - CC0 - https://opengameart.org/content/donkey-bray
+
+### جمل (camel)
+- Camel Groan - AntumDeluge - CC0 - https://opengameart.org/content/camel-groan
+
+### أسد (lion)
+- Lion Roar - SoundBible - CC BY 3.0 - https://soundbible.com/1282-Lion-Roar.html
+- Lion Growling - SoundBible - CC BY 3.0 - https://soundbible.com/1483-Lion-Growling.html
+
+### نمر (tiger)
+- Tiger Growling - SoundBible - CC BY 3.0 - https://soundbible.com/1485-Tiger-Growling.html
+
+### فيل (elephant)
+- Elephant - SoundBible - CC BY 3.0 - https://soundbible.com/1140-Elephant.html
+
+### قرد (monkey)
+- Monkey Sounds - AntumDeluge - CC0 - https://opengameart.org/content/monkey-sounds
+
+### غوريلا (gorilla)
+- Gorilla Sounds - AntumDeluge - CC0 - https://opengameart.org/content/gorilla-sounds
+
+### دب (bear)
+- Bear Growls - AntumDeluge - CC0 - https://opengameart.org/content/bear-growls
+
+### خفاش (bat)
+- Bat Screeches - AntumDeluge - CC0 - https://opengameart.org/content/bat-screeches
+
+### بطريق (penguin)
+- Penguin Sounds - AntumDeluge - CC0 - https://opengameart.org/content/penguin-sounds
+
+### ضفدع (frog)
+- Frog Croaks - AntumDeluge - CC0 - https://opengameart.org/content/frog-croaks
+
+### جرادة (grasshopper)
+- Grasshopper - AntumDeluge - CC0 - https://opengameart.org/content/grasshopper
+
+### فأر (mouse)
+- Mouse Imitation - AntumDeluge - CC0 - https://opengameart.org/content/mouse-imitation
+
+### أرنب (rabbit)
+- Rabbit Eating - AntumDeluge - CC0 - https://opengameart.org/content/rabbit-eating
+
+### ياك (yak)
+- Yak Imitation - AntumDeluge - CC0 - https://opengameart.org/content/yak-imitation
+
+### سمان (quail)
+- Quail Imitation - AntumDeluge - CC0 - https://opengameart.org/content/quail-imitation
+
+### نسر (vulture)
+- Vulture Imitation - AntumDeluge - CC0 - https://opengameart.org/content/vulture-imitation
+
+### صقر (hawk)
+- Hawk Call - SoundBible - CC BY 3.0 - https://soundbible.com/1481-Hawk-Call-2x.html
+
+### غراب (crow)
+- Crow Caw - AntumDeluge - CC0 - https://opengameart.org/content/crow-caw
+- Crows Singing - AntumDeluge - CC0 - https://opengameart.org/content/crows-singing
+- Raven - SoundBible - Public Domain - https://soundbible.com/935-Raven.html
+
+### نورس (seagull)
+- Seagull Ambient - AntumDeluge - CC0 - https://opengameart.org/content/solo-seagull-sound-effects
+
+### بطة (duck)
+- Mallard Duck Quacking - Mike Koenig - CC BY 3.0 - https://soundbible.com/1862-Mallard-Duck-Quacking.html
+
+### ديك رومي (turkey)
+- Turkey Gobble - SoundBible - Public Domain - https://soundbible.com/1737-Turkey-Gobble.html
+
+### طاووس (peacock)
+- Peacock Chirp - AntumDeluge - CC0 - https://opengameart.org/content/peacock-chirp
+- Peacock Scream - AntumDeluge - CC0 - https://opengameart.org/content/peacock-scream
+
+### زقزقة (chirp)
+- Bird Chirping - AntumDeluge - CC0 - https://opengameart.org/content/bird-chirping-sounds
+
+### رفرفة أجنحة (wings)
+- Large Wings Flap - AntumDeluge - CC0 - https://opengameart.org/content/large-wings-flap
+
+### ديناصور (trex)
+- T-rex Calls - AntumDeluge - CC0 - https://opengameart.org/content/t-rex-calls
+
+### صرخة (scream)
+- Horror scream1 - Vinrax - CC0 - https://opengameart.org/content/horror-scream1
+- Female Scream Horror - NeoPhyTe - Public Domain - https://soundbible.com/1627-Female-Scream-Horror.html
+- Halloween Vocals - Mike Koenig - CC BY 3.0 - https://soundbible.com/2080-Halloween-Vocals.html
+- Death Scream - Roman K - Public Domain - https://soundbible.com/1570-Death.html
+
+### شبح (ghost)
+- Demon Girls Mockingbird - Hello - Public Domain - https://soundbible.com/2038-Demon-Girls-Mockingbird.html
+
+### صرير باب (creak)
+- Squeaking Door - Sarasprella - CC BY 3.0 - https://soundbible.com/1870-Sqeaking-Door.html
+
+### مومياء (mummy)
+- Mummy Zombie - SoundBible - CC BY 3.0 - https://soundbible.com/1059-Mummy-Zombie.html
+
+### ضحكة وحش (monsterlaugh)
+- Monster Laugh - SoundBible - CC BY 3.0 - https://soundbible.com/1049-Monster-Laugh.html
+
+### اشتراك (subscribe)
+- Temple Bell - SoundBible - CC BY 3.0 - https://soundbible.com/1531-Temple-Bell.html
+
+### لايك (like)
+- Coin Drop - Willem Hunt - Public Domain - https://soundbible.com/2081-Coin-Drop.html
+
+### فرقعة (pop)
+- Blop - Mark DiAngelo - CC BY 3.0 - https://soundbible.com/2067-Blop.html
+
+### رسالة (msg)
+- Text Message Alert - daniel_simon - CC BY 3.0 - https://soundbible.com/2158-Text-Message-Alert-5.html
+
+### صندوق موسيقى (musicbox)
+- Music Box - Big Daddy - Public Domain - https://soundbible.com/1619-Music-Box.html
+
+### لكمة (punch)
+- Realistic Punch - Mark DiAngelo - CC BY 3.0 - https://soundbible.com/2069-Realistic-Punch.html
+
+### كرباج (whip)
+- Whip Crack - SoundBible - CC BY 3.0 - https://soundbible.com/1375-Whip-Crack.html
+
+### بالون (balloon)
+- Balloon Popping - SoundBible - CC BY 3.0 - https://soundbible.com/1522-Balloon-Popping.html
+
+### عاصفة (storm)
+- 2 Minute Thunderstorm - Mike Koenig - CC BY 3.0 - https://soundbible.com/1908-2-Minute-Storm.html
+
+### Music added
+- [horror] Horror Movie Ambiance - SoundBible - CC BY 3.0 - https://soundbible.com/1351-Horror-Movie-Ambiance.html
+- [suspense] Incoming Suspense - Maximilien - CC BY 3.0 - https://soundbible.com/2046-Incoming-Suspense.html

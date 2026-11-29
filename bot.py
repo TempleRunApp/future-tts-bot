@@ -699,12 +699,126 @@ FX.update({
  "horn": ["كلاكس", ["كلاكس", "بوق", "horn"], "https://opengameart.org/sites/default/files/theircoming_0.ogg", "https://opengameart.org/content/their-coming-generic-horn-sound", 2.0, 0.5, "Their Coming (generic horn sound)", "StumpyStrust"],
  "baby": ["صوت طفل", ["بيبي", "طفل صغير", "baby"], "https://opengameart.org/sites/default/files/Baby%2001_0.ogg", "https://opengameart.org/content/baby-sound-effect", 1.5, 0.6, "Baby Sound Effect", "TokyoGeisha"],
 })
+TRACKS.setdefault("horror", []).append(["https://soundbible.com/mp3/Horror%20Movie%20Ambiance-SoundBible.com-2028850439.mp3", "https://soundbible.com/1351-Horror-Movie-Ambiance.html", "Horror Movie Ambiance", "SoundBible - CC BY 3.0"])
+TRACKS.setdefault("suspense", []).append(["https://soundbible.com/mp3/Incoming_Suspense-Maximilien_-1060577487.mp3", "https://soundbible.com/2046-Incoming-Suspense.html", "Incoming Suspense", "Maximilien - CC BY 3.0"])
+FX.update({
+ 'rooster': ['ديك', ['ديك', 'ديوك', 'ديكه', 'صياح', 'يصيح', 'كوكوكو', 'rooster'], 'https://soundbible.com/mp3/Rooster%20Crowing-SoundBible.com-43612401.mp3', 'https://soundbible.com/1134-Rooster-Crowing.html', 2.5, 0.46, 'Rooster Crowing', 'Mike Koenig - CC BY 3.0'],
+ 'chicken': ['دجاجة', ['دجاجه', 'دجاج', 'فرخه', 'فراخ', 'كتكوت', 'كتاكيت', 'قوقاه', 'chicken', 'hen'], 'https://soundbible.com/mp3/Chicken-SoundBible.com-744739895.mp3', 'https://soundbible.com/871-Chicken.html', 4.0, 1.78, 'Chicken Sounds', 'SoundBible - Public Domain'],
+ 'cow': ['بقرة', ['بقره', 'بقر', 'خوار', 'تخور', 'جاموسه', 'cow', 'moo'], 'https://soundbible.com/mp3/Cow_Moo-Mike_Koenig-42670858.mp3', 'https://soundbible.com/1778-Cow-Moo.html', 3.6, 0.35, 'Cow Moo', 'Mike Koenig - CC BY 3.0'],
+ 'sheep': ['خروف', ['خروف', 'خرفان', 'غنمه', 'غنم', 'نعجه', 'مأمأه', 'sheep', 'baa'], 'https://opengameart.org/sites/default/files/sheep_baa_0.ogg', 'https://opengameart.org/content/sheep-baa', 0.8, 1.8, 'Sheep Baa', 'AntumDeluge - CC0'],
+ 'goat': ['ماعز', ['ماعز', 'معيز', 'عنزه', 'جدي', 'ثغاء', 'goat'], 'https://soundbible.com/mp3/Goat%20Bah-SoundBible.com-959734934.mp3', 'https://soundbible.com/619-Goat-Bah.html', 2.0, 1.8, 'Goat Bah', 'SoundBible - CC BY 3.0'],
+ 'neigh': ['صهيل', ['صهيل', 'يصهل', 'صهيل الحصان', 'neigh'], 'https://soundbible.com/mp3/Horse%20Neigh-SoundBible.com-1740540960.mp3', 'https://soundbible.com/1296-Horse-Neigh.html', 2.0, 0.86, 'Horse Neigh', 'SoundBible - CC BY 3.0'],
+ 'donkey': ['حمار', ['حمار', 'حمير', 'نهيق', 'ينهق', 'donkey'], 'https://opengameart.org/sites/default/files/donkey_bray_-_starninjas_0.ogg', 'https://opengameart.org/content/donkey-bray', 1.7, 1.8, 'Donkey Bray', 'starninjas - CC0'],
+ 'camel': ['جمل', ['جمل', 'جمال', 'ناقه', 'رغاء', 'camel'], 'https://opengameart.org/sites/default/files/camel.zip', 'https://opengameart.org/content/camel-groan', 3.3, 1.19, 'Camel Groan', 'AntumDeluge - CC0'],
+ 'lion': ['أسد', ['اسد', 'لبوه', 'سبع', 'زئير', 'يزأر', 'lion', 'roar'], 'https://soundbible.com/mp3/Lion%20Roar-SoundBible.com-718441804.mp3', 'https://soundbible.com/1282-Lion-Roar.html', 2.2, 0.52, 'Lion Roar', 'SoundBible - CC BY 3.0'],
+ 'tiger': ['نمر', ['نمر', 'نمور', 'ببر', 'tiger'], 'https://soundbible.com/mp3/Tiger%20Growling-SoundBible.com-258880045.mp3', 'https://soundbible.com/1485-Tiger-Growling.html', 2.0, 0.82, 'Tiger Growling', 'SoundBible - CC BY 3.0'],
+ 'elephant': ['فيل', ['فيل', 'فيله', 'افيال', 'نهيم', 'elephant'], 'https://soundbible.com/mp3/Elephant-SoundBible.com-551032783.mp3', 'https://soundbible.com/1140-Elephant.html', 2.0, 0.7, 'Elephant', 'SoundBible - CC BY 3.0'],
+ 'monkey': ['قرد', ['قرد', 'قرود', 'monkey'], 'https://opengameart.org/sites/default/files/monkey-sounds_0.zip', 'https://opengameart.org/content/monkey-sounds', 1.0, 1.8, 'Monkey Sounds', 'AntumDeluge - CC0'],
+ 'gorilla': ['غوريلا', ['غوريلا', 'gorilla'], 'https://opengameart.org/sites/default/files/gorilla.zip', 'https://opengameart.org/content/gorilla-sounds', 3.5, 1.8, 'Gorilla Sounds', 'AntumDeluge - CC0'],
+ 'bear': ['دب', ['دب', 'دبه', 'دببه', 'bear'], 'https://opengameart.org/sites/default/files/bear.zip', 'https://opengameart.org/content/bear-growls', 1.1, 1.35, 'Bear Growls', 'AntumDeluge - CC0'],
+ 'bat': ['خفاش', ['خفاش', 'خفافيش', 'bat'], 'https://opengameart.org/sites/default/files/bat.zip', 'https://opengameart.org/content/bat-screeches', 1.4, 1.8, 'Bat Screeches', 'AntumDeluge - CC0'],
+ 'penguin': ['بطريق', ['بطريق', 'بطاريق', 'penguin'], 'https://opengameart.org/sites/default/files/penguin.zip', 'https://opengameart.org/content/penguin-sounds', 0.6, 1.46, 'Penguin Sounds', 'AntumDeluge - CC0'],
+ 'frog': ['ضفدع', ['ضفدع', 'ضفادع', 'نقيق', 'ينق', 'frog'], 'https://opengameart.org/sites/default/files/croak_01_0.mp3', 'https://opengameart.org/content/frog-croaks', 0.9, 1.8, 'Frog Croaks', 'AntumDeluge - CC0'],
+ 'grasshopper': ['جرادة', ['جراده', 'جراد', 'grasshopper'], 'https://opengameart.org/sites/default/files/grasshopper.zip', 'https://opengameart.org/content/grasshopper', 1.8, 1.8, 'Grasshopper', 'AntumDeluge - CC0'],
+ 'mouse': ['فأر', ['فار', 'فئران', 'mouse'], 'https://opengameart.org/sites/default/files/mouse-2_0.ogg', 'https://opengameart.org/content/mouse-imitation', 0.9, 1.8, 'Mouse Imitation', 'AntumDeluge - CC0'],
+ 'rabbit': ['أرنب', ['ارنب', 'ارانب', 'rabbit'], 'https://opengameart.org/sites/default/files/RabbitEating.wav', 'https://opengameart.org/content/rabbit-eating', 4.0, 1.8, 'Rabbit Eating', 'AntumDeluge - CC0'],
+ 'yak': ['ياك', ['ياك', 'yak'], 'https://opengameart.org/sites/default/files/yak_0.ogg', 'https://opengameart.org/content/yak-imitation', 0.6, 1.8, 'Yak Imitation', 'AntumDeluge - CC0'],
+ 'quail': ['سمان', ['سمان', 'سمانه', 'quail'], 'https://opengameart.org/sites/default/files/quail-1_0.ogg', 'https://opengameart.org/content/quail-imitation', 1.4, 1.57, 'Quail Imitation', 'AntumDeluge - CC0'],
+ 'vulture': ['نسر', ['نسر', 'نسور', 'vulture'], 'https://opengameart.org/sites/default/files/vulture-1_0.ogg', 'https://opengameart.org/content/vulture-imitation', 1.2, 1.8, 'Vulture Imitation', 'AntumDeluge - CC0'],
+ 'hawk': ['صقر', ['صقر', 'صقور', 'شاهين', 'hawk'], 'https://soundbible.com/mp3/Hawk%20Call%202x-SoundBible.com-1697796838.mp3', 'https://soundbible.com/1481-Hawk-Call-2x.html', 3.3, 0.76, 'Hawk Call', 'SoundBible - CC BY 3.0'],
+ 'crow': ['غراب', ['غراب', 'غربان', 'نعيق', 'crow', 'raven'], 'https://opengameart.org/sites/default/files/crow_caw.wav', 'https://opengameart.org/content/crow-caw', 0.6, 1.8, 'Crow Caw', 'AntumDeluge - CC0'],
+ 'seagull': ['نورس', ['نورس', 'طيور النورس', 'seagull'], 'https://opengameart.org/sites/default/files/Seagull%20Ambient%201.wav', 'https://opengameart.org/content/solo-seagull-sound-effects', 3.9, 1.3, 'Seagull Ambient', 'AntumDeluge - CC0'],
+ 'duck': ['بطة', ['بطه', 'بط', 'بطوط', 'بطبطه', 'duck', 'quack'], 'https://soundbible.com/mp3/mallard_duck_quacking-Mike_Koenig-1781775990.mp3', 'https://soundbible.com/1862-Mallard-Duck-Quacking.html', 2.6, 1.16, 'Mallard Duck Quacking', 'Mike Koenig - CC BY 3.0'],
+ 'turkey': ['ديك رومي', ['ديك رومي', 'تركي', 'turkey'], 'https://soundbible.com/mp3/Turkey%20Gobble-SoundBible.com-123256561.mp3', 'https://soundbible.com/1737-Turkey-Gobble.html', 2.0, 1.17, 'Turkey Gobble', 'SoundBible - Public Domain'],
+ 'peacock': ['طاووس', ['طاووس', 'peacock'], 'https://opengameart.org/sites/default/files/peacock_chirp_0.ogg', 'https://opengameart.org/content/peacock-chirp', 1.9, 1.8, 'Peacock Chirp', 'AntumDeluge - CC0'],
+ 'chirp': ['زقزقة', ['زقزقه', 'تغريد', 'يغرد', 'chirp'], 'https://opengameart.org/sites/default/files/birdchirping071414_0.mp3', 'https://opengameart.org/content/bird-chirping-sounds', 2.2, 1.8, 'Bird Chirping', 'AntumDeluge - CC0'],
+ 'wings': ['رفرفة أجنحة', ['رفرفه', 'اجنحه', 'wings'], 'https://opengameart.org/sites/default/files/wings_flap_large.zip', 'https://opengameart.org/content/large-wings-flap', 2.6, 1.8, 'Large Wings Flap', 'AntumDeluge - CC0'],
+ 'trex': ['ديناصور', ['ديناصور', 'ديناصورات', 'تي ريكس', 'dinosaur', 'trex'], 'https://opengameart.org/sites/default/files/t-rex_calls.mp3', 'https://opengameart.org/content/t-rex-calls', 4.0, 1.23, 'T-rex Calls', 'AntumDeluge - CC0'],
+ 'scream': ['صرخة', ['صرخه', 'صرخات', 'صراخ', 'يصرخ', 'صرخ', 'زعيق', 'عويل', 'scream', 'shriek'], 'https://opengameart.org/sites/default/files/scream_horror1_0.mp3', 'https://opengameart.org/content/horror-scream1', 4.0, 0.58, 'Horror scream1', 'Vinrax - CC0'],
+ 'ghost': ['شبح', ['شبح', 'اشباح', 'ارواح', 'همس', 'جني', 'ghost', 'whisper'], 'https://soundbible.com/mp3/Demon_Girls_Mockingbir-Hello-1365708396.mp3', 'https://soundbible.com/2038-Demon-Girls-Mockingbird.html', 6.0, 1.35, 'Demon Girls Mockingbird', 'Hello - Public Domain'],
+ 'creak': ['صرير باب', ['صرير', 'يصر', 'باب قديم', 'creak'], 'https://soundbible.com/mp3/Sqeaking_door-Sarasprella-1653672487.mp3', 'https://soundbible.com/1870-Sqeaking-Door.html', 6.0, 1.8, 'Squeaking Door', 'Sarasprella - CC BY 3.0'],
+ 'mummy': ['مومياء', ['مومياء', 'زومبي', 'zombie', 'mummy'], 'https://soundbible.com/mp3/Mummy%20Zombie-SoundBible.com-1966938763.mp3', 'https://soundbible.com/1059-Mummy-Zombie.html', 2.0, 0.47, 'Mummy Zombie', 'SoundBible - CC BY 3.0'],
+ 'monsterlaugh': ['ضحكة وحش', ['ضحكه وحش', 'monster laugh'], 'https://soundbible.com/mp3/Monster%20Laugh-SoundBible.com-542163030.mp3', 'https://soundbible.com/1049-Monster-Laugh.html', 3.6, 1.45, 'Monster Laugh', 'SoundBible - CC BY 3.0'],
+ 'subscribe': ['اشتراك', ['اشتراك', 'سبسكرايب', 'subscribe'], 'https://soundbible.com/mp3/Temple%20Bell-SoundBible.com-756181215.mp3', 'https://soundbible.com/1531-Temple-Bell.html', 4.0, 0.49, 'Temple Bell', 'SoundBible - CC BY 3.0'],
+ 'like': ['لايك', ['لايك', 'لايكات', 'اعجاب', 'like'], 'https://soundbible.com/mp3/Coin_Drop-Willem_Hunt-569197907.mp3', 'https://soundbible.com/2081-Coin-Drop.html', 3.2, 1.8, 'Coin Drop', 'Willem Hunt - Public Domain'],
+ 'pop': ['فرقعة', ['بوب', 'فرقعه', 'pop', 'blop'], 'https://soundbible.com/mp3/Blop-Mark_DiAngelo-79054334.mp3', 'https://soundbible.com/2067-Blop.html', 0.6, 1.8, 'Blop', 'Mark DiAngelo - CC BY 3.0'],
+ 'msg': ['رسالة', ['رساله', 'مسج', 'message', 'sms'], 'https://soundbible.com/mp3/sms-alert-5-daniel_simon.mp3', 'https://soundbible.com/2158-Text-Message-Alert-5.html', 2.0, 1.8, 'Text Message Alert', 'daniel_simon - CC BY 3.0'],
+ 'musicbox': ['صندوق موسيقى', ['صندوق موسيقي', 'علبه موسيقي', 'music box'], 'https://soundbible.com/mp3/Music_Box-Big_Daddy-1389738694.mp3', 'https://soundbible.com/1619-Music-Box.html', 2.1, 1.2, 'Music Box', 'Big Daddy - Public Domain'],
+ 'punch': ['لكمة', ['لكمه', 'ضربه', 'خناقه', 'punch'], 'https://soundbible.com/mp3/Realistic_Punch-Mark_DiAngelo-1609462330.mp3', 'https://soundbible.com/2069-Realistic-Punch.html', 1.0, 0.71, 'Realistic Punch', 'Mark DiAngelo - CC BY 3.0'],
+ 'whip': ['كرباج', ['كرباج', 'سوط', 'whip'], 'https://soundbible.com/mp3/Whip%20Crack-SoundBible.com-330576409.mp3', 'https://soundbible.com/1375-Whip-Crack.html', 2.0, 1.8, 'Whip Crack', 'SoundBible - CC BY 3.0'],
+ 'balloon': ['بالون', ['بالون', 'balloon'], 'https://soundbible.com/mp3/Balloon%20Popping-SoundBible.com-1247261379.mp3', 'https://soundbible.com/1522-Balloon-Popping.html', 2.0, 1.45, 'Balloon Popping', 'SoundBible - CC BY 3.0'],
+ 'storm': ['عاصفة', ['عاصفه', 'امطار غزيره', 'storm'], 'https://soundbible.com/mp3/2_Minute_Thunderstorm-Mike_Koenig-574654058.mp3', 'https://soundbible.com/1908-2-Minute-Storm.html', 6.0, 1.8, '2 Minute Thunderstorm', 'Mike Koenig - CC BY 3.0'],
+})
+FX_VARIANTS = {
+ 'rooster': [
+  ('https://soundbible.com/mp3/Rooster%20Crowing-SoundBible.com-43612401.mp3', 'https://soundbible.com/1134-Rooster-Crowing.html', 'Rooster Crowing', 'Mike Koenig - CC BY 3.0'),
+  ('https://soundbible.com/mp3/Rooster-SoundBible.com-1114473528.mp3', 'https://soundbible.com/1510-Rooster.html', 'Rooster', 'SoundBible - CC BY 3.0'),
+ ],
+ 'cow': [
+  ('https://soundbible.com/mp3/Cow_Moo-Mike_Koenig-42670858.mp3', 'https://soundbible.com/1778-Cow-Moo.html', 'Cow Moo', 'Mike Koenig - CC BY 3.0'),
+  ('https://soundbible.com/mp3/Small%20Herd%20Cattle-SoundBible.com-101186334.mp3', 'https://soundbible.com/1568-Small-Herd-Cattle.html', 'Small Herd Cattle', 'SoundBible - CC BY 3.0'),
+ ],
+ 'sheep': [
+  ('https://opengameart.org/sites/default/files/sheep_baa_0.ogg', 'https://opengameart.org/content/sheep-baa', 'Sheep Baa', 'AntumDeluge - CC0'),
+  ('https://soundbible.com/mp3/Bleat-SoundBible.com-893851569.mp3', 'https://soundbible.com/821-Bleat.html', 'Bleat', 'SoundBible - CC BY 3.0'),
+ ],
+ 'goat': [
+  ('https://soundbible.com/mp3/Goat%20Bah-SoundBible.com-959734934.mp3', 'https://soundbible.com/619-Goat-Bah.html', 'Goat Bah', 'SoundBible - CC BY 3.0'),
+  ('https://soundbible.com/mp3/Billy%20Goat%20Bleat-SoundBible.com-498372940.mp3', 'https://soundbible.com/852-Billy-Goat-Bleat.html', 'Billy Goat Bleat', 'SoundBible - CC BY 3.0'),
+ ],
+ 'lion': [
+  ('https://soundbible.com/mp3/Lion%20Roar-SoundBible.com-718441804.mp3', 'https://soundbible.com/1282-Lion-Roar.html', 'Lion Roar', 'SoundBible - CC BY 3.0'),
+  ('https://soundbible.com/mp3/Lion%20Growling-SoundBible.com-657113062.mp3', 'https://soundbible.com/1483-Lion-Growling.html', 'Lion Growling', 'SoundBible - CC BY 3.0'),
+ ],
+ 'crow': [
+  ('https://opengameart.org/sites/default/files/crow_caw.wav', 'https://opengameart.org/content/crow-caw', 'Crow Caw', 'AntumDeluge - CC0'),
+  ('https://opengameart.org/sites/default/files/Crows.ogg', 'https://opengameart.org/content/crows-singing', 'Crows Singing', 'AntumDeluge - CC0'),
+  ('https://soundbible.com/mp3/Raven-SoundBible.com-1790882934.mp3', 'https://soundbible.com/935-Raven.html', 'Raven', 'SoundBible - Public Domain'),
+ ],
+ 'peacock': [
+  ('https://opengameart.org/sites/default/files/peacock_chirp_0.ogg', 'https://opengameart.org/content/peacock-chirp', 'Peacock Chirp', 'AntumDeluge - CC0'),
+  ('https://opengameart.org/sites/default/files/peacockscream.flac', 'https://opengameart.org/content/peacock-scream', 'Peacock Scream', 'AntumDeluge - CC0'),
+ ],
+ 'scream': [
+  ('https://opengameart.org/sites/default/files/scream_horror1_0.mp3', 'https://opengameart.org/content/horror-scream1', 'Horror scream1', 'Vinrax - CC0'),
+  ('https://soundbible.com/mp3/Female_Scream_Horror-NeoPhyTe-138499973.mp3', 'https://soundbible.com/1627-Female-Scream-Horror.html', 'Female Scream Horror', 'NeoPhyTe - Public Domain'),
+  ('https://soundbible.com/mp3/Halloween_Vocals-Mike_Koenig-517765553.mp3', 'https://soundbible.com/2080-Halloween-Vocals.html', 'Halloween Vocals', 'Mike Koenig - CC BY 3.0'),
+  ('https://soundbible.com/mp3/death-Roman_K-1190383229.mp3', 'https://soundbible.com/1570-Death.html', 'Death Scream', 'Roman K - Public Domain'),
+ ],
+}
+
 FXALIAS = {}
 for _k, _v in FX.items():
     for _a in _v[1]: FXALIAS[_a.lower()] = _k
 FXTAG = _re.compile(r"\[([^\]\n]{1,20})\]")
+for _k, _v in {"steps":1.3,"water":0.9,"fire":0.9,"clock":1.5,"gun":1.5,"ding":1.5,"thunder":1.1,"typing":0.9,"crickets":0.7}.items():
+    if _k in FX: FX[_k][5] = _v
+
 def _dl(url):
     return urllib.request.urlopen(urllib.request.Request(url.replace(" ", "%20"), headers={"User-Agent": "futuretts/1.0"}), timeout=60).read()
+def _fetch(url, raw):
+    data = _dl(url)
+    if url.lower().split("?")[0].endswith(".zip"):
+        import io as _io, zipfile as _zf
+        z = _zf.ZipFile(_io.BytesIO(data))
+        names = sorted(n for n in z.namelist() if n.lower().endswith((".ogg", ".mp3", ".wav", ".flac")))
+        if not names: raise RuntimeError("zip")
+        data = z.read(names[0]); raw = raw + os.path.splitext(names[0])[1]
+    open(raw, "wb").write(data); return raw
+_last_fx = {}
+def _pick_fx(k):
+    n = len(FX_VARIANTS.get(k) or [])
+    if n <= 1: return 0
+    prev = _last_fx.get(k); i = _random.randrange(n)
+    if prev is not None and i == prev: i = (i + 1) % n
+    _last_fx[k] = i; return i
+_last_track = {}
+def _pick_track(k):
+    n = len(TRACKS.get(k) or [])
+    if n <= 1: return 0
+    prev = _last_track.get(k); i = _random.randrange(n)
+    if prev is not None and i == prev: i = (i + 1) % n
+    _last_track[k] = i; return i
 _KM = "https://incompetech.com/music/royalty-free/mp3-royaltyfree/"
 _KP = "https://incompetech.com/music/royalty-free/music.html"
 _KC = "Kevin MacLeod (incompetech.com) - CC BY 4.0"
@@ -723,11 +837,13 @@ def asset(kind, key, idx=0):
             open(raw, "wb").write(_dl(TRACKS[key][idx][0]))
             args = ["ffmpeg","-v","error","-y","-i",raw,"-t","150","-ac","2","-ar","44100","-b:a","64k",out]
         else:
-            open(raw, "wb").write(_dl(FX[key][2]))
+            _vv = FX_VARIANTS.get(key)
+            _src = _vv[idx % len(_vv)][0] if _vv else FX[key][2]
+            raw = _fetch(_src, raw)
             if key == "steps":
                 args = ["ffmpeg","-v","error","-y","-i",raw,"-filter_complex","[0:a]asplit=4[a][b][c][d];[b]adelay=450|450[b1];[c]adelay=900|900[c1];[d]adelay=1350|1350[d1];[a][b1][c1][d1]amix=inputs=4:normalize=0","-ac","2","-ar","44100","-b:a","96k",out]
             else:
-                args = ["ffmpeg","-v","error","-y","-i",raw,"-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","96k",out]
+                args = ["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB","-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","96k",out]
         subprocess.run(args, check=True, capture_output=True, timeout=120)
         try: os.remove(raw)
         except Exception: pass
@@ -747,7 +863,7 @@ _AFX_STEMS = [
  ("bell", ["جرس", "اجراس", "bell"]),
  ("door", ["باب", "ابواب", "خبط", "طرق الباب", "door", "knock"]),
  ("steps", ["خطوات", "خطوه", "خطوة", "footstep", "footsteps", "steps"]),
- ("wind", ["ريح", "رياح", "عاصفه", "هبه هوا", "wind", "breeze"]),
+ ("wind", ["ريح", "رياح", "هبه هوا", "wind", "breeze"]),
  ("applause", ["تصفيق", "صفق", "applause", "clapping"]),
  ("rain", ["مطر", "امطار", "شتا", "تمطر", "rain"]),
  ("birds", ["عصافير", "عصفور", "طيور", "طير", "طائر", "زقزقه", "bird", "birds"]),
@@ -768,24 +884,77 @@ _AFX_STEMS = [
  ("camera", ["كاميرا", "camera"]),
  ("static", ["تشويش", "راديو", "static"]),
  ("horn", ["كلاكس", "بوق", "horn"]),
+
+ ('rooster', ['ديك', 'ديوك', 'ديكه', 'صياح', 'يصيح', 'كوكوكو', 'rooster']),
+ ('chicken', ['دجاجه', 'دجاج', 'فرخه', 'فراخ', 'كتكوت', 'كتاكيت', 'قوقاه', 'chicken', 'hen']),
+ ('cow', ['بقره', 'بقر', 'خوار', 'تخور', 'جاموسه', 'cow', 'moo']),
+ ('sheep', ['خروف', 'خرفان', 'غنمه', 'غنم', 'نعجه', 'مأمأه', 'sheep', 'baa']),
+ ('goat', ['ماعز', 'معيز', 'عنزه', 'جدي', 'ثغاء', 'goat']),
+ ('neigh', ['صهيل', 'يصهل', 'صهيل الحصان', 'neigh']),
+ ('donkey', ['حمار', 'حمير', 'نهيق', 'ينهق', 'donkey']),
+ ('camel', ['جمل', 'جمال', 'ناقه', 'رغاء', 'camel']),
+ ('lion', ['اسد', 'لبوه', 'سبع', 'زئير', 'يزأر', 'lion', 'roar']),
+ ('tiger', ['نمر', 'نمور', 'ببر', 'tiger']),
+ ('elephant', ['فيل', 'فيله', 'افيال', 'نهيم', 'elephant']),
+ ('monkey', ['قرد', 'قرود', 'monkey']),
+ ('gorilla', ['غوريلا', 'gorilla']),
+ ('bear', ['دب', 'دبه', 'دببه', 'bear']),
+ ('bat', ['خفاش', 'خفافيش', 'bat']),
+ ('penguin', ['بطريق', 'بطاريق', 'penguin']),
+ ('frog', ['ضفدع', 'ضفادع', 'نقيق', 'ينق', 'frog']),
+ ('grasshopper', ['جراده', 'جراد', 'grasshopper']),
+ ('mouse', ['فار', 'فئران', 'mouse']),
+ ('rabbit', ['ارنب', 'ارانب', 'rabbit']),
+ ('yak', ['ياك', 'yak']),
+ ('quail', ['سمان', 'سمانه', 'quail']),
+ ('vulture', ['نسر', 'نسور', 'vulture']),
+ ('hawk', ['صقر', 'صقور', 'شاهين', 'hawk']),
+ ('crow', ['غراب', 'غربان', 'نعيق', 'crow', 'raven']),
+ ('seagull', ['نورس', 'طيور النورس', 'seagull']),
+ ('duck', ['بطه', 'بط', 'بطوط', 'بطبطه', 'duck', 'quack']),
+ ('turkey', ['ديك رومي', 'تركي', 'turkey']),
+ ('peacock', ['طاووس', 'peacock']),
+ ('chirp', ['زقزقه', 'تغريد', 'يغرد', 'chirp']),
+ ('wings', ['رفرفه', 'اجنحه', 'wings']),
+ ('trex', ['ديناصور', 'ديناصورات', 'تي ريكس', 'dinosaur', 'trex']),
+ ('scream', ['صرخه', 'صرخات', 'صراخ', 'يصرخ', 'صرخ', 'زعيق', 'عويل', 'scream', 'shriek']),
+ ('ghost', ['شبح', 'اشباح', 'ارواح', 'همس', 'جني', 'ghost', 'whisper']),
+ ('creak', ['صرير', 'يصر', 'باب قديم', 'creak']),
+ ('mummy', ['مومياء', 'زومبي', 'zombie', 'mummy']),
+ ('monsterlaugh', ['ضحكه وحش', 'monster laugh']),
+ ('subscribe', ['اشتراك', 'سبسكرايب', 'subscribe']),
+ ('like', ['لايك', 'لايكات', 'اعجاب', 'like']),
+ ('pop', ['بوب', 'فرقعه', 'pop', 'blop']),
+ ('msg', ['رساله', 'مسج', 'message', 'sms']),
+ ('musicbox', ['صندوق موسيقي', 'علبه موسيقي', 'music box']),
+ ('punch', ['لكمه', 'ضربه', 'خناقه', 'punch']),
+ ('whip', ['كرباج', 'سوط', 'whip']),
+ ('balloon', ['بالون', 'balloon']),
+ ('storm', ['عاصفه', 'امطار غزيره', 'storm']),
 ]
 _AFX_RE = []
 for _k, _ws in _AFX_STEMS:
     _alts = "|".join(sorted({_re.escape(_anorm(w)) for w in _ws}, key=len, reverse=True))
-    _AFX_RE.append((_k, _re.compile(r"(?<![\u0621-\u064Aa-z])(?:و|ف|ب|ل|ك|ال|وال|بال|فال|لل|كال)?(?:" + _alts + r")(?:ات|ان|ين|ه|ها|هم|ك|ي)?(?![\u0621-\u064Aa-z])")))
-def auto_fx_parts(text, maxn=10):
-    """-> list of ('t', str) / ('x', key): effect after the sentence that mentions it"""
+    _AFX_RE.append((_k, _re.compile(r"(?<![\u0621-\u064Aa-z])(?:و|ف|ب|ل|ك|ال|وال|بال|فال|لل|كال|ولل|وبال|بلا)?(?:" + _alts + r")(?:ات|ان|ين|ون|ه|ها|هم|هن|ك|ي|نا|اب|تان|تين)?(?![\u0621-\u064Aa-z])")))
+def auto_fx_parts(text, maxn=16):
+    """-> list of ('t', str) / ('x', key): effects after the sentence that mentions them"""
     out = []; last = None; n = 0
     for m in _re.finditer(r"[^.!?\u061F\u060C\n]+[.!?\u061F\u060C\n]*", text):
-        sent = m.group(0); ns = _anorm(sent); best = None
+        sent = m.group(0); ns = _anorm(sent); hits = []; seen = set()
         for k, rx in _AFX_RE:
             mm = rx.search(ns)
-            if mm and (best is None or mm.start() < best[0] or (mm.start() == best[0] and k in ("phone",))): best = (mm.start(), k)
+            if mm and k not in seen:
+                seen.add(k); hits.append((mm.start(), 0 if k == "phone" else 1, k))
+        hits.sort()
         if out and out[-1][0] == "t": out[-1] = ("t", out[-1][1] + sent)
         else: out.append(("t", sent))
-        if best and n < maxn and best[1] != last:
-            out.append(("x", best[1])); last = best[1]; n += 1
+        used = 0
+        for _p, _o, k in hits:
+            if used >= 3 or n >= maxn: break
+            if k == last: continue
+            out.append(("x", k)); last = k; used += 1; n += 1
     return [(a, b.strip() if a == "t" else b) for a, b in out if (a == "x" or b.strip())]
+
 def auto_has(text): return any(k == "x" for k, _ in auto_fx_parts(text))
 def split_fx(text, auto=False):
     """-> list of ('t', str) / ('x', key); unknown [tags] are dropped"""
@@ -920,7 +1089,7 @@ def assemble(pieces, music):
     tot = t
     inputs = ["-i", sp]; fl = []; idx = 1; fxl = []
     for k, at in fxs:
-        try: f = asset("x", k)
+        try: f = asset("x", k, _pick_fx(k))
         except Exception: notes.append("fx"); continue
         dur = FX[k][4]; vol = FX[k][5]
         inputs += ["-i", f]
@@ -1074,12 +1243,15 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
             _mtr = {}
             for k in _moods:
                 if k not in _mtr and TRACKS.get(k):
-                    _mtr[k] = (k, _random.randrange(len(TRACKS[k])))
+                    _mtr[k] = (k, _pick_track(k))
             _scene_meta = [{"i": i, "mood": _moods[i], "tk": _mtr.get(_moods[i])} for i in range(len(_sc))]
     segs = []  # ('t', name, text) / ('x', key) / ('b', scene)
     for li, (nm, tx) in enumerate(lines):
         if _scene_meta and li < len(_scene_meta): segs.append(("b", _scene_meta[li]))
-        for kind, v in split_fx(tx, bool(s.get('autofx'))):
+        _fxp = split_fx(tx, bool(s.get('autofx')))
+        if _scene_meta and li < len(_scene_meta) and _scene_meta[li]["mood"] in ("horror", "suspense") and not any(a == "x" for a, _ in _fxp) and _random.random() < 0.7:
+            _fxp.append(("x", _random.choice(["scream", "creak", "ghost", "heartbeat", "thunder"])))
+        for kind, v in _fxp:
             segs.append(("t", nm, v) if kind == "t" else ("x", v))
     speech = [x for x in segs if x[0] == "t"]
     if not speech:
@@ -1130,7 +1302,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
     mi = 0
     if mk in MUSIC:
         _t = s.get("mtrack") if mk == s.get("music") else None; n_t = len(TRACKS[mk])
-        mi = _random.randrange(n_t) if _t in (None, "r") else min(int(_t), n_t - 1)
+        mi = _pick_track(mk) if _t in (None, "r") else min(int(_t), n_t - 1)
         if mk == "news": mi = 0
     head = ("المحرك: " + ENG_NAMES[eng] + "\nالشخصيات: " + "، ".join(f"{n} ({'بنت' if cast[n][0]=='f' else 'ولد'})" for n in names) + "\n") if not solo else ""
     _scnote = ""
@@ -1189,7 +1361,12 @@ def music_kb():
     its = [{"text": "🎵 " + v[0], "callback_data": "mu:" + k} for k, v in MUSIC.items()]
     return {"inline_keyboard": [[{"text": "🤖 تلقائي حسب النص", "callback_data": "mu:auto"}]] + kb_rows(its, 2) + [[{"text": "بدون موسيقى", "callback_data": "mu:none"}]]}
 EFFECTS_TEXT = ("🔊 المؤثرات الصوتية\n\nاكتب اسم المؤثر بين قوسين مربعين في النص، وهو بيتحط بعد الكلام اللي قبله (أو قبل الكلام لو كتبته أول السطر). مثال:\nالراوي: دخل أحمد البيت [باب]\n\nالمؤثرات المتاحة:\n" + "\n".join("• [" + v[0] + "] أو [" + v[1][-1] + "]" for v in FX.values()) + "\n\nأي وسم مش معروف بيتشال ومش بيتقري. شغال مع الوضع العادي ووضع الحوار.")
-CREDITS_TEXT = "🎼 مصادر الموسيقى والمؤثرات (CC0 ملك عام من OpenGameArt)\nموسيقى Kevin MacLeod (incompetech.com) برخصة CC BY 4.0 (creativecommons.org/licenses/by/4.0)\n" + "\n".join(f"• {x[2]} - {x[3]}" for v in TRACKS.values() for x in v) + "\n" + "\n".join(f"• {v[6]} - {v[7]}" for v in FX.values())
+CREDITS_TEXT = ("🎼 مصادر الموسيقى والمؤثرات\n"
+ "موسيقى Kevin MacLeod (incompetech.com) برخصة CC BY 4.0 (creativecommons.org/licenses/by/4.0)\n"
+ "موسيقى ومؤثرات من OpenGameArt برخصة CC0، ومن SoundBible برخصة CC BY 3.0 أو Public Domain\n"
+ + "\n".join(f"• {x[2]} - {x[3]}" for v in TRACKS.values() for x in v)
+ + "\n" + "\n".join(f"• {v[6]} - {v[7]}" for k, v in FX.items() if k not in FX_VARIANTS)
+ + "\n" + "\n".join(f"• {x[2]} - {x[3]}" for vv in FX_VARIANTS.values() for x in vv))
 MULTI_HELP = ("\U0001F3AD وضع الحوار (اختياري)\n\n"
  "بيحول النص اللي فيه شخصيات لصوت واحد، وكل شخصية بصوت مختلف.\n"
  "اكتب كل سطر كده: اسم الشخصية: الكلام\n"

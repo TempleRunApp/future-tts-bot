@@ -984,7 +984,11 @@ MULTI_HELP = ("\U0001F3AD وضع الحوار (اختياري)\n\n"
  "• السطر من غير اسم بيتقري بصوت الراوي.\n"
  "• بيحسب من رصيدك اليومي في المحرك المختار، ولو خلص أو فشل بيكمل بصوت Edge المجاني.")
 
+HEAVY = threading.Semaphore(2)
 def speak(chat_id, uid, text, mid):
+    with HEAVY:
+        return _speak_impl(chat_id, uid, text, mid)
+def _speak_impl(chat_id, uid, text, mid):
     s = st(uid)
     text = text.replace('\\n', '\n').replace('\\r', '').strip()
     if s.get('multi'):

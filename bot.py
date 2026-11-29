@@ -688,6 +688,12 @@ for _k, _v in FX.items():
 FXTAG = _re.compile(r"\[([^\]\n]{1,20})\]")
 def _dl(url):
     return urllib.request.urlopen(urllib.request.Request(url.replace(" ", "%20"), headers={"User-Agent": "futuretts/1.0"}), timeout=60).read()
+_KM = "https://incompetech.com/music/royalty-free/mp3-royaltyfree/"
+_KP = "https://incompetech.com/music/royalty-free/music.html"
+_KC = "Kevin MacLeod (incompetech.com) - CC BY 4.0"
+import urllib.parse as _up
+for k, ns in {'funny': ['Sneaky Snitch', 'Monkeys Spinning Monkeys', 'Fluffing a Duck'], 'epic': ['Heroic Age', 'Crusade'], 'battle': ['Volatile Reaction', 'Killers'], 'jazz': ['Smooth Lovin', 'Bossa Antigua', 'Local Forecast - Elevator'], 'horror': ['Ossuary 1 - A Beginning', 'Anguish'], 'calm': ['Easy Lemon', 'Carefree'], 'energetic': ['Hot Pursuit'], 'adventure': ['Pamgaea']}.items():
+    TRACKS[k] = TRACKS[k] + [[_KM + _up.quote(n) + '.mp3', _KP, n, _KC] for n in ns]
 def asset(kind, key, idx=0):
     os.makedirs(MC, exist_ok=True)
     out = f"{MC}/{kind}_{key}_{idx}.mp3"
@@ -1003,6 +1009,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
     if mk in MUSIC:
         _t = s.get("mtrack") if mk == s.get("music") else None; n_t = len(TRACKS[mk])
         mi = _random.randrange(n_t) if _t in (None, "r") else min(int(_t), n_t - 1)
+        if mk == "news": mi = 0
     head = ("المحرك: " + ENG_NAMES[eng] + "\nالشخصيات: " + "، ".join(f"{n} ({'بنت' if cast[n][0]=='f' else 'ولد'})" for n in names) + "\n") if not solo else ""
     tg("sendMessage", chat_id=chat_id, text=head + ("الموسيقى: " + MUSIC[mk][0] + (" (مقطوعة %d)" % (mi + 1) if len(TRACKS[mk]) > 1 else "") + "\n" if mk in MUSIC else "") + note.strip() + "\nجاري التحويل، استنى لحظات.", reply_to_message_id=mid)
     pieces = []; budget = MAXTOTAL; state = {}; allitems = []

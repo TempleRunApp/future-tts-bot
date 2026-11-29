@@ -1,6 +1,6 @@
 # Music and sound effects sources
 
-All items below were checked on their own OpenGameArt page: the page lists only the license CC0 (public domain dedication). Verified on 2026-11-28. Files are not stored in this repo; the bot downloads them from OpenGameArt when first used and caches them.
+All items below were checked on their own OpenGameArt page: the page lists only the license CC0 (public domain dedication). Verified on 2026-11-28. The OpenGameArt files are not stored in this repo; the bot downloads them when first used and caches them. The two news-mode tracks (Kevin MacLeod) are stored under assets/, see the last section.
 
 ## Music (several tracks per category, picked at random or by number)
 
@@ -103,3 +103,21 @@ All items below were checked on their own OpenGameArt page: the page lists only 
 - effect/ding: Pleasing Bell Sound Effect by Spring Spring - https://opengameart.org/content/pleasing-bell-sound-effect - CC0
 - effect/win: 16bit Success sound by flush - https://opengameart.org/content/16bit-success-sound - CC0
 - effect/whoosh: Air whoosh by pyranostudios - https://opengameart.org/content/air-whoosh - CC0
+
+## Music: Kevin MacLeod (incompetech.com), Creative Commons Attribution 4.0
+
+All tracks below are by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit is shown in the bot (/credits) and here. The bot downloads them from incompetech.com when first used, trims them and mixes them under the voice. Source index: https://incompetech.com/music/royalty-free/music.html . Checked 2026-11-30: each file downloads as a valid MP3 with Kevin MacLeod as artist in its tags. Note: the tags of some older tracks mention an earlier Creative Commons version; incompetech currently offers its catalog under CC BY 4.0.
+
+### أخبار وإعلانات (news mode, stored in assets/)
+1. Digital Lemonade (bed, assets/2-news_bed.mp3) - https://www.incompetech.com/wordpress/2017/01/gamelan-gamelan-gamelan/
+2. News Theme (intro, stings, outro, assets/3-news_theme.mp3) - https://incompetech.com/wordpress/2009/01/3-pieces-soundtrack-tuesday/
+
+### Added to existing categories
+- مرح وكوميدي (funny): Sneaky Snitch, Monkeys Spinning Monkeys, Fluffing a Duck
+- ملحمي (epic): Heroic Age, Crusade
+- قتالي (battle): Volatile Reaction, Killers
+- جاز وهدوء (jazz): Smooth Lovin, Bossa Antigua, Local Forecast - Elevator
+- رعب (horror): Ossuary 1 - A Beginning, Anguish
+- هادي (calm): Easy Lemon, Carefree
+- حماسي (energetic): Hot Pursuit
+- مغامرة (adventure): Pamgaea

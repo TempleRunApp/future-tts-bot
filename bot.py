@@ -159,7 +159,7 @@ def keys_text(uid):
       "لو عندك مفاتيح API خاصة بيك، ضيفها هنا (لحد 5 مفاتيح لكل محرك). البوت هيستخدمها بالتبادل، ولو واحد خلص أو وقف بيكمل بالتاني.\n"
       "المفاتيح بتتخزن مشفرة ولك انت بس، ومستخدمة بدون رصيد يومي من البوت.\n\n"
       + _kline("Gemini", ukey(uid, "g")) + "\n" + _kline("Groq", ukey(uid, "q")) + "\n" + _kline("ElevenLabs", ukey(uid, "x")) + "\n\n"
-      "مفاتيح البوت العامة شغالة بدون مفتاح خاص. لمسح مفاتيح محرك، استخدم زر المسح تحت.")
+      "أصوات Gemini وGroq وElevenLabs بتشتغل بمفاتيحك انت بس. من غير مفتاح، البوت بيستخدم أصوات ViSCO-Ai وEdge. لمسح مفاتيح محرك، استخدم زر المسح تحت.")
 def keys_kb(uid):
     def lab(n, e): return f"إضافة مفتاح {n} ({len(ukey(uid, e))}/{MAXKEYS})"
     rows = [[{"text": lab("Gemini", "g"), "callback_data": "kg"}], [{"text": lab("Groq", "q"), "callback_data": "kq"}], [{"text": lab("ElevenLabs", "x"), "callback_data": "kx"}]]
@@ -580,7 +580,7 @@ def stats_text():
       + ("البيانات محفوظة بشكل دائم في قاعدة البيانات، ومش بتتمسح مع تحديث البوت." if (SB_URL and SB_KEY) else "تنبيه: التخزين الدائم مش متظبط، والعدد ده من آخر تشغيل بس."))
 def quota_text(uid):
     _day(); left = max(0, USER_Q - usage["u"].get(uid, 0)) if USER_Q else None
-    return ("رصيدك النهارده من أصوات Gemini: " + (f"{left} حرف متبقي من {USER_Q}." if left is not None else "غير محدود.") + "\nأصوات Edge مفتوحة بدون حد. الرصيد بيتجدد كل يوم.\nلو عندك مفتاح Groq أو ElevenLabs خاص بك، حطه من /keys ومش بيتحسب من رصيد البوت.")
+    return "أصوات Gemini وGroq وElevenLabs بتشتغل بمفاتيحك الخاصة (من /keys) ومن غير رصيد يومي من البوت.\nمن غير مفتاح، البوت بيستخدم أصوات ViSCO-Ai وEdge، وEdge مفتوحة بدون حد."
 def merge_ogg(parts):
     if len(parts) == 1: return parts[0]
     d = tempfile.mkdtemp(); names = []
@@ -1277,7 +1277,7 @@ def on_cb(q):
         await_key.pop(uid, None); tg("sendMessage", chat_id=chat_id, text="تمام، قفلت إضافة المفاتيح.")
     elif d in ("dg","dq","dx"):
         eng = d[1]; set_ukey(uid, eng, "")
-        tg("sendMessage", chat_id=chat_id, text={"g": "تم مسح مفتاح Gemini بتاعك، رجع البوت لمفاتيحه العامة.", "q": "تم مسح مفتاح Groq بتاعك، رجع البوت لمفتاحه العام."}.get(eng, "تم مسح مفتاح ElevenLabs بتاعك، رجع البوت لمفتاحه العام."))
+        tg("sendMessage", chat_id=chat_id, text={"g": "تم مسح مفتاح Gemini بتاعك. من غير مفتاح، البوت بيستخدم أصوات ViSCO-Ai وEdge.", "q": "تم مسح مفتاح Groq بتاعك. من غير مفتاح، أصوات Groq مش هتظهر."}.get(eng, "تم مسح مفتاح ElevenLabs بتاعك. من غير مفتاح، أصوات ElevenLabs مش هتظهر."))
     elif d.startswith("Q:") and (GROQ_KEYS or ukey(uid,"q")) and d[2:] in GROQ_VOICES:
         show(chat_id, "أصوات Groq (رصيدها اليومي صغير، ولما يخلص بحول بصوت Edge):", groq_kb(d[2:]), q)
     elif d.startswith("V:") and VOXA_KEY:

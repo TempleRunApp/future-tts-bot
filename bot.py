@@ -1154,6 +1154,7 @@ def assemble(pieces, music):
             except Exception: notes.append("music")
         return mpath
     scenes = []; cur = None
+    _fxend = 0.0
     def close():
         nonlocal cur
         if cur:
@@ -1189,7 +1190,10 @@ def assemble(pieces, music):
             else:
                 frames.append(sil(0.4)); t += 0.4
         else:
-            fxs.append((p[1], max(0.0, t - 0.15)))
+            _at = max(0.0, t - 0.15)
+            fxs.append((p[1], _at))
+            try: _fxend = max(_fxend, _at + float(FX[p[1]][4]))
+            except Exception: pass
             frames.append(sil(0.4)); t += 0.4
     close()
     if news: frames.append(_fr["tail"]); t += len(_fr["tail"]) / 48000.0
@@ -1197,6 +1201,7 @@ def assemble(pieces, music):
     with _wave.open(sp, "wb") as wf:
         wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(24000); wf.writeframes(b"".join(frames))
     tot = t
+    if _fxend > tot: tot = _fxend + 0.15
     inputs = ["-i", sp]; fl = []; idx = 1; fxl = []
     for k, at in fxs:
         try: f = asset("x", k, _pick_fx(k))

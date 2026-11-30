@@ -1561,12 +1561,23 @@ def _music_bed(blocks, total):
                     "-ac", "2", "-ar", "44100", out], check=True, capture_output=True, timeout=180)
     return out
 
+def _news_bed(path, total):
+    """continuous news bed: looped track at 0.22 with 2s fade in and 3s fade out (same as the group news clips)"""
+    d = tempfile.mkdtemp(); o = os.path.join(d, "nb.wav")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-stream_loop", "-1", "-i", path, "-t", "%.3f" % total,
+                    "-af", "asetpts=N/SR/TB,volume=0.22,afade=t=in:d=2,afade=t=out=st=%.3f:d=3" % max(0.0, total - 3),
+                    "-ac", "2", "-ar", "44100", o], check=True, capture_output=True, timeout=180)
+    return o
+
 def assemble(pieces, music):
     """pieces: ('s', [(raw,mime)]) / ('x', key) / ('b', scene) . Returns (ogg_bytes, notes)."""
     d = tempfile.mkdtemp(); notes = []
     frames = []; t = 0.0; fxs = []
     def sil(sec): return b"\x00\x00" * int(24000 * sec)
-    news = False  # v52: news now gets a continuous bed like every other mood
+    _flags = set(music.split("|")[2:]) if music else set()
+    news = "n" in _flags  # v53: news template = theme lead-in + continuous bed + outro, stings between stories only in solo news
+    _nst = "s" in _flags
+    _fr = {}
     if news:
         try:
             _fr = {k: _news_frames(k) for k in ("lead", "sting", "tail")}
@@ -1574,7 +1585,7 @@ def assemble(pieces, music):
         except Exception:
             import traceback as _tb; _tb.print_exc(); news = False; notes.append("news")
     mpath = None
-    if music and not news:
+    if music:
         try: mkey, midx = music.split("|")[:2]; mpath = asset("m", mkey, int(midx))
         except Exception: notes.append("music")
     def spath(info):
@@ -1614,7 +1625,7 @@ def assemble(pieces, music):
                 w = _norm_wav(raw, mime)
                 with _wave.open(w, "rb") as wf: fr = wf.readframes(wf.getnframes()); n = wf.getnframes()
                 frames.append(fr); t += n / 24000.0
-            if news:
+            if news and _nst:
                 if pi != _lastsp:
                     frames.append(sil(0.35)); frames.append(_fr["sting"]); t += 0.35 + len(_fr["sting"]) / 48000.0
             else:
@@ -1640,7 +1651,11 @@ def assemble(pieces, music):
         inputs += ["-i", f]
         fl.append(f"[{idx}:a]atrim=0:{dur},asetpts=N/SR/TB,afade=t=out:st={max(0,dur-0.5)}:d=0.5,volume={vol},adelay={int(at*1000)}|{int(at*1000)},aformat=channel_layouts=mono[x{idx}]"); fxl.append(f"[x{idx}]"); idx += 1
     bed = None
-    if mpath and not news:
+    if mpath and news:
+        try: bed = _news_bed(mpath, tot)
+        except Exception:
+            import traceback as _tb; _tb.print_exc(); notes.append("music"); bed = None
+    elif mpath:
         try:
             blocks = []
             for s0, e0, pth in scenes:
@@ -1657,10 +1672,12 @@ def assemble(pieces, music):
     if bed:
         inputs += ["-i", bed]
         fl.append("[%d:a]aformat=channel_layouts=mono,atrim=0:%.3f,asetpts=N/SR/TB[m]" % (idx, tot))
-        fl.append("[m][sc]sidechaincompress=threshold=0.02:ratio=12:attack=15:release=500:makeup=1[duck]")
+        _dc = (8, 20, 400) if news else (12, 15, 500)
+        fl.append("[m][sc]sidechaincompress=threshold=0.02:ratio=%d:attack=%d:release=%d:makeup=1[duck]" % _dc)
         parts.append("[duck]")
     parts += fxl
-    fl.append("".join(parts) + "amix=inputs=%d:duration=longest:normalize=0,alimiter=limit=0.95,atrim=0:%.3f[o]" % (len(parts), tot))
+    _nrm = ",loudnorm=I=-16:TP=-1.5:LRA=11" if news else ""
+    fl.append("".join(parts) + "amix=inputs=%d:duration=longest:normalize=0%s,alimiter=limit=0.95,atrim=0:%.3f[o]" % (len(parts), _nrm, tot))
     out = os.path.join(d, "o.ogg")
     subprocess.run(["ffmpeg","-v","error","-y",*inputs,"-filter_complex",";".join(fl),"-map","[o]","-c:a","libopus","-b:a","48k",out], check=True, capture_output=True, timeout=300)
     return open(out, "rb").read(), notes
@@ -1896,7 +1913,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
     if state.get("lat") and not state.get("fb"): tg("sendMessage", chat_id=chat_id, text="الأسطر الإنجليزي اتقرت بصوت بديل (ViSCO-Ai أو Edge) لأن أصوات Groq عربي بس.")
     if state.get("fb"): tg("sendMessage", chat_id=chat_id, text="بعض الأسطر ما اشتغلتش على " + ENG_NAMES[eng] + (" فحولتها بصوت ViSCO-Ai بنفس النوع ولد/بنت." if state.get("fbv") else " فحولتها بصوت Edge."))
     try:
-        data, notes = assemble(pieces, (("%s|%d" % (mk, mi)) + ("|n" if (_news_solo and mk == "news") else "")) if mk in MUSIC else None)
+        data, notes = assemble(pieces, (("%s|%d" % (mk, mi)) + ("|n" if mk == "news" else "") + ("|s" if (_news_solo and mk == "news") else "")) if mk in MUSIC else None)
         if "music" in notes: tg("sendMessage", chat_id=chat_id, text="الموسيقى مش متاحة دلوقتي، بعتّ الصوت من غيرها.")
         if "fx" in notes: tg("sendMessage", chat_id=chat_id, text="بعض المؤثرات مش متاحة دلوقتي وتخطيتها.")
         ext, ct = "ogg", "audio/ogg"

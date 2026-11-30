@@ -1811,7 +1811,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
     segs = []  # ('t', name, text) / ('x', key) / ('b', scene)
     for li, (nm, tx) in enumerate(lines):
         if _scene_meta and li < len(_scene_meta): segs.append(("b", _scene_meta[li]))
-        _fxp = split_fx(tx, bool(_pf and _pf != "news"))  # v57: automatic effects from the text, but the profile filters the set; news gets music only
+        _fxp = split_fx(tx, bool(_pf))  # v59: automatic effects from the text, always filtered by the profile's own set
         if _scene_meta and li < len(_scene_meta) and _scene_meta[li]["mood"] in ("horror", "suspense") and not any(a == "x" for a, _ in _fxp) and _random.random() < 0.7:
             _fxp.append(("x", _random.choice(["scream", "creak", "ghost", "heartbeat", "thunder"])))
         for kind, v in _fxp:
@@ -1979,7 +1979,7 @@ for _k, _ws in _MW.items():
     for _w in (_ws.split() if _k != "scifi" else ["خيال علمي", "scifi", "sci-fi", "فضاء"]) if _k not in ("suspense",) else ["تشويق", "غموض", "suspense", "تشويق وغموض"]:
         MOOD_WORDS[_anorm(_w)] = _k
 PROFILES = {
- "news":   {"mood": "news",   "beds": ["news"],                      "fx": set()},
+ "news":   {"mood": "news",   "beds": ["news"],                      "fx": {"إشعار","دينج","ووش","كتابة","كاميرا","تشويش راديو","ساعة","أخبار وإعلانات","فوز"}},
  "horror": {"mood": "horror", "beds": ["horror","suspense"],         "fx": {"رعب","صرخة","ضحكة شريرة","رعد","رياح","نبض القلب","باب","خطوات","زجاج","تشويش راديو","تحقيق وغموض","ساعة","نار","ووش"}},
  "drama":  {"mood": "drama",  "beds": ["drama","sad","epic"],        "fx": {"درامي","باب","خطوات","مطر","رياح","نار","رعد","ساعة","كتابة","ووش","نبض القلب","تحقيق وغموض","جرس","سيارة","كاميرا"}},
  "action": {"mood": "battle", "beds": ["battle","epic","energetic"], "fx": {"انفجار","طلقة","سارينة","سيارة","كلاكس","زجاج","خطوات","رعد","هتاف","ووش","نبض القلب","تحقيق وغموض","مغامرة","خيال علمي"}},

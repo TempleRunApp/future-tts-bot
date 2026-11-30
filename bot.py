@@ -1637,7 +1637,7 @@ def assemble(pieces, music):
             except Exception: pass
             frames.append(sil(0.4)); t += 0.4
     close()
-    if news: frames.append(_fr["tail"]); t += len(_fr["tail"]) / 48000.0
+    if news: frames.append(sil(3.6)); t += 3.6  # v57: outro is the same news bed fading, not a separate theme cut
     sp = os.path.join(d, "speech.wav")
     with _wave.open(sp, "wb") as wf:
         wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(24000); wf.writeframes(b"".join(frames))
@@ -1784,6 +1784,7 @@ def gem_runs(segs, maxc=1500):
     flush(); return out
 def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_force=None):
     s = st(uid); lines = lines[:80]
+    _pf = PROF_NOW.get(uid)
     _sel = MOOD_NOW.get(uid) or s.get("music")
     _news_solo = bool(solo and _sel == "news")
     if _news_solo:
@@ -1810,7 +1811,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
     segs = []  # ('t', name, text) / ('x', key) / ('b', scene)
     for li, (nm, tx) in enumerate(lines):
         if _scene_meta and li < len(_scene_meta): segs.append(("b", _scene_meta[li]))
-        _fxp = split_fx(tx, False)  # v52: tags only, no automatic word-triggered effects
+        _fxp = split_fx(tx, bool(_pf and _pf != "news"))  # v57: automatic effects from the text, but the profile filters the set; news gets music only
         if _scene_meta and li < len(_scene_meta) and _scene_meta[li]["mood"] in ("horror", "suspense") and not any(a == "x" for a, _ in _fxp) and _random.random() < 0.7:
             _fxp.append(("x", _random.choice(["scream", "creak", "ghost", "heartbeat", "thunder"])))
         for kind, v in _fxp:
@@ -1823,7 +1824,6 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         if x[1] not in names: names.append(x[1])
     total = sum(len(x[2]) for x in speech)
     note = ""
-    _pf = PROF_NOW.get(uid)
     if _pf:
         _before = len([x for x in segs if x[0] == "x"])
         segs = [x for x in segs if not (x[0] == "x" and not prof_ok(_pf, x[1]))]
@@ -1979,7 +1979,7 @@ for _k, _ws in _MW.items():
     for _w in (_ws.split() if _k != "scifi" else ["خيال علمي", "scifi", "sci-fi", "فضاء"]) if _k not in ("suspense",) else ["تشويق", "غموض", "suspense", "تشويق وغموض"]:
         MOOD_WORDS[_anorm(_w)] = _k
 PROFILES = {
- "news":   {"mood": "news",   "beds": ["news"],                      "fx": {"إشعار","دينج","فوز","ووش","كتابة","كاميرا","تشويش راديو","ساعة","أخبار وإعلانات","تصفيق","هتاف","جرس"}},
+ "news":   {"mood": "news",   "beds": ["news"],                      "fx": set()},
  "horror": {"mood": "horror", "beds": ["horror","suspense"],         "fx": {"رعب","صرخة","ضحكة شريرة","رعد","رياح","نبض القلب","باب","خطوات","زجاج","تشويش راديو","تحقيق وغموض","ساعة","نار","ووش"}},
  "drama":  {"mood": "drama",  "beds": ["drama","sad","epic"],        "fx": {"درامي","باب","خطوات","مطر","رياح","نار","رعد","ساعة","كتابة","ووش","نبض القلب","تحقيق وغموض","جرس","سيارة","كاميرا"}},
  "action": {"mood": "battle", "beds": ["battle","epic","energetic"], "fx": {"انفجار","طلقة","سارينة","سيارة","كلاكس","زجاج","خطوات","رعد","هتاف","ووش","نبض القلب","تحقيق وغموض","مغامرة","خيال علمي"}},

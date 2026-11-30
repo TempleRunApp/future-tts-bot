@@ -1,6 +1,7 @@
 import os, asyncio, json, base64, hashlib, subprocess, threading, time, urllib.request, urllib.parse, uuid, tempfile, io
 
 import sys
+import re as _re_em
 OSS_DIR = "/tmp/oss"
 HFR = "https://huggingface.co/"
 OSS_VOICES = {
@@ -153,9 +154,9 @@ def check_key(eng, key):
         return False
 await_key = {}
 def _kline(name, lst):
-    return name + ": " + (("✅ " + str(len(lst)) + " من " + str(MAXKEYS) + " (" + "، ".join(mask(k) for k in lst) + ")") if lst else "❌ مش متسجل")
+    return name + ": " + (("" + str(len(lst)) + " من " + str(MAXKEYS) + " (" + "، ".join(mask(k) for k in lst) + ")") if lst else "مش متسجل")
 def keys_text(uid):
-    return ("🔑 مفاتيحي\n\n"
+    return ("مفاتيحي\n\n"
       "لو عندك مفاتيح API خاصة بيك، ضيفها هنا (لحد 5 مفاتيح لكل محرك). البوت هيستخدمها بالتبادل، ولو واحد خلص أو وقف بيكمل بالتاني.\n"
       "المفاتيح بتتخزن مشفرة ولك انت بس، ومستخدمة بدون رصيد يومي من البوت.\n\n"
       + _kline("Gemini", ukey(uid, "g")) + "\n" + _kline("Groq", ukey(uid, "q")) + "\n" + _kline("ElevenLabs", ukey(uid, "x")) + "\n\n"
@@ -168,7 +169,14 @@ def keys_kb(uid):
     if ukey(uid, "x"): rows.append([{"text": "مسح كل مفاتيح ElevenLabs", "callback_data": "dx"}])
     return {"inline_keyboard": rows}
 
+_EMOJI_RE = _re_em.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D\u2190-\u21FF\u2300-\u23FF\u25A0-\u25FF]+ ?")
+def _noemoji(x):
+    if isinstance(x, str): return _EMOJI_RE.sub("", x)
+    if isinstance(x, list): return [_noemoji(i) for i in x]
+    if isinstance(x, dict): return {k: (_noemoji(v) if k in ("text", "caption", "inline_keyboard", "keyboard", "reply_markup", "title", "description") or isinstance(v, (list, dict)) else v) for k, v in x.items()}
+    return x
 def tg(method, **p):
+    p = _noemoji(p) if method not in ("setWebhook",) else p
     data = json.dumps(p).encode()
     r = urllib.request.Request(API+method, data, {"Content-Type":"application/json"})
     try:
@@ -199,7 +207,7 @@ def tg_voice(chat_id, ogg, caption, reply_to, ext="ogg", ct="audio/ogg"):
     b = uuid.uuid4().hex
     parts = []
     def f(n, v): parts.append(f'--{b}\r\nContent-Disposition: form-data; name="{n}"\r\n\r\n{v}\r\n'.encode())
-    f("chat_id", chat_id); f("caption", caption); f("reply_to_message_id", reply_to); f("allow_sending_without_reply","true")
+    f("chat_id", chat_id); f("caption", _noemoji(caption)); f("reply_to_message_id", reply_to); f("allow_sending_without_reply","true")
     if method == "sendAudio": f("title", BRAND); f("performer", BRAND)
     parts.append((f'--{b}\r\nContent-Disposition: form-data; name="{field}"; filename="tts.{ext}"\r\nContent-Type: {ct}\r\n\r\n').encode()+ogg+b"\r\n")
     parts.append(f"--{b}--\r\n".encode())
@@ -313,7 +321,7 @@ def is_member(uid):
 
 def gate_msg(chat_id):
     rows = [[{"text":f"اشترك في قناة {i+1}" if len(CH_LINKS)>1 else "اشترك في القناة","url":l}] for i,l in enumerate(CH_LINKS)]
-    rows.append([{"text":"✅ تم الاشتراك، تحقق","callback_data":"chk"}])
+    rows.append([{"text":"تم الاشتراك، تحقق","callback_data":"chk"}])
     tg("sendMessage", chat_id=chat_id, text=f"أهلاً بك في بوت تحويل النص إلى صوت من {BRAND}.\nعشان تستخدم البوت لازم تشترك في القناة الأول، وبعدها اضغط زر التحقق.", reply_markup={"inline_keyboard":rows})
 
 C_WA = "https://wa.me/201025750695"
@@ -322,21 +330,21 @@ G_WA = "https://chat.whatsapp.com/Lc80q70aLPTGel7wv8G0dh?s=cl&p=a&iam=2"
 G_TG = "https://t.me/euvsugxaj"
 def contact_kb():
     return {"inline_keyboard":[
-        [{"text":"\U0001F4E2 تقنيات المستقبل تليجرام","url":G_TG}],
-        [{"text":"\U0001F4AC تقنيات المستقبل واتساب","url":G_WA}],
-        [{"text":"\U0001F468\u200D\U0001F4BB تواصل مع المطور","url":C_TG}],
+        [{"text":"تقنيات المستقبل تليجرام","url":G_TG}],
+        [{"text":"تقنيات المستقبل واتساب","url":G_WA}],
+        [{"text":"تواصل مع المطور","url":C_TG}],
     ]}
-CONTACT_TEXT = "\U0001F4DE تواصل\n\nاختار من الأزرار:"
-HELP = ("\U0001F399 أهلاً بك في بوت تقنيات المستقبل لتحويل النص إلى كلام\n\n"
+CONTACT_TEXT = "تواصل\n\nاختار من الأزرار:"
+HELP = ("أهلاً بك في بوت تقنيات المستقبل لتحويل النص إلى كلام\n\n"
  "ابعت أي نص بالعربي أو أي لغة، وهرجعه لك رسالة صوتية.\n\n"
- "\U0001F539 /voice اختيار اللغة والصوت (أكتر من 340 صوت عربي وعالمي)\n"
- "\U0001F539 /style اختيار طريقة الإلقاء\n"
- "\U0001F4DE /contact أو زر «تواصل» تحت: واتساب وتيليجرام ورقم الهاتف\n"
- "\U0001F511 /keys أو زر «مفاتيحي» تحت: تحط مفتاحك الخاص لـ Gemini أو Groq أو ElevenLabs (اختياري، بيتخزن مشفر وبس ليك)\n"
- "\U0001F3AD /multi وضع الحوار: كل شخصية بصوت مختلف (اختياري)\n" 
- "\U0001F3B5 /music موسيقى خلفية، و /effects مؤثرات مثل [باب] (اختياري)\n" 
- "\U0001F539 /help المساعدة\n\n"
- "\U0001F4E2 انضم لمجتمع تقنيات المستقبل:\n"
+ "/voice اختيار اللغة والصوت (أكتر من 340 صوت عربي وعالمي)\n"
+ "/style اختيار طريقة الإلقاء\n"
+ "/contact أو زر «تواصل» تحت: واتساب وتيليجرام ورقم الهاتف\n"
+ "/keys أو زر «مفاتيحي» تحت: تحط مفتاحك الخاص لـ Gemini أو Groq أو ElevenLabs (اختياري، بيتخزن مشفر وبس ليك)\n"
+ "/multi وضع الحوار: كل شخصية بصوت مختلف (اختياري)\n" 
+ "/music موسيقى خلفية، و /effects مؤثرات مثل [باب] (اختياري)\n" 
+ "/help المساعدة\n\n"
+ "انضم لمجتمع تقنيات المستقبل:\n"
  "تيليجرام: https://t.me/euvsugxaj\n"
  "واتساب: https://chat.whatsapp.com/Lc80q70aLPTGel7wv8G0dh?s=cl&p=a&iam=2")
 
@@ -367,7 +375,7 @@ def lang_kb(page=0):
     if page == 0:
         its=[{"text":LANGNAMES[c],"callback_data":"L:"+c} for c in main]
         if rest: its.append({"text":"لغات أخرى","callback_data":"lp:1"})
-        return {"inline_keyboard":kb_rows(its)+[[{"text":"\U0001F511 مفاتيحي (API keys)","callback_data":"mk"},{"text":"\U0001F4DE تواصل","callback_data":"ct"}]]}
+        return {"inline_keyboard":kb_rows(its)+[[{"text":"مفاتيحي (API keys)","callback_data":"mk"},{"text":"تواصل","callback_data":"ct"}]]}
     its=[{"text":c,"callback_data":"L:"+c} for c in rest]
     return {"inline_keyboard":kb_rows(its,3)+[[{"text":"رجوع للغات الأساسية","callback_data":"lp:0"}]]}
 def edge_label(k,v):
@@ -376,11 +384,11 @@ def edge_label(k,v):
     if p[0]=="ar": return f"{name} - {ARC.get(p[1],p[1])} - {who}"
     return f"{name} ({p[1]}) - {who}"
 def voice_kb(lang, uid=None):
-    its=[{"text":"⭐ أصوات Gemini الطبيعية","callback_data":"G:"+lang}]
-    its.append({"text":"🌌 Aether Voices (4 أصوات)","callback_data":"O:"+lang})
-    if VOXA_KEY: its.append({"text":"🌟 ViSCO-Ai (10 أصوات)","callback_data":"V:"+lang})
-    if lang in GROQ_VOICES: its.append({"text":"🎙 أصوات Groq" + (" (لهجة سعودية)" if lang=="ar" else ""),"callback_data":"Q:"+lang})
-    if True: its.append({"text":"🎧 أصوات ElevenLabs (إنجليزي أساسًا)","callback_data":"X:"+lang})
+    its=[{"text":"أصوات Gemini الطبيعية","callback_data":"G:"+lang}]
+    its.append({"text":"Aether Voices (4 أصوات)","callback_data":"O:"+lang})
+    if VOXA_KEY: its.append({"text":"ViSCO-Ai (10 أصوات)","callback_data":"V:"+lang})
+    if lang in GROQ_VOICES: its.append({"text":"أصوات Groq" + (" (لهجة سعودية)" if lang=="ar" else ""),"callback_data":"Q:"+lang})
+    if True: its.append({"text":"أصوات ElevenLabs (إنجليزي أساسًا)","callback_data":"X:"+lang})
     its+=[{"text":edge_label(k,v),"callback_data":"v:e:"+k} for k,v in EDGE.items() if k.startswith(lang+"-")]
     return {"inline_keyboard":kb_rows(its[:90],1)+[[{"text":"رجوع لاختيار اللغة","callback_data":"lp:0"}]]}
 def gem_kb(lang):
@@ -396,7 +404,7 @@ def cur_lang(uid):
     return s.get("lang") or "ar"
 def after_kb():
     return {"inline_keyboard":[[{"text":"تغيير الصوت","callback_data":"chv"},{"text":"تغيير اللغة","callback_data":"lp:0"}],
-                               [{"text":"\U0001F511 مفاتيحي (API keys)","callback_data":"mk"},{"text":"\U0001F4DE تواصل","callback_data":"ct"}]]}
+                               [{"text":"مفاتيحي (API keys)","callback_data":"mk"},{"text":"تواصل","callback_data":"ct"}]]}
 def show(q_or_chat, text, kb, q=None):
     if q:
         r = tg("editMessageText", chat_id=q["message"]["chat"]["id"], message_id=q["message"]["message_id"], text=text, reply_markup=kb)
@@ -611,7 +619,7 @@ def gproj_text(uid):
 def stats_text():
     uids = [k for k in state.keys() if not k.startswith("__")]
     own = sum(1 for k in uids if (state.get(k) or {}).get("keys"))
-    return ("\U0001F4CA إحصائيات البوت\n\n"
+    return ("إحصائيات البوت\n\n"
       f"\u2022 المستخدمين المسجلين: {len(uids)}\n"
       f"\u2022 استخدموا البوت النهارده: {len(usage['u'])}\n"
       f"\u2022 حروف Gemini النهارده: {usage['g']}\n"
@@ -1573,6 +1581,140 @@ def auto_fx_parts(text, maxn=16):
             out.append(("x", k)); last = k; used += 1; n += 1
     return [(a, b.strip() if a == "t" else b) for a, b in out if (a == "x" or b.strip())]
 
+
+# ================= v68: automatic short effects at the spoken word, for every story type =================
+class _Auto(str):
+    """effect key placed automatically from a word in the text (mixed over the speech, no pause)"""
+    mid = False
+def _anorm_map(s):
+    out = []; idx = []
+    for i, ch in enumerate(s):
+        if "\u064B" <= ch <= "\u0652" or ch == "\u0640": continue
+        out.append(ch.translate(_AN).lower()); idx.append(i)
+    return "".join(out), idx
+_V68_DROP = {"goat": {"جدي"}, "breath": {"نفس"}, "hurt": {"اه"}, "clock": {"ساعه"}, "sing": set(), "crack": set(), "stairs": {"سلم"}, "creak": {"صرير", "يصر", "باب قديم", "creak"}}
+_V68_SKIP = {"horrorfx", "animals", "engage", "islamic", "village", "transition", "riser", "error"}
+_V68_ADD = {
+ "sing": "غني تغني يغني بتغني بيغني غنت يغنون يغنوا غنوه غنوة اغنيه اغاني غناء مغنيه مطربه ترنيمه ترنم يترنم تدندن يدندن دندنه انشوده موال singing sings",
+ "dog": "كلب نباح ينبح نبح بينبح بتنبح نبحت نابح هوهو عوعو جرو كلبه",
+ "dogs": "كلاب ذئاب",
+ "wolf": "ذئب ذيب ديب ذياب",
+ "howl": "عواء يعوي عوي بيعوي بتعوي عوت يعوون عويل الذئب",
+ "crack": "بيزيق يزيق زيق تزيق بتزيق زيقه تزييق صرير يصر بيصر بتصر تصر قرقعه طقطقه تطقطق بتطقطق يطقطق صريره يصرصر",
+ "stairs": "السلم سلالم درج الدرج درجات السلالم",
+ "door": "باب ابواب خبط خبطه يخبط بيخبط بتخبط طرق يطرق بيطرق بوابه مقبض door knock",
+ "steps": "خطوات خطوه خطي يخطو بيخطو اقدام دبيب يمشي بيمشي تمشي بتمشي مشيه مشي يجري بيجري ركض يركض بيركض هرول يهرول يتسلل footsteps|وقع اقدام|وقع الاقدام|صوت خطوات",
+ "rain": "مطر امطار تمطر بتمطر ممطر ممطره شتا شتي بتشتي تشتي زخات هطول تهطل يهطل هطل rain",
+ "thunder": "رعد رعود برق صاعقه صواعق يرعد بيرعد ترعد بترعد thunder",
+ "scream": "صرخ صرخه صرخات صراخ يصرخ بتصرخ بيصرخ زعق زعيق بتزعق بيزعق يزعق صياح ولوله يولول scream",
+ "laugh": "ضحك ضحكه يضحك بيضحك بتضحك تضحك ضحكات قهقه قهقهه يقهقه كركره بيكركر laugh",
+ "evil": "ضحكه شريره ضحكه شيطانيه ضحكه مرعبه",
+ "wind": "ريح رياح هبت هبه wind",
+ "fire": "نار نيران حريق لهب بتولع يشتعل اشتعل تحترق يحترق اشتعال fire",
+ "heartbeat": "نبض نبضات خفاقان خفقان يخفق تخفق|دقات القلب|دقه قلب|قلبه بيدق|قلبها بيدق|قلبي بيدق|قلبه بيدق|قلبه بيخبط|heartbeat",
+ "clock": "تكتكه عقارب tick|تك تك|دقات الساعه|ساعه حائط|ساعه الحائط",
+ "horse": "حصان خيل احصنه فرس حوافر سنابك horse",
+ "cat": "قطه قطط مواء يموء بيموء ميو meow",
+ "birds": "عصافير عصفور طيور طير زقزقه بتزقزق يزقزق حمام هديل بلبل bird birds",
+ "gun": "طلقه طلقات رصاص رصاصه مسدس بندقيه يطلق النار|اطلق النار|اطلقوا النار|بيطلق النار|بتطلق النار|ضربوا نار|بيضربوا نار|ضرب نار|gunshot",
+ "explosion": "انفجار انفجر ينفجر بينفجر تفجير تنفجر انفجارات explosion",
+ "sword": "سيف سيوف سكين خنجر sword",
+ "applause": "تصفيق صفق يصفقوا بيصفقوا صفقوا تصفق applause",
+ "cheer": "هتاف يهتفون هتفوا زغاريد زغروطه تشجيع cheer",
+ "punch": "لكمه لكم يلكم بيلكمه خناقه يتعارك عراك punch",
+ "bell": "جرس اجراس ناقوس bell",
+ "car": "سياره سيارات عربيه محرك موتور فرامل car",
+ "breath": "لهاث يلهث انفاس تنفس بيتنفس breath",
+ "hurt": "تاوه يتاوه بيتاوه انين يئن",
+ "crickets": "صراصير صرصور جدجد crickets",
+ "chains": "سلاسل سلسله اصفاد chains",
+ "glass": "زجاج زجاجه تكسير شظايا glass",
+}
+def _v68_stems():
+    d = {}
+    for k, ws in _AFX_STEMS:
+        if k in _V68_SKIP or k not in FX: continue
+        for w in ws: d.setdefault(k, set()).add(_anorm(w).strip())
+    for k, spec in _V68_ADD.items():
+        if k not in FX: continue
+        for pi_, part in enumerate(spec.split("|")):
+            ws = part.split() if pi_ == 0 else [part.strip()]
+            for w in ws: d.setdefault(k, set()).add(_anorm(w).strip())
+    for k, bad in _V68_DROP.items():
+        if k in d: d[k] -= {_anorm(x) for x in bad}
+    return {k: v for k, v in d.items() if v}
+_PRE_B = r"(?:و|ف)?(?:ال|بال|لل|كال|بي|بت|هي|هت|حي|حت|ما|ب|ل|ك|م|ي|ت|ن|ا)?"
+_SUF_B = r"(?:ات|ان|ين|ون|ها|هم|هن|تها|ته|تان|تين|اب|نا|ني|كم|وا|ه|ك|ي|ت|ا|ن)?"
+_PRE_N = r"(?:و|ف)?(?:ال|بال|لل|كال|ب|ل|ك)?"
+_SUF_N = r"(?:ات|ان|ين|ون|ها|ه)?"
+_LB = r"(?<![\u0621-\u064Aa-z0-9])"; _LA = r"(?![\u0621-\u064Aa-z0-9])"
+def _v68_build():
+    out = []
+    for k, ws in _v68_stems().items():
+        alts_b = []; alts_n = []
+        for w in sorted(ws, key=len, reverse=True):
+            if not w: continue
+            pat = r"\s+".join(_re.escape(x) for x in w.split())
+            (alts_b if len(w) >= 3 else alts_n).append(pat)
+        parts = []
+        if alts_b: parts.append(_LB + _PRE_B + "(?:" + "|".join(alts_b) + ")" + _SUF_B + _LA)
+        if alts_n: parts.append(_LB + _PRE_N + "(?:" + "|".join(alts_n) + ")" + _SUF_N + _LA)
+        out.append((k, _re.compile("|".join(parts))))
+    return out
+_AFX_RE2 = _v68_build()
+FX["stairs"][5] = max(FX["stairs"][5], 1.8)
+_NOFIRE2 = _re.compile(r"[يبتا]*طلق\w*\s+(?:ال)?نار|[يبتا]*ضرب\w*\s+(?:ال)?نار|اطلاق\s+(?:ال)?نار|رشقات\s+ناريه|تبادل\s+اطلاق")
+def _v68_hits(ns):
+    raw = []
+    nf = _NOFIRE2.sub(lambda m: " " * len(m.group(0)), ns)
+    for k, rx in _AFX_RE2:
+        src = nf if k == "fire" else ns
+        for m in rx.finditer(src):
+            raw.append((m.start(), m.end(), k))
+    # longest match first, drop overlaps
+    raw.sort(key=lambda h: (h[0], -(h[1] - h[0])))
+    acc = []
+    for h in sorted(raw, key=lambda h: -(h[1] - h[0])):
+        if all(h[1] <= a[0] or h[0] >= a[1] for a in acc): acc.append(h)
+    acc.sort()
+    keys = {a[2] for a in acc}
+    res = []
+    for s, e, k in acc:
+        near = lambda kk: any(a[2] == kk and abs(a[0] - s) <= 30 for a in acc)
+        if k == "crack":
+            if near("door"): k = "creak"
+            elif near("stairs"): continue
+        if k == "door" and any(a[2] == "crack" and abs(a[0] - s) <= 30 for a in acc): continue
+        if k == "wolf" and "howl" in keys: continue
+        if k == "laugh" and "evil" in keys and any(a[2] == "evil" and abs(a[0] - s) <= 14 for a in acc): continue
+        if k == "dog" and "dogs" in keys: continue
+        res.append((s, e, k))
+    return res
+def auto_fx_parts(text, maxn=40):
+    """-> ('t', str) / ('x', _Auto key). The effect is cut in right before the word that names the sound."""
+    out = []; n = 0; cnt = {}; lastpos = {}; base = 0
+    def addt(s):
+        if not s: return
+        if out and out[-1][0] == "t": out[-1] = ("t", out[-1][1] + s)
+        else: out.append(("t", s))
+    for m in _re.finditer(r"[^.!?\u061F\u060C\n]+[.!?\u061F\u060C\n]*", text):
+        sent = m.group(0); ns, idx = _anorm_map(sent)
+        pos = 0; used = 0
+        for s, e, k in _v68_hits(ns):
+            if used >= 4 or n >= maxn: break
+            if cnt.get(k, 0) >= 4 or (k in lastpos and base + s - lastpos[k] < 120): continue
+            cut = idx[s] if s < len(idx) else len(sent)
+            before = sent[pos:cut]
+            a = _Auto(k)
+            if before.strip() and len(before.strip()) >= 3:
+                addt(before); a.mid = True; pos = cut
+            else:
+                a.mid = False
+            out.append(("x", a)); cnt[k] = cnt.get(k, 0) + 1; lastpos[k] = base + s; used += 1; n += 1
+        addt(sent[pos:]); base += len(sent)
+    return [(a, b.strip() if a == "t" else b) for a, b in out if (a == "x" or b.strip())]
+# ================= end v68 =================
+
 def auto_has(text): return any(k == "x" for k, _ in auto_fx_parts(text))
 def split_fx(text, auto=False):
     """-> list of ('t', str) / ('x', key); unknown [tags] are dropped"""
@@ -1647,6 +1789,17 @@ def _news_bed(path, total):
                     "-ac", "2", "-ar", "44100", o], check=True, capture_output=True, timeout=180)
     return o
 
+FXLOG = []
+_FXB = {}
+def _fxboost(f, dur, target=-19.0):
+    """dB boost so a quiet automatic effect is still heard over the speech (never reduces a loud one)"""
+    key = (f, round(dur, 2))
+    if key in _FXB: return _FXB[key]
+    r = subprocess.run(["ffmpeg", "-v", "info", "-t", str(dur), "-i", f, "-af", "volumedetect", "-f", "null", "-"], capture_output=True, timeout=60, text=True)
+    mm = _re.search(r"mean_volume: (-?[0-9.]+) dB", r.stderr)
+    g = 0.0
+    if mm: g = max(0.0, min(20.0, target - float(mm.group(1))))
+    _FXB[key] = g; return g
 def assemble(pieces, music):
     """pieces: ('s', [(raw,mime)]) / ('x', key) / ('b', scene) . Returns (ogg_bytes, notes)."""
     d = tempfile.mkdtemp(); notes = []
@@ -1707,13 +1860,17 @@ def assemble(pieces, music):
                 if pi != _lastsp:
                     frames.append(sil(0.35)); frames.append(_fr["sting"]); t += 0.35 + len(_fr["sting"]) / 48000.0
             else:
-                frames.append(sil(0.4)); t += 0.4
+                _nx = pieces[pi + 1] if pi + 1 < len(pieces) else None
+                _gap = 0.06 if (_nx and _nx[0] == "x" and isinstance(_nx[1], _Auto) and getattr(_nx[1], "mid", False)) else 0.4
+                frames.append(sil(_gap)); t += _gap
         else:
-            _at = max(0.0, t - 0.15)
+            _au = isinstance(p[1], _Auto)
+            _at = max(0.0, t - (0.0 if _au else 0.15))
             fxs.append((p[1], _at))
-            try: _fxend = max(_fxend, _at + float(FX[p[1]][4]))
+            try: _fxend = max(_fxend, _at + (min(float(FX[p[1]][4]), 5.0) if _au else float(FX[p[1]][4])))
             except Exception: pass
-            frames.append(sil(0.4)); t += 0.4
+            if not _au: frames.append(sil(0.4)); t += 0.4
+            if _au: FXLOG.append((p[1], round(_at, 2)))
     close()
     if news: frames.append(sil(3.6)); t += 3.6  # v57: outro is the same news bed fading, not a separate theme cut
     sp = os.path.join(d, "speech.wav")
@@ -1726,8 +1883,15 @@ def assemble(pieces, music):
         try: f = asset("x", k, _pick_fx(k))
         except Exception: notes.append("fx"); continue
         dur = FX[k][4]; vol = FX[k][5]
+        _lv = ""
+        if isinstance(k, _Auto):
+            dur = min(dur, 5.0)
+            try:
+                _bg = _fxboost(f, dur)
+                if _bg > 0.5: _lv = ",volume=%.1fdB,alimiter=limit=0.9" % _bg
+            except Exception: _lv = ""
         inputs += ["-i", f]
-        fl.append(f"[{idx}:a]atrim=0:{dur},asetpts=N/SR/TB,afade=t=out:st={max(0,dur-0.5)}:d=0.5,volume={vol},adelay={int(at*1000)}|{int(at*1000)},aformat=channel_layouts=mono[x{idx}]"); fxl.append(f"[x{idx}]"); idx += 1
+        fl.append(f"[{idx}:a]atrim=0:{dur},asetpts=N/SR/TB,afade=t=out:st={max(0,dur-0.5)}:d=0.5,volume={vol}{_lv},adelay={int(at*1000)}|{int(at*1000)},aformat=channel_layouts=mono[x{idx}]"); fxl.append(f"[x{idx}]"); idx += 1
     bed = None
     if mpath and news:
         try: bed = _news_bed(mpath, tot)
@@ -1889,7 +2053,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
     segs = []  # ('t', name, text) / ('x', key) / ('b', scene)
     for li, (nm, tx) in enumerate(lines):
         if _scene_meta and li < len(_scene_meta): segs.append(("b", _scene_meta[li]))
-        _fxp = split_fx(tx, bool(_pf))  # v59: automatic effects from the text, always filtered by the profile's own set
+        _fxp = split_fx(tx, True)  # v68: short effects come from the words in any story type  # v59: automatic effects from the text, always filtered by the profile's own set
         if _scene_meta and li < len(_scene_meta) and _scene_meta[li]["mood"] in ("horror", "suspense") and not any(a == "x" for a, _ in _fxp) and _random.random() < 0.7:
             _fxp.append(("x", _random.choice([_k for _k in ("scream", "chains", "crack", "heartbeat", "thunder", "ghostvoice") if _k in FX] or ["scream"])))
         for kind, v in _fxp:
@@ -1902,8 +2066,6 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         if x[1] not in names: names.append(x[1])
     total = sum(len(x[2]) for x in speech)
     note = ""
-    if _pf == "news":
-        segs = [x for x in segs if not (x[0] == "x" and not prof_ok(_pf, x[1]))]
     _fxn = [FX[x[1]][0] for x in segs if x[0] == "x" and x[1] in FX]
     if _fxn:
         note += "\n\u0627\u0644\u0645\u0624\u062b\u0631\u0627\u062a: " + "\u060c ".join(_fxn[:8])
@@ -2010,18 +2172,18 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
     tg_voice(chat_id, data, f"{BRAND} | " + ("حوار متعدد الأصوات | " + ENG_NAMES[eng] if not solo else "مؤثرات وموسيقى | " + ENG_NAMES[eng]), mid, ext, ct)
 def autofx_kb(uid):
     on = bool(st(uid).get("autofx"))
-    return {"inline_keyboard": [[{"text": "🎬 مؤثرات تلقائية: " + ("شغالة (اضغط للإيقاف)" if on else "مقفولة (اضغط للتشغيل)"), "callback_data": "af:t"}]]}
+    return {"inline_keyboard": [[{"text": "مؤثرات تلقائية: " + ("شغالة (اضغط للإيقاف)" if on else "مقفولة (اضغط للتشغيل)"), "callback_data": "af:t"}]]}
 def music_kb():
-    its = [{"text": "🎵 " + v[0], "callback_data": "mu:" + k} for k, v in MUSIC.items()]
-    return {"inline_keyboard": [[{"text": "🤖 تلقائي حسب النص", "callback_data": "mu:auto"}]] + kb_rows(its, 2) + [[{"text": "بدون موسيقى", "callback_data": "mu:none"}]]}
-EFFECTS_TEXT = ("🔊 المؤثرات الصوتية\n\nاكتب اسم المؤثر بين قوسين مربعين في النص، وهو بيتحط بعد الكلام اللي قبله (أو قبل الكلام لو كتبته أول السطر). مثال:\nالراوي: دخل أحمد البيت [باب]\n\nالمؤثرات المتاحة:\n" + "\n".join("• [" + v[0] + "] أو [" + v[1][-1] + "]" for v in FX.values()) + "\n\nأي وسم مش معروف بيتشال ومش بيتقري. شغال مع الوضع العادي ووضع الحوار.")
-CREDITS_TEXT = ("🎼 مصادر الموسيقى والمؤثرات\n"
+    its = [{"text": "" + v[0], "callback_data": "mu:" + k} for k, v in MUSIC.items()]
+    return {"inline_keyboard": [[{"text": "تلقائي حسب النص", "callback_data": "mu:auto"}]] + kb_rows(its, 2) + [[{"text": "بدون موسيقى", "callback_data": "mu:none"}]]}
+EFFECTS_TEXT = ("المؤثرات الصوتية\n\nاكتب اسم المؤثر بين قوسين مربعين في النص، وهو بيتحط بعد الكلام اللي قبله (أو قبل الكلام لو كتبته أول السطر). مثال:\nالراوي: دخل أحمد البيت [باب]\n\nالمؤثرات المتاحة:\n" + "\n".join("• [" + v[0] + "] أو [" + v[1][-1] + "]" for v in FX.values()) + "\n\nأي وسم مش معروف بيتشال ومش بيتقري. شغال مع الوضع العادي ووضع الحوار.")
+CREDITS_TEXT = ("مصادر الموسيقى والمؤثرات\n"
  "موسيقى Kevin MacLeod (incompetech.com) برخصة CC BY 4.0 (creativecommons.org/licenses/by/4.0)\n"
  "موسيقى ومؤثرات من OpenGameArt برخصة CC0، ومن SoundBible برخصة CC BY 3.0 أو Public Domain\n"
  + "\n".join(f"• {x[2]} - {x[3]}" for v in TRACKS.values() for x in v)
  + "\n" + "\n".join(f"• {v[6]} - {v[7]}" for k, v in FX.items() if k not in FX_VARIANTS)
  + "\n" + "\n".join(f"• {x[2]} - {x[3]}" for vv in FX_VARIANTS.values() for x in vv))
-TYPES_HELP = ("\u2753 \u0634\u0631\u062d \u0633\u0631\u064a\u0639\n\n"
+TYPES_HELP = ("\u0634\u0631\u062d \u0633\u0631\u064a\u0639\n\n"
  "\u0661) \u0627\u0644\u0646\u0648\u0639 \u0645\u0646 \u0623\u0648\u0644 \u0643\u0644\u0645\u0629\n"
  "\u0627\u0643\u062a\u0628 \u0623\u0648\u0644 \u0643\u0644\u0645\u0629 \u0641\u064a \u0627\u0644\u0646\u0635: \u0623\u062e\u0628\u0627\u0631 \u0623\u0648 \u0631\u0639\u0628 \u0623\u0648 \u062f\u0631\u0627\u0645\u0627 \u0623\u0648 \u0627\u0643\u0634\u0646\u060c \u0648\u0627\u0644\u0628\u0648\u062a \u064a\u062e\u062a\u0627\u0631 \u0627\u0644\u0645\u0648\u0633\u064a\u0642\u0649 \u0648\u0627\u0644\u0645\u0624\u062b\u0631\u0627\u062a \u0639\u0644\u0649 \u062d\u0633\u0628 \u0627\u0644\u0646\u0648\u0639\u060c \u0648\u0627\u0644\u0643\u0644\u0645\u0629 \u0645\u0634 \u0628\u062a\u062a\u0642\u0631\u064a.\n"
  "\u2022 \u0623\u062e\u0628\u0627\u0631: \u0646\u0634\u0631\u0629 \u0647\u0627\u062f\u064a\u0629 \u0628\u0645\u0648\u0633\u064a\u0642\u0649 \u0623\u062e\u0628\u0627\u0631 \u0648\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0642\u0635\u064a\u0631\u0629\n"
@@ -2034,7 +2196,7 @@ TYPES_HELP = ("\u2753 \u0634\u0631\u062d \u0633\u0631\u064a\u0639\n\n"
  "\u0627\u0643\u062a\u0628 /multi on\u060c \u0648\u0627\u062e\u062a\u0627\u0631 \u0627\u0644\u0645\u062d\u0631\u0643 \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629\u060c \u0648\u0627\u0628\u0639\u062a \u0627\u0644\u0646\u0635 \u0648\u0643\u0644 \u0633\u0637\u0631: \u0627\u0633\u0645 \u0627\u0644\u0634\u062e\u0635\u064a\u0629: \u0627\u0644\u0643\u0644\u0627\u0645. \u0627\u0644\u0628\u0648\u062a \u0647\u064a\u0633\u0623\u0644\u0643 \u0635\u0648\u062a \u0643\u0644 \u0634\u062e\u0635\u064a\u0629 \u0648\u0627\u062d\u062f\u0629 \u0648\u0631\u0627 \u0627\u0644\u062a\u0627\u0646\u064a\u0629 \u0645\u0646 \u0646\u0641\u0633 \u0627\u0644\u0645\u062d\u0631\u0643\u060c \u0648\u0644\u0645\u0627 \u062a\u062e\u0644\u0635 \u0622\u062e\u0631 \u0635\u0648\u062a \u0627\u0644\u0645\u0642\u0637\u0639 \u0628\u064a\u062a\u0639\u0645\u0644 \u0644\u0648\u062d\u062f\u0647.\n\n"
  "\u0664) \u0627\u0644\u0628\u0627\u0642\u064a\n"
  "/music \u0644\u0644\u0645\u0648\u0633\u064a\u0642\u0649\u060c /voice \u0644\u0644\u0635\u0648\u062a\u060c /keys \u0644\u0645\u0641\u062a\u0627\u062d\u0643 \u0627\u0644\u062e\u0627\u0635\u060c /quota \u0644\u0631\u0635\u064a\u062f\u0643.")
-MULTI_HELP = ("\U0001F3AD وضع الحوار (اختياري)\n\n"
+MULTI_HELP = ("وضع الحوار (اختياري)\n\n"
  "بيحول النص اللي فيه شخصيات لصوت واحد، وكل شخصية بصوت مختلف.\n"
  "اكتب كل سطر كده: اسم الشخصية: الكلام\n"
  "مثال:\nأحمد: إزيك يا سارة\nسارة: الحمد لله، عامل إيه؟\n\n"
@@ -2059,10 +2221,10 @@ def pick_prompt(chat_id, uid, eng, names, note="", head="", first=False):
     txt = ""
     if head: txt += head + "\n\n"
     if first:
-        txt += "\U0001F3AC \u0648\u0636\u0639 \u0627\u0644\u062d\u0648\u0627\u0631 \u0639\u0644\u0649: " + ENG_NAMES[eng] + "\n"
+        txt += "\u0648\u0636\u0639 \u0627\u0644\u062d\u0648\u0627\u0631 \u0639\u0644\u0649: " + ENG_NAMES[eng] + "\n"
         txt += "\u0627\u0644\u0634\u062e\u0635\u064a\u0627\u062a (" + str(len(names)) + "): " + "\u060c ".join(names) + "\n"
         txt += "\u0647\u0646\u062e\u062a\u0627\u0631 \u0635\u0648\u062a \u0643\u0644 \u0634\u062e\u0635\u064a\u0629 \u0648\u0627\u062d\u062f\u0629 \u0648\u0631\u0627 \u0627\u0644\u062a\u0627\u0646\u064a\u0629\u060c \u0648\u0628\u0639\u062f \u0622\u062e\u0631 \u0635\u0648\u062a \u0627\u0644\u0645\u0642\u0637\u0639 \u0628\u064a\u062a\u0639\u0645\u0644 \u0644\u0648\u062d\u062f\u0647." + note + "\n\n"
-    txt += "\U0001F399 \u0627\u062e\u062a\u0627\u0631 \u0635\u0648\u062a \u00ab" + n + "\u00bb"
+    txt += "\u0627\u062e\u062a\u0627\u0631 \u0635\u0648\u062a \u00ab" + n + "\u00bb"
     if len(names) > 1:
         txt += " \u2014 %d \u0645\u0646 %d" % (len(names) - len(miss) + 1, len(names))
     if len(miss) > 1:
@@ -2189,7 +2351,7 @@ def _speak_impl(chat_id, uid, text, mid):
             except Exception:
                 import traceback as _tb; _tb.print_exc()
                 tg('sendMessage', chat_id=chat_id, text='حصلت مشكلة في وضع الحوار، هحول النص عادي.')
-    if FXTAG.search(text) or s.get('music') in MUSIC or MOOD_NOW.get(uid) or s.get('music') == 'auto':
+    if FXTAG.search(text) or s.get('music') in MUSIC or MOOD_NOW.get(uid) or s.get('music') == 'auto' or (s.get('autofx') and auto_has(text)):
         try: multi_speak(chat_id, uid, text, mid, [("*", text)], solo=True); return
         except Exception:
             import traceback as _tb; _tb.print_exc()
@@ -2351,7 +2513,7 @@ def on_message(m):
     elif cmd in ("/voice","/language"): tg("sendMessage", chat_id=chat_id, text=LANG_PROMPT, reply_markup=lang_kb())
     elif cmd == "/music":
         cur = st(uid).get("music")
-        tg("sendMessage", chat_id=chat_id, text="🎵 الموسيقى الخلفية: " + (("شغالة (" + MUSIC[cur][0] + ")") if cur in MUSIC else "مقفولة") + "\nاختار نوع الموسيقى اللي تحبها تحت الصوت. بتتقص على طول الكلام وبتنزل لما حد يتكلم.\nأو اكتب كلمة المود في أول النص (رعب، حماسي، هادي، رومانسي، اخباري، سحري، مغامرة) والموسيقى بتتحط لوحدها، والكلمة مش بتتقري.", reply_markup=music_kb())
+        tg("sendMessage", chat_id=chat_id, text="الموسيقى الخلفية: " + (("شغالة (" + MUSIC[cur][0] + ")") if cur in MUSIC else "مقفولة") + "\nاختار نوع الموسيقى اللي تحبها تحت الصوت. بتتقص على طول الكلام وبتنزل لما حد يتكلم.\nأو اكتب كلمة المود في أول النص (رعب، حماسي، هادي، رومانسي، اخباري، سحري، مغامرة) والموسيقى بتتحط لوحدها، والكلمة مش بتتقري.", reply_markup=music_kb())
     elif cmd in ("/effects","/sfx"):
         _et = EFFECTS_TEXT + "\n\nالمؤثرات التلقائية: " + ("شغالة" if st(uid).get("autofx") else "مقفولة") + ". لما تشغلها البوت يقرا النص ويحط المؤثر المناسب لوحده (عصافير، باب، مطر، وغيرهم)."
         _b = ""
@@ -2390,7 +2552,7 @@ def on_message(m):
         if a in ("off","ايقاف","إيقاف","اقفل"):
             st(uid)["multi"] = False; save(); tg("sendMessage", chat_id=chat_id, text="تم إيقاف وضع الحوار.")
         else:
-            tg("sendMessage", chat_id=chat_id, text=("الحالة: " + (("شغال ✅ على " + ENG_NAMES.get(st(uid).get("mengine","auto"),"")) if st(uid).get("multi") else "مقفول") + "\n\n" + MULTI_HELP + "\n\nاختار المحرك اللي تحب أصوات الشخصيات تيجي منه:"), reply_markup=multi_kb(uid))
+            tg("sendMessage", chat_id=chat_id, text=("الحالة: " + (("شغال على " + ENG_NAMES.get(st(uid).get("mengine","auto"),"")) if st(uid).get("multi") else "مقفول") + "\n\n" + MULTI_HELP + "\n\nاختار المحرك اللي تحب أصوات الشخصيات تيجي منه:"), reply_markup=multi_kb(uid))
     elif cmd == "/cast":
         mm = _re.match(r"/cast\S*\s+(.+?)\s*=\s*(\S+)", text)
         if _re.match(r"/cast\S*\s+(مسح|reset)", text):
@@ -2485,7 +2647,7 @@ def on_cb(q):
         if miss:
             pick_prompt(chat_id, uid, eng, pk["names"], head=msg)
         else:
-            tg("sendMessage", chat_id=chat_id, text=msg + "\n\n\u0643\u0644 \u0627\u0644\u0623\u0635\u0648\u0627\u062a \u0627\u062a\u062d\u062f\u062f\u062a \u2705 \u0628\u062c\u0647\u0632 \u0627\u0644\u0635\u0648\u062a \u062f\u0644\u0648\u0642\u062a\u064a.")
+            tg("sendMessage", chat_id=chat_id, text=msg + "\n\n\u0643\u0644 \u0627\u0644\u0623\u0635\u0648\u0627\u062a \u0627\u062a\u062d\u062f\u062f\u062a \u0628\u062c\u0647\u0632 \u0627\u0644\u0635\u0648\u062a \u062f\u0644\u0648\u0642\u062a\u064a.")
             PICK.pop(uid, None); LAST_RUN[uid] = time.time()
             threading.Thread(target=run_picked, args=(uid, pk), daemon=True).start()
         return

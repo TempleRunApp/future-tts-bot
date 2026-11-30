@@ -379,8 +379,8 @@ def voice_kb(lang, uid=None):
     its=[{"text":"⭐ أصوات Gemini الطبيعية","callback_data":"G:"+lang}]
     its.append({"text":"🌌 Aether Voices (4 أصوات)","callback_data":"O:"+lang})
     if VOXA_KEY: its.append({"text":"🌟 ViSCO-Ai (10 أصوات)","callback_data":"V:"+lang})
-    if (GROQ_KEYS or (uid and ukey(uid,"q"))) and lang in GROQ_VOICES: its.append({"text":"🎙 أصوات Groq" + (" (لهجة سعودية)" if lang=="ar" else ""),"callback_data":"Q:"+lang})
-    if ELEVEN_KEYS or (uid and ukey(uid,"x")): its.append({"text":"🎧 أصوات ElevenLabs (إنجليزي أساسًا)","callback_data":"X:"+lang})
+    if lang in GROQ_VOICES: its.append({"text":"🎙 أصوات Groq" + (" (لهجة سعودية)" if lang=="ar" else ""),"callback_data":"Q:"+lang})
+    if True: its.append({"text":"🎧 أصوات ElevenLabs (إنجليزي أساسًا)","callback_data":"X:"+lang})
     its+=[{"text":edge_label(k,v),"callback_data":"v:e:"+k} for k,v in EDGE.items() if k.startswith(lang+"-")]
     return {"inline_keyboard":kb_rows(its[:90],1)+[[{"text":"رجوع لاختيار اللغة","callback_data":"lp:0"}]]}
 def gem_kb(lang):
@@ -2504,6 +2504,10 @@ def on_cb(q):
     elif d in ("dg","dq","dx"):
         eng = d[1]; set_ukey(uid, eng, "")
         tg("sendMessage", chat_id=chat_id, text={"g": "تم مسح مفتاح Gemini بتاعك. من غير مفتاح، البوت بيستخدم أصوات ViSCO-Ai وEdge.", "q": "تم مسح مفتاح Groq بتاعك. من غير مفتاح، أصوات Groq مش هتظهر."}.get(eng, "تم مسح مفتاح ElevenLabs بتاعك. من غير مفتاح، أصوات ElevenLabs مش هتظهر."))
+    elif d.startswith("Q:") and not (GROQ_KEYS or ukey(uid,"q")) and d[2:] in GROQ_VOICES:
+        show(chat_id, "أصوات Groq محتاجة مفتاحك الخاص (مجاني). خد مفتاح من console.groq.com/keys وضيفه من الزرار تحت، وبعدها الأصوات تشتغل عادي.", {"inline_keyboard":[[{"text":"إضافة مفتاح Groq","callback_data":"kq"}],[{"text":"رجوع لأصوات اللغة","callback_data":"L:"+d[2:]}]]}, q)
+    elif d.startswith("X:") and not (ELEVEN_KEYS or ukey(uid,"x")):
+        show(chat_id, "أصوات ElevenLabs محتاجة مفتاحك الخاص (فيه خطة مجانية). خد مفتاح من elevenlabs.io وضيفه من الزرار تحت، وبعدها الأصوات تشتغل عادي.", {"inline_keyboard":[[{"text":"إضافة مفتاح ElevenLabs","callback_data":"kx"}],[{"text":"رجوع لأصوات اللغة","callback_data":"L:"+d[2:]}]]}, q)
     elif d.startswith("Q:") and (GROQ_KEYS or ukey(uid,"q")) and d[2:] in GROQ_VOICES:
         show(chat_id, ("أصوات Groq بمفتاحك الخاص (من غير رصيد يومي من البوت، ولو المفتاح وقف بحول بصوت Edge):" if ukey(uid,"q") else "أصوات Groq (رصيدها اليومي صغير، ولما يخلص بحول بصوت Edge):"), groq_kb(d[2:]), q)
     elif d.startswith("V:") and VOXA_KEY:

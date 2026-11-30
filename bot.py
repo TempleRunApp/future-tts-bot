@@ -828,8 +828,8 @@ FX.update({
 })
 FX_VARIANTS.update({
  "wow": [_fxpv("wow_%d.mp3" % i, "wow %d" % i) for i in (1, 2, 3, 4)],
- "riser": [_fxpv("riser_%d.mp3" % i, "riser %d" % i) for i in (1, 2, 3, 4, 5)],
- "boom": [_fxpv("boom_%d.mp3" % i, "boom %d" % i) for i in (1, 2, 3, 4, 5)],
+ "riser": [_fxpv("riser_%d.mp3" % i, "riser %d" % i) for i in (1, 2, 5)],
+ "boom": [_fxpv("boom_%d.mp3" % i, "boom %d" % i) for i in (1, 2, 4, 5)],
  "transition": [_fxpv("transition_%d.mp3" % i, "transition %d" % i) for i in (1, 2, 3)],
  "scratch": [_fxpv("scratch_%d.mp3" % i, "scratch %d" % i) for i in (1, 2, 3)],
  "success": [_fxpv("success_%d.mp3" % i, "success %d" % i) for i in (1, 2)],
@@ -841,7 +841,7 @@ FX_VARIANTS.update({
  "islamic": [_fxpv("islamic_%d.mp3" % i, "islamic %d" % i) for i in (2, 3)],
  "horrorfx": [_fxpv("horror_%d.mp3" % i, "horror %d" % i) for i in (1, 2, 3, 4)],
  "animals": [_fxpv("animals_%d.mp3" % i, "animals %d" % i) for i in (1, 2)],
- "engage": [_fxpv("engage_%d.mp3" % i, "engage %d" % i) for i in range(1, 21)],
+ "engage": [_fxpv("engage_%d.mp3" % i, "engage %d" % i) for i in range(1, 21) if i != 11],
  "applause": [_v0("applause")] + [_fxpv("applause_%d.mp3" % i, "applause %d" % i) for i in (1, 2, 3, 4)],
  "rain": [_v0("rain")] + [_fxpv("rain_%d.mp3" % i, "rain %d" % i) for i in (1, 2)],
  "birds": [_v0("birds")] + [_fxpv("birds_%d.mp3" % i, "birds %d" % i) for i in (1, 2)],

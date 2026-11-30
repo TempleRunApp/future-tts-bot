@@ -1390,11 +1390,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         sv = s.setdefault("mvoice", {}).setdefault(eng, {})
         if any(n.strip().lower() not in sv for n in names):
             PICK[uid] = {"chat": chat_id, "text": text, "mid": mid, "lines": lines, "eng": eng, "names": names, "mood": MOOD_NOW.get(uid)}
-            for ci, n in enumerate(names):
-                if n.strip().lower() in sv: continue
-                its = [{"text": vlabel(eng, v), "callback_data": f"mv:{ci}:{vi}"} for vi, v in enumerate(eng_voice_list(eng))]
-                its.append({"text": "اختار لي تلقائي", "callback_data": f"mv:{ci}:-1"})
-                tg("sendMessage", chat_id=chat_id, text="🎙 اختار صوت «" + n + "» (" + ENG_NAMES[eng] + "):" + note, reply_markup={"inline_keyboard": kb_rows(its, 2)})
+            pick_prompt(chat_id, uid, eng, names, note)
             return
     if solo:
         _v = s["voice"]
@@ -1415,7 +1411,19 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
     if _scene_meta:
         _tk = len({m["tk"] for m in _scene_meta if m["tk"]})
         _scnote = ("\nالمشاهد: %d، والموسيقى والمؤثرات بتتغير معاهم" % len(_scene_meta)) if _tk > 1 else ("\nالمشاهد: %d، وفاصل موسيقي بين كل مشهد" % len(_scene_meta))
-    tg("sendMessage", chat_id=chat_id, text=head + ("الموسيقى: " + MUSIC[mk][0] + (" (مقطوعة %d)" % (mi + 1) if len(TRACKS[mk]) > 1 else "") + _scnote + "\n" if mk in MUSIC else "") + note.strip() + "\nجاري التحويل، استنى لحظات.", reply_to_message_id=mid)
+    _head_txt = head + ("الموسيقى: " + MUSIC[mk][0] + (" (مقطوعة %d)" % (mi + 1) if len(TRACKS[mk]) > 1 else "") + _scnote + "\n" if mk in MUSIC else "") + note.strip() + "\nجاري التحويل، استنى لحظات."
+    _pm = tg("sendMessage", chat_id=chat_id, text=_head_txt, reply_to_message_id=mid)
+    try: _pid = _pm["result"]["message_id"]
+    except Exception: _pid = None
+    _pg = {"t0": time.time(), "n": 0, "tot": max(1, len([x for x in segs if x[0] == "t"]))}
+    def _tick():
+        _pg["n"] += 1
+        if not _pid or _pg["n"] % 3: return
+        if time.time() - _pg["t0"] < 40: return
+        _pg["t0"] = time.time()
+        try:
+            tg("editMessageText", chat_id=chat_id, message_id=_pid, text=_head_txt + ("\n\u062e\u0644\u0635\u062a %d \u0645\u0646 %d \u0633\u0637\u0631." % (min(_pg["n"], _pg["tot"]), _pg["tot"])))
+        except Exception: pass
     pieces = []; budget = MAXTOTAL; state = {}; allitems = []
     if eng == "g":
         _flat = [("run", [(x[1], x[2])]) if x[0] == "t" else ("x", x[1]) if x[0] == "x" else ("b", x[1]) for x in segs]
@@ -1432,7 +1440,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
                 it = []; st2 = dict(state); st2["nfail"] = 99
                 for nm, t in v: it += multi_line(uid, "g", cast[nm][1], cast[nm][2], t, s.get("style","normal"), st2)
                 state["fb"] = True; state["fbv"] = state.get("fbv") or st2.get("fbv")
-            pieces.append(("s", it)); allitems += it
+            pieces.append(("s", it)); allitems += it; _tick()
     else:
       for x in segs:
         if x[0] == "x": pieces.append(("x", x[1])); continue
@@ -1441,7 +1449,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         if not t.strip(): continue
         tg("sendChatAction", chat_id=chat_id, action="record_voice")
         it = multi_line(uid, eng, cast[nm][1], cast[nm][2], t, s.get("style","normal"), state)
-        pieces.append(("s", it)); allitems += it
+        pieces.append(("s", it)); allitems += it; _tick()
         if budget <= 0: break
     print("MULTI_REQS eng=%s gemini_requests=%s segs=%d" % (eng, state.get("greq", 0), len(segs)))
     if state.get("used"):
@@ -1486,6 +1494,22 @@ MULTI_HELP = ("\U0001F3AD وضع الحوار (اختياري)\n\n"
 
 MOOD_NOW = {}
 PICK = {}
+LAST_RUN = {}
+def pick_prompt(chat_id, uid, eng, names, note=""):
+    """ask for the next character voice and say plainly who is still without one"""
+    sv = st(uid).setdefault("mvoice", {}).setdefault(eng, {})
+    miss = [x for x in names if x.strip().lower() not in sv]
+    if not miss: return
+    n = miss[0]; ci = names.index(n)
+    its = [{"text": vlabel(eng, v), "callback_data": "mv:%d:%d" % (ci, vi)} for vi, v in enumerate(eng_voice_list(eng))]
+    its.append({"text": "\u0627\u062e\u062a\u0627\u0631 \u0644\u064a \u062a\u0644\u0642\u0627\u0626\u064a", "callback_data": "mv:%d:-1" % ci})
+    txt = "\U0001F399 \u0627\u062e\u062a\u0627\u0631 \u0635\u0648\u062a \u00ab" + n + "\u00bb (" + ENG_NAMES[eng] + ")"
+    if len(names) > 1:
+        txt += " \u2014 %d \u0645\u0646 %d" % (len(names) - len(miss) + 1, len(names))
+    if len(miss) > 1:
+        txt += "\n\n\u0644\u0633\u0647 \u0645\u0646 \u063a\u064a\u0631 \u0635\u0648\u062a: " + "\u060c ".join("\u00ab" + x + "\u00bb" for x in miss[1:])
+        txt += "\n(\u062a\u062e\u062a\u0627\u0631 \u0648\u0627\u062d\u062f \u0648\u0627\u062d\u062f\u060c \u0648\u0644\u0645\u0627 \u062a\u062e\u0644\u0635 \u0627\u0644\u0643\u0644 \u0627\u0644\u0635\u0648\u062a \u0628\u064a\u062a\u0639\u0645\u0644 \u0644\u0648\u062d\u062f\u0647)"
+    tg("sendMessage", chat_id=chat_id, text=txt + ":" + note, reply_markup={"inline_keyboard": kb_rows(its, 2)})
 MOOD_STYLE = {"energetic":"excited and energetic","calm":"calm and relaxed","sad":"sad and slow","epic":"epic and powerful","battle":"intense and aggressive","suspense":"suspenseful and tense","lofi":"relaxed and mellow","kids":"playful and cheerful","victory":"triumphant and joyful","serene":"serene and gentle","horror":"eerie, tense, low whispering","romantic":"soft, warm and tender","funny":"playful and humorous","scifi":"mysterious and futuristic","jazz":"smooth and relaxed","detective":"mysterious and serious","nature":"gentle and peaceful","drama":"dramatic and intense","news":"like a professional news announcer","fantasy":"wondrous, like a storyteller","adventure":"adventurous and lively"}
 _MW = {"energetic":"حماسي متحمس حماس excited energetic","calm":"هادي هادئ هدوء calm relax relaxed استرخاء","sad":"حزين حزن sad","epic":"ملحمي ملحمه epic","battle":"قتالي قتال معركه battle action اكشن","suspense":"تشويق غموض suspense تشويق وغموض","lofi":"لوفاي lofi","kids":"اطفال كيدز kids","victory":"انتصار نصر victory","serene":"تاملي صفاء serene","horror":"رعب مرعب horror scary","romantic":"رومانسي حب romantic love","funny":"كوميدي مرح مضحك funny comedy","scifi":"خيال علمي scifi sci-fi فضاء","jazz":"جاز jazz","detective":"تحقيق بوليسي detective","nature":"طبيعه nature","drama":"درامي دراما drama","news":"اخباري اخبار نشره news اعلان اعلاني اعلانات promo","fantasy":"سحري خيالي فانتازيا fantasy magic","adventure":"مغامره adventure"}
 MOOD_WORDS = {}
@@ -1826,16 +1850,24 @@ def on_cb(q):
         return
     if d.startswith("mv:"):
         pk = PICK.get(uid)
-        if not pk: tg("sendMessage", chat_id=chat_id, text="الطلب خلص أو اتلغى، ابعت النص تاني."); return
+        if not pk:
+            if time.time() - LAST_RUN.get(uid, 0) < 180: return
+            tg("sendMessage", chat_id=chat_id, text="\u0627\u0644\u0637\u0644\u0628 \u062f\u0647 \u062e\u0644\u0635 \u0623\u0648 \u0627\u062a\u0644\u063a\u0649\u060c \u0627\u0628\u0639\u062a \u0627\u0644\u0646\u0635 \u062a\u0627\u0646\u064a."); return
         _x, ci, vi = d.split(":"); ci = int(ci); vi = int(vi)
         n = pk["names"][ci]; eng = pk["eng"]; s = st(uid)
         sv = s.setdefault("mvoice", {}).setdefault(eng, {})
         lst = eng_voice_list(eng)
         sv[n.strip().lower()] = "auto" if vi < 0 else lst[vi]
         save()
-        tg("sendMessage", chat_id=chat_id, text="تمام، «" + n + "»: " + ("تلقائي" if vi < 0 else vlabel(eng, lst[vi])))
-        if all(x.strip().lower() in sv for x in pk["names"]):
-            PICK.pop(uid, None)
+        miss = [x for x in pk["names"] if x.strip().lower() not in sv]
+        msg = "\u062a\u0645\u0627\u0645\u060c \u00ab" + n + "\u00bb: " + ("\u062a\u0644\u0642\u0627\u0626\u064a" if vi < 0 else vlabel(eng, lst[vi]))
+        if miss:
+            msg += "\n\n\u0641\u0627\u0636\u0644 %d \u0645\u0646 %d \u0645\u0646 \u063a\u064a\u0631 \u0635\u0648\u062a: " % (len(miss), len(pk["names"])) + "\u060c ".join("\u00ab" + x + "\u00bb" for x in miss)
+            tg("sendMessage", chat_id=chat_id, text=msg)
+            pick_prompt(chat_id, uid, eng, pk["names"])
+        else:
+            tg("sendMessage", chat_id=chat_id, text=msg + "\n\n\u0643\u0644 \u0627\u0644\u0623\u0635\u0648\u0627\u062a \u0627\u062a\u062d\u062f\u062f\u062a \u2705 \u0628\u062c\u0647\u0632 \u0627\u0644\u0635\u0648\u062a \u062f\u0644\u0648\u0642\u062a\u064a.")
+            PICK.pop(uid, None); LAST_RUN[uid] = time.time()
             threading.Thread(target=run_picked, args=(uid, pk), daemon=True).start()
         return
     if d.startswith("mu:"):

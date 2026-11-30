@@ -1293,6 +1293,15 @@ _BEDS = {
   ('Chipper Doodle.mp3', 'Chipper Doodle')
  ],
 }
+_MISFILED = {
+ 'horror': {"Dreamlike","Sunset at Glengorm","Impromptu in Blue","Arcadia","Private Reflection","Asian Drums","Shamanistic","Martian Cowboy","Blue Sizzle","Satiate - only percussion","Seven March","Intrepid","Fantastic Dim Bar","Digital Bark"},
+ 'suspense': {"Love Song","BlockMan","Overworld","Dances and Dames","Blue Feather","Dama-May","Fire Prelude","Redletter","Constance","Simplex"},
+ 'drama': {"Rocket","Club Diver","Industrial Revolution","Full On","Steel Rods","Bet You Can ver 2","Big Mojo","MTA","Spy Groove","Ujangong Mix","Video Dungeon Boss","Night on the Docks - Sax","Night on the Docks - Trumpet","Night on the Docks - Piano","Some Amount of Evil","The Path of the Goblin King v2"},
+}
+for _mk, _bad in _MISFILED.items():
+    if _mk in _BEDS:
+        _BEDS[_mk] = [x for x in _BEDS[_mk] if x[1] not in _bad]
+
 for _bk, _bv in _BEDS.items():
     TRACKS[_bk] = TRACKS.get(_bk, []) + [[_KM + _up.quote(_fn), _KP, _ti, _KC] for _fn, _ti in _bv]
 _BED_N = sum(len(v) for v in _BEDS.values())

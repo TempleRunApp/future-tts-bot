@@ -1717,7 +1717,7 @@ def multi_cast(uid, names, eng):
             res[nm] = ("f" if v in pf else "m", v, res[nm][2])
     return res
 def edge_safe(c, voice, style):
-    alts = [voice] + [v for v in (FV if voice in FV else MV) if v != voice][:2]
+    alts = [voice] + [v for v in (FV if voice in FV else MV) if v != voice]  # v58: try every Edge voice before giving up
     for v in alts:
         for _ in range(2):
             try: return edge_tts_run(c, v, style)

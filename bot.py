@@ -689,7 +689,8 @@ FX.update({
  "alarm": ["منبه", ["منبه", "إنذار", "alarm"], "https://opengameart.org/sites/default/files/alarm_2.wav", "https://opengameart.org/content/alarm-sound-effect", 3.0, 0.5, "Alarm Sound Effect", "bonzille"],
  "cheer": ["هتاف", ["هتاف", "تشجيع", "cheer", "cheering"], "https://opengameart.org/sites/default/files/cheers_1.ogg", "https://opengameart.org/content/cheers-0", 2.0, 0.7, "Cheers", "Nocturnal_Vanguard"],
  "magic": ["سحر", ["سحر", "تعويذة", "magic", "spell"], "https://opengameart.org/sites/default/files/magical_1_0.ogg", "https://opengameart.org/content/magic-spell-sfx", 1.6, 0.6, "Magic Spell SFX", "JaggedStone"],
- "dog": ["كلب", ["كلب", "نباح", "dog", "bark"], "https://opengameart.org/sites/default/files/dog_barking_mono.wav", "https://opengameart.org/content/dog-barking-mono", 2.0, 0.5, "Dog barking mono", "HaelDB"],
+ "dog": ["كلب", ["كلب", "نباح", "dog", "bark"], "https://files.catbox.moe/grsspn.mp3", "https://soundbible.com/2215-Labrador-Barking-Dog.html", 3.5, 1.25, "Labrador Barking Dog", "Daniel Simion - CC BY 3.0"],
+ "dogs": ["كلاب", ["كلاب", "نباح كلاب", "dogs"], "https://files.catbox.moe/x57aav.mp3", "https://bigsoundbank.com/2-dogs-barking-s0868.html", 3.5, 1.25, "2 dogs barking", "Joseph SARDIN (BigSoundBank) - CC0"],
  "horse": ["حصان", ["حصان", "خيل", "horse"], "https://opengameart.org/sites/default/files/Trot.ogg", "https://opengameart.org/content/horse-trotting", 5.0, 0.5, "Horse Trotting", "EZduzziteh"],
  "glass": ["زجاج", ["زجاج", "تكسير", "glass"], "https://opengameart.org/sites/default/files/glass_breaking.wav", "https://opengameart.org/content/glass-break", 1.4, 0.6, "Glass Break", "Till Behrend"],
  "crickets": ["صراصير", ["صراصير", "صرصور", "crickets"], "https://opengameart.org/sites/default/files/crickets_1.mp3", "https://opengameart.org/content/crickets-ambient-noise-loopable", 6.0, 0.35, "Crickets Ambient Noise - loopable", "Wolfgang_"],
@@ -965,6 +966,7 @@ _AFX_STEMS = [
  ("cheer", ["هتاف", "تشجيع", "cheer", "cheering"]),
  ("magic", ["سحر", "تعويذ", "magic", "spell"]),
  ("dog", ["كلب", "نباح", "dog", "bark"]),
+ ("dogs", ["كلاب", "نباح كلاب", "dogs"]),
  ("horse", ["حصان", "خيل", "horse"]),
  ("glass", ["زجاج", "تكسير", "glass"]),
  ("crickets", ["صراصير", "صرصور", "crickets"]),
@@ -1051,6 +1053,8 @@ def auto_fx_parts(text, maxn=16):
             mm = rx.search(ns)
             if mm and k not in seen:
                 seen.add(k); hits.append((mm.start(), 0 if k == "phone" else 1, k))
+        if "dogs" in seen and "dog" in seen:
+            seen.discard("dog"); hits = [h for h in hits if h[2] != "dog"]
         hits.sort()
         if out and out[-1][0] == "t": out[-1] = ("t", out[-1][1] + sent)
         else: out.append(("t", sent))

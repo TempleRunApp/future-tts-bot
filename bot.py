@@ -2344,6 +2344,8 @@ def speak(chat_id, uid, text, mid):
 def _speak_impl(chat_id, uid, text, mid):
     s = st(uid)
     text = text.replace('\\n', '\n').replace('\\r', '').strip()
+    if s.get('multi') and time.time() - float(s.get('multi_at') or 0) > 1800:  # v69: dialogue mode is never sticky; it expires unless switched on in the last 30 min
+        s['multi'] = False; s.pop('multi_at', None); save()
     if s.get('multi'):
         _ln = parse_multi(text)
         if len({n for n,_ in _ln}) >= 2:
@@ -2510,7 +2512,8 @@ def on_message(m):
     elif cmd in ("/contact","/support"): tg("sendMessage", chat_id=chat_id, text=CONTACT_TEXT, reply_markup=contact_kb())
     elif cmd in ("/keys","/key","/mykeys"): tg("sendMessage", chat_id=chat_id, text=keys_text(uid), reply_markup=keys_kb(uid))
     elif cmd in ("/cancel","/الغاء"): await_key.pop(uid, None); tg("sendMessage", chat_id=chat_id, text="تمام، لغيت.")
-    elif cmd in ("/voice","/language"): tg("sendMessage", chat_id=chat_id, text=LANG_PROMPT, reply_markup=lang_kb())
+    elif cmd in ("/voice","/language"):
+        st(uid)["multi"] = False; save(); tg("sendMessage", chat_id=chat_id, text=LANG_PROMPT, reply_markup=lang_kb())
     elif cmd == "/music":
         cur = st(uid).get("music")
         tg("sendMessage", chat_id=chat_id, text="الموسيقى الخلفية: " + (("شغالة (" + MUSIC[cur][0] + ")") if cur in MUSIC else "مقفولة") + "\nاختار نوع الموسيقى اللي تحبها تحت الصوت. بتتقص على طول الكلام وبتنزل لما حد يتكلم.\nأو اكتب كلمة المود في أول النص (رعب، حماسي، هادي، رومانسي، اخباري، سحري، مغامرة) والموسيقى بتتحط لوحدها، والكلمة مش بتتقري.", reply_markup=music_kb())
@@ -2666,7 +2669,7 @@ def on_cb(q):
     if d.startswith("me:"):
         e = d[3:]; s = st(uid)
         if e == "off": s["multi"] = False; save(); tg("sendMessage", chat_id=chat_id, text="تم إيقاف وضع الحوار."); return
-        if e in ENG_NAMES: s["multi"] = True; s["mengine"] = e; save(); tg("sendMessage", chat_id=chat_id, text="تمام، وضع الحوار شغال على: " + ENG_NAMES[e] + ".\nابعت النص وكل سطر: اسم الشخصية: الكلام.\nلتغيير جنس شخصية: /cast اسم=بنت")
+        if e in ENG_NAMES: s["multi"] = True; s["multi_at"] = time.time(); s["mengine"] = e; save(); tg("sendMessage", chat_id=chat_id, text="تمام، وضع الحوار شغال على: " + ENG_NAMES[e] + ".\nابعت النص وكل سطر: اسم الشخصية: الكلام.\nلتغيير جنس شخصية: /cast اسم=بنت")
         return
     if d.startswith("lp:"):
         show(chat_id, LANG_PROMPT, lang_kb(int(d[3:] or 0)), q)
@@ -2704,7 +2707,7 @@ def on_cb(q):
         l = cur_lang(uid)
         show(chat_id, f"اختار الصوت للغة {LANGNAMES.get(l,l)}:", voice_kb(l, uid), q)
     elif d.startswith("v:") and ((d[2:4]=="q:" and d[4:].split("-",1)[0] in GROQ_VOICES and d[4:].split("-",1)[-1] in GROQ_VOICES[d[4:].split("-",1)[0]][1]) or (d[2:4]=="x:" and d[4:] in ELEVEN_VOICES) or (d[2:4]=="g:" and d[4:] in VOICES) or (d[2:4]=="v:" and d[4:] in VOXA_VOICES and VOXA_KEY) or (d[2:4]=="o:" and d[4:] in OSS_VOICES) or (d[2:4]=="e:" and d[4:] in EDGE)):
-        s = st(uid); s["voice"] = d[2:]; s["chosen"] = True; save()
+        s = st(uid); s["voice"] = d[2:]; s["chosen"] = True; s["multi"] = False; s.pop("multi_at", None); save()  # v69: picking one voice = single-voice mode
         show(chat_id, f"تم اختيار الصوت: {disp(d[2:])}\nدلوقتي ابعت النص اللي عايز تحوله لصوت. الاختيار ده هيفضل محفوظ للنصوص الجاية.", after_kb(), q)
     elif d.startswith("s:") and d[2:] in STYLES:
         st(uid)["style"] = d[2:]; save()

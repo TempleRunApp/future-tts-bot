@@ -1815,6 +1815,12 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
             _fxp.append(("x", _random.choice(["scream", "creak", "ghost", "heartbeat", "thunder"])))
         for kind, v in _fxp:
             segs.append(("t", nm, v) if kind == "t" else ("x", v))
+    _pf = PROF_NOW.get(uid)
+    if _pf:
+        _before = len([x for x in segs if x[0] == "x"])
+        segs = [x for x in segs if not (x[0] == "x" and not prof_ok(_pf, x[1]))]
+        _dropped = _before - len([x for x in segs if x[0] == "x"])
+        if _dropped: note += "\nمؤثرات اتشالت لأنها مش مناسبة لملف " + _pf + "."
     speech = [x for x in segs if x[0] == "t"]
     if not speech:
         tg("sendMessage", chat_id=chat_id, text="مفيش كلام أحوله، في مؤثرات بس.", reply_to_message_id=mid); return
@@ -1972,6 +1978,28 @@ MOOD_WORDS = {}
 for _k, _ws in _MW.items():
     for _w in (_ws.split() if _k != "scifi" else ["خيال علمي", "scifi", "sci-fi", "فضاء"]) if _k not in ("suspense",) else ["تشويق", "غموض", "suspense", "تشويق وغموض"]:
         MOOD_WORDS[_anorm(_w)] = _k
+PROFILES = {
+ "news":   {"mood": "news",   "beds": ["news"],                      "fx": {"إشعار","دينج","فوز","ووش","كتابة","كاميرا","تشويش راديو","ساعة","أخبار وإعلانات","تصفيق","هتاف","جرس"}},
+ "horror": {"mood": "horror", "beds": ["horror","suspense"],         "fx": {"رعب","صرخة","ضحكة شريرة","رعد","رياح","نبض القلب","باب","خطوات","زجاج","تشويش راديو","تحقيق وغموض","ساعة","نار","ووش"}},
+ "drama":  {"mood": "drama",  "beds": ["drama","sad","epic"],        "fx": {"درامي","باب","خطوات","مطر","رياح","نار","رعد","ساعة","كتابة","ووش","نبض القلب","تحقيق وغموض","جرس","سيارة","كاميرا"}},
+ "action": {"mood": "battle", "beds": ["battle","epic","energetic"], "fx": {"انفجار","طلقة","سارينة","سيارة","كلاكس","زجاج","خطوات","رعد","هتاف","ووش","نبض القلب","تحقيق وغموض","مغامرة","خيال علمي"}},
+}
+_PROFW = {"news": "اخبار اخباري نشره خبر", "horror": "رعب مرعب", "drama": "دراما درامي", "action": "اكشن حماسي حماس قتالي"}
+PROF_NOW = {}
+def profile_of(text):
+    t = (text or "").lstrip()
+    m = _re.match(r"\[\s*([^\]\n]{1,24}?)\s*\]", t)
+    first = m.group(1) if m else t.partition("\n")[0]
+    a = _anorm(first).strip(" .،-!:[]")
+    for k, ws in _PROFW.items():
+        if a in ws.split(): return k
+    return None
+def prof_ok(prof, key):
+    p = PROFILES.get(prof or "")
+    if not p: return True
+    try: cat = FX[key][0]
+    except Exception: return True
+    return cat in p["fx"]
 def lead_mood(text):
     t = text.lstrip()
     m = _re.match(r"\[\s*([^\]\n]{1,24}?)\s*\]\s*", t)
@@ -2043,10 +2071,18 @@ def run_picked(uid, p):
 HEAVY = threading.Semaphore(2)
 def speak(chat_id, uid, text, mid):
     with HEAVY:
+        prof = profile_of(text)
         mood, text2 = lead_mood(text)
+        if prof:
+            mood = PROFILES[prof]["mood"]
+            _t = text.lstrip(); _m = _re.match(r"\[\s*[^\]\n]{1,24}?\s*\]\s*", _t)
+            _t = _t[_m.end():] if _m else _t.partition("\n")[2]
+            text2 = _t.strip() or text
+            PROF_NOW[uid] = prof
         if mood: MOOD_NOW[uid] = mood
         try: return _speak_impl(chat_id, uid, text2 if mood else text, mid)
-        finally: MOOD_NOW.pop(uid, None)
+        finally:
+            MOOD_NOW.pop(uid, None); PROF_NOW.pop(uid, None)
 def _speak_impl(chat_id, uid, text, mid):
     s = st(uid)
     text = text.replace('\\n', '\n').replace('\\r', '').strip()

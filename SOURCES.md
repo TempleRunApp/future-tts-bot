@@ -331,3 +331,9 @@ Every item below was opened on its own page and its license read there. OpenGame
 107 ملف مؤثرات صوتية (mp3) من حزمة المستخدم الخاصة، مضغوطة في 9 أجزاء (فك الضغط يتم عند أول استخدام). الروابط: https://files.catbox.moe/q3nwlk.zip , k59iwj.zip , l250h6.zip , eu6rpi.zip , 42ixzx.zip , nqiwkh.zip , m4hs1l.zip , p3r9yo.zip , 4cayx0.zip (رفع مؤقت على catbox لأن رفع الملفات الثنائية على GitHub ويب كان يرفض بخطأ 400 وقت النشر). المصدر: ملفات أرسلها المستخدم بنفسه — تُنسب في /credits كـ"من حزمة المستخدم" بدون نسبة لمصدر خارجي (الترخيص غير معروف). تشمل: engage (اشتراك/لايك)، whoosh، wow، riser، pop، ding، boom، notification، laugh، horror، camera، applause، transition، scratch، heartbeat، glass، typing، success، steps، sea، rain، islamic، door، birds، animals، wind، village، underwater، thunder، night، error.
 
 Dedupe (v46.1): أزيلت المكررات بطلب المستخدم — boom_3 (مطابق لـboom_1)، riser_3 وriser_4 (مطابقان لـriser_1)، engage_11 (شبه مطابق لـding_4)، وwow_1(1) (نسخة byte-identical من wow_1). باقي الأصوات المتشابهة في الإيقاع فقط (camera_2/4، ding_2/4، pop_2/4، scratch_1/2، مجموعات engage) اتأكد بالتحليل الطيفي إنها أصوات مختلفة واتركت.
+
+## أصوات الكلب (v47.2)
+
+- "Labrador Barking Dog" - Daniel Simion - SoundBible - رخصة CC BY 3.0 - https://soundbible.com/2215-Labrador-Barking-Dog.html - مؤثر «كلب» (كلب مفرد / نباح كلب).
+- "2 dogs barking" - Joseph SARDIN - BigSoundBank - رخصة CC0 (public domain) - https://bigsoundbank.com/2-dogs-barking-s0868.html - مؤثر «كلاب» (كلاب جمع / نباح كلاب).
+كل ملف مقصوص إلى 6 ثواني ومستوى صوته موحّد مع باقي المؤثرات، ومستضاف على files.catbox.moe مثل بقية حزمة المستخدم.

@@ -809,7 +809,7 @@ FX_VARIANTS = {
 _FXP_ZIPS = ["https://files.catbox.moe/q3nwlk.zip", "https://files.catbox.moe/k59iwj.zip", "https://files.catbox.moe/l250h6.zip", "https://files.catbox.moe/eu6rpi.zip", "https://files.catbox.moe/42ixzx.zip", "https://files.catbox.moe/nqiwkh.zip", "https://files.catbox.moe/m4hs1l.zip", "https://files.catbox.moe/p3r9yo.zip", "https://files.catbox.moe/4cayx0.zip"]
 def _fxp_dir(): return os.path.join(MC, "fxpack")
 def _ensure_fxpack():
-    d = _fxp_dir(); mark = os.path.join(d, ".okv64")
+    d = _fxp_dir(); mark = os.path.join(d, ".okv67")
     if os.path.exists(mark): return
     os.makedirs(d, exist_ok=True)
     import io as _io, zipfile as _zf
@@ -1515,6 +1515,28 @@ _AFX_STEMS += [
 ]
 # ================= end v64 =================
 
+
+# ================= v67: حزمة القنبلة (بازوكا، رشاش ثقيل، كهرباء، تلقيم) =================
+_FXP_ZIPS.append("https://drive.google.com/uc?export=download&id=1j0E09STeckWACCe_q6QDWwZdPLCIAlEl")
+for _fn in ("q_bazooka_1.mp3","q_bomb_1.mp3","q_heavy_1.mp3","q_heavy_2.mp3","q_auto_1.mp3","q_auto_2.mp3","q_auto_3.mp3","q_auto_4.mp3","q_auto_5.mp3","q_auto_6.mp3","q_shot_1.mp3","q_reload_1.mp3","q_reload_2.mp3","q_reload_3.mp3","q_reload_4.mp3","q_reload_5.mp3","q_reload_6.mp3","q_electric_1.mp3","q_airgun_1.mp3"):
+    _FXP_GAIN.setdefault(_fn, 0.9)
+FX.update({
+ "bazooka": ["بازوكا", ["بازوكا", "بازوكه", "آر بي جي", "صاروخ", "bazooka", "rpg"], "fxp:q_bazooka_1.mp3", "pack", 4.0, 0.9, "بازوكا", _UPK],
+ "heavy_gun": ["رشاش ثقيل", ["رشاش ثقيل", "رشاش رامبو", "رامبو", "heavy machine gun"], "fxp:q_heavy_1.mp3", "pack", 3.5, 0.85, "رشاش ثقيل", _UPK],
+ "electric": ["سلاح كهربائي", ["سلاح كهربائي", "مسدس صاعق", "صاعق كهربائي", "صعق كهربائي", "taser"], "fxp:q_electric_1.mp3", "pack", 3.5, 0.9, "سلاح كهربائي", _UPK],
+ "airgun": ["بندقية هوائية", ["بندقية هوائية", "سلاح هوائي", "مسدس هوائي", "airgun"], "fxp:q_airgun_1.mp3", "pack", 2.0, 0.9, "سلاح هوائي", _UPK],
+})
+FX_VARIANTS.setdefault("heavy_gun", []).extend([_fxpv("q_heavy_2.mp3", "رشاش ثقيل طويل"), _fxpv("q_auto_1.mp3", "رشاش رامبو 1"), _fxpv("q_auto_2.mp3", "رشاش رامبو 2"), _fxpv("q_auto_3.mp3", "رشاش رامبو 3"), _fxpv("q_auto_4.mp3", "رشاش رامبو 4"), _fxpv("q_auto_5.mp3", "رشاش رامبو 5"), _fxpv("q_auto_6.mp3", "رشاش رامبو 6")])
+FX_VARIANTS.setdefault("bomb", []).extend([_fxpv("q_bomb_1.mp3", "قنبلة ضخمة")])
+FX_VARIANTS.setdefault("reload", []).extend([_fxpv("q_reload_%d.mp3" % _i, "تلقيم %d" % _i) for _i in range(1, 7)])
+FX_VARIANTS.setdefault("gun", []).extend([_fxpv("q_shot_1.mp3", "طلقة")])
+_AFX_STEMS += [
+ ("bazooka", ["بازوكا", "بازوكه", "آر بي جي", "bazooka", "rpg"]),
+ ("heavy_gun", ["رشاش ثقيل", "رشاش رامبو", "heavy machine gun"]),
+ ("electric", ["سلاح كهربائي", "مسدس صاعق", "صاعق كهربائي", "صعق كهربائي", "taser"]),
+ ("airgun", ["بندقية هوائية", "سلاح هوائي", "مسدس هوائي", "airgun"]),
+]
+# ================= end v67 =================
 
 FXALIAS = {}
 for _k, _v in FX.items():

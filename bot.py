@@ -1364,7 +1364,13 @@ _AFX_STEMS = [
  ("static", ["تشويش", "راديو", "static"]),
  ("horn", ["كلاكس", "بوق", "horn"]),
 
- ('rooster', ['ديك', 'ديوك', 'ديكه', 'صياح', 'يصيح', 'كوكوكو', 'rooster']),
+  ("sing", ["\u0628\u064a\u063a\u0646\u064a", "\u064a\u063a\u0646\u064a", "\u0628\u062a\u063a\u0646\u064a", "\u063a\u0646\u0627", "\u063a\u0646\u0627\u0621", "\u0645\u063a\u0646\u064a", "singing", "sings"]),
+ ("crack", ["\u062a\u0632\u064a\u064a\u0642", "\u064a\u0632\u064a\u0642", "\u0635\u0631\u064a\u0631", "\u0635\u0631\u0635\u0631\u0629", "\u062a\u0637\u0642\u064a\u0637"]),
+ ("chains", ["\u0633\u0644\u0627\u0633\u0644", "\u0633\u0644\u0633\u0644\u0629", "chains"]),
+ ("creature", ["\u0643\u0627\u0626\u0646", "\u0645\u062e\u0644\u0648\u0642", "creature"]),
+ ("ghostvoice", ["\u0623\u0634\u0628\u0627\u062d", "\u0627\u0634\u0628\u0627\u062d", "\u0623\u0631\u0648\u0627\u062d", "\u0627\u0631\u0648\u0627\u062d", "\u0647\u0645\u0633"]),
+ ("wolf", ["\u0639\u0648\u0627\u0621", "\u0630\u0626\u0628", "\u0630\u064a\u0628", "wolf"]),
+('rooster', ['ديك', 'ديوك', 'ديكه', 'صياح', 'يصيح', 'كوكوكو', 'rooster']),
  ('chicken', ['دجاجه', 'دجاج', 'فرخه', 'فراخ', 'كتكوت', 'كتاكيت', 'قوقاه', 'chicken', 'hen']),
  ('cow', ['بقره', 'بقر', 'خوار', 'تخور', 'جاموسه', 'cow', 'moo']),
  ('sheep', ['خروف', 'خرفان', 'غنمه', 'غنم', 'نعجه', 'مأمأه', 'sheep', 'baa']),
@@ -1813,7 +1819,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         if _scene_meta and li < len(_scene_meta): segs.append(("b", _scene_meta[li]))
         _fxp = split_fx(tx, bool(_pf))  # v59: automatic effects from the text, always filtered by the profile's own set
         if _scene_meta and li < len(_scene_meta) and _scene_meta[li]["mood"] in ("horror", "suspense") and not any(a == "x" for a, _ in _fxp) and _random.random() < 0.7:
-            _fxp.append(("x", _random.choice(["scream", "creak", "ghost", "heartbeat", "thunder"])))
+            _fxp.append(("x", _random.choice([_k for _k in ("scream", "chains", "crack", "heartbeat", "thunder", "ghostvoice") if _k in FX] or ["scream"])))
         for kind, v in _fxp:
             segs.append(("t", nm, v) if kind == "t" else ("x", v))
     speech = [x for x in segs if x[0] == "t"]
@@ -1824,11 +1830,11 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         if x[1] not in names: names.append(x[1])
     total = sum(len(x[2]) for x in speech)
     note = ""
-    if _pf:
-        _before = len([x for x in segs if x[0] == "x"])
+    if _pf == "news":
         segs = [x for x in segs if not (x[0] == "x" and not prof_ok(_pf, x[1]))]
-        _dropped = _before - len([x for x in segs if x[0] == "x"])
-        if _dropped: note += "\nمؤثرات اتشالت لأنها مش مناسبة لملف " + _pf + "."
+    _fxn = [FX[x[1]][0] for x in segs if x[0] == "x" and x[1] in FX]
+    if _fxn:
+        note += "\n\u0627\u0644\u0645\u0624\u062b\u0631\u0627\u062a: " + "\u060c ".join(_fxn[:8])
     if solo:
         vid0 = s["voice"]; eng = vid0[0] if vid0[:2] in ("e:","g:","q:","x:","v:","o:") else "e"
     else:
@@ -1943,6 +1949,19 @@ CREDITS_TEXT = ("🎼 مصادر الموسيقى والمؤثرات\n"
  + "\n".join(f"• {x[2]} - {x[3]}" for v in TRACKS.values() for x in v)
  + "\n" + "\n".join(f"• {v[6]} - {v[7]}" for k, v in FX.items() if k not in FX_VARIANTS)
  + "\n" + "\n".join(f"• {x[2]} - {x[3]}" for vv in FX_VARIANTS.values() for x in vv))
+TYPES_HELP = ("\u2753 \u0634\u0631\u062d \u0633\u0631\u064a\u0639\n\n"
+ "\u0661) \u0627\u0644\u0646\u0648\u0639 \u0645\u0646 \u0623\u0648\u0644 \u0643\u0644\u0645\u0629\n"
+ "\u0627\u0643\u062a\u0628 \u0623\u0648\u0644 \u0643\u0644\u0645\u0629 \u0641\u064a \u0627\u0644\u0646\u0635: \u0623\u062e\u0628\u0627\u0631 \u0623\u0648 \u0631\u0639\u0628 \u0623\u0648 \u062f\u0631\u0627\u0645\u0627 \u0623\u0648 \u0627\u0643\u0634\u0646\u060c \u0648\u0627\u0644\u0628\u0648\u062a \u064a\u062e\u062a\u0627\u0631 \u0627\u0644\u0645\u0648\u0633\u064a\u0642\u0649 \u0648\u0627\u0644\u0645\u0624\u062b\u0631\u0627\u062a \u0639\u0644\u0649 \u062d\u0633\u0628 \u0627\u0644\u0646\u0648\u0639\u060c \u0648\u0627\u0644\u0643\u0644\u0645\u0629 \u0645\u0634 \u0628\u062a\u062a\u0642\u0631\u064a.\n"
+ "\u2022 \u0623\u062e\u0628\u0627\u0631: \u0646\u0634\u0631\u0629 \u0647\u0627\u062f\u064a\u0629 \u0628\u0645\u0648\u0633\u064a\u0642\u0649 \u0623\u062e\u0628\u0627\u0631 \u0648\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0642\u0635\u064a\u0631\u0629\n"
+ "\u2022 \u0631\u0639\u0628: \u0645\u0648\u0633\u064a\u0642\u0649 \u0645\u0631\u0639\u0628\u0629 \u0648\u0623\u0635\u0648\u0627\u062a \u0632\u064a \u0628\u0627\u0628\u060c \u062e\u0637\u0648\u0627\u062a\u060c \u0631\u0639\u062f\u060c \u0635\u0631\u0627\u062e\n"
+ "\u2022 \u062f\u0631\u0627\u0645\u0627: \u0645\u0648\u0633\u064a\u0642\u0649 \u062f\u0631\u0627\u0645\u064a\u0629 \u0648\u0623\u0635\u0648\u0627\u062a \u0632\u064a \u0645\u0637\u0631\u060c \u0628\u0627\u0628\u060c \u0633\u0627\u0639\u0629\n"
+ "\u2022 \u0627\u0643\u0634\u0646: \u0645\u0648\u0633\u064a\u0642\u0649 \u062d\u0645\u0627\u0633\u064a\u0629 \u0648\u0623\u0635\u0648\u0627\u062a \u0632\u064a \u0627\u0646\u0641\u062c\u0627\u0631\u060c \u0631\u0635\u0627\u0635\u060c \u0633\u0627\u0631\u064a\u0646\u0629\n\n"
+ "\u0662) \u0627\u0644\u0645\u0624\u062b\u0631\u0627\u062a \u0628\u062a\u064a\u062c\u064a \u0644\u0648\u062d\u062f\u0647\u0627\n"
+ "\u0645\u0634 \u0644\u0627\u0632\u0645 \u062a\u0643\u062a\u0628 \u0648\u0633\u0648\u0645. \u0644\u0648 \u0627\u0644\u0646\u0635 \u0641\u064a\u0647 \u00ab\u0627\u0644\u0628\u0627\u0628 \u062e\u0628\u0637\u00bb \u0623\u0648 \u00ab\u0627\u0644\u0645\u0637\u0631 \u0646\u0632\u0644\u00bb \u0627\u0644\u0628\u0648\u062a \u0628\u064a\u062d\u0637 \u0627\u0644\u0635\u0648\u062a \u0627\u0644\u0645\u0646\u0627\u0633\u0628 \u0644\u0648\u062d\u062f\u0647\u060c \u0648\u0628\u064a\u0642\u0648\u0644\u0643 \u0627\u062e\u062a\u0627\u0631 \u0625\u064a\u0647. \u0648\u0644\u0648 \u0639\u0627\u064a\u0632 \u062a\u062a\u062d\u0643\u0645\u060c \u0627\u0643\u062a\u0628 \u0627\u0644\u0648\u0633\u0645 \u0628\u064a\u0646 \u0642\u0648\u0633\u064a\u0646 \u0632\u064a [\u0628\u0627\u0628]\u060c \u0648\u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0643\u0644\u0647\u0627 \u0641\u064a /effects.\n\n"
+ "\u0663) \u0648\u0636\u0639 \u0627\u0644\u062d\u0648\u0627\u0631 /multi\n"
+ "\u0627\u0643\u062a\u0628 /multi on\u060c \u0648\u0627\u062e\u062a\u0627\u0631 \u0627\u0644\u0645\u062d\u0631\u0643 \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629\u060c \u0648\u0627\u0628\u0639\u062a \u0627\u0644\u0646\u0635 \u0648\u0643\u0644 \u0633\u0637\u0631: \u0627\u0633\u0645 \u0627\u0644\u0634\u062e\u0635\u064a\u0629: \u0627\u0644\u0643\u0644\u0627\u0645. \u0627\u0644\u0628\u0648\u062a \u0647\u064a\u0633\u0623\u0644\u0643 \u0635\u0648\u062a \u0643\u0644 \u0634\u062e\u0635\u064a\u0629 \u0648\u0627\u062d\u062f\u0629 \u0648\u0631\u0627 \u0627\u0644\u062a\u0627\u0646\u064a\u0629 \u0645\u0646 \u0646\u0641\u0633 \u0627\u0644\u0645\u062d\u0631\u0643\u060c \u0648\u0644\u0645\u0627 \u062a\u062e\u0644\u0635 \u0622\u062e\u0631 \u0635\u0648\u062a \u0627\u0644\u0645\u0642\u0637\u0639 \u0628\u064a\u062a\u0639\u0645\u0644 \u0644\u0648\u062d\u062f\u0647.\n\n"
+ "\u0664) \u0627\u0644\u0628\u0627\u0642\u064a\n"
+ "/music \u0644\u0644\u0645\u0648\u0633\u064a\u0642\u0649\u060c /voice \u0644\u0644\u0635\u0648\u062a\u060c /keys \u0644\u0645\u0641\u062a\u0627\u062d\u0643 \u0627\u0644\u062e\u0627\u0635\u060c /quota \u0644\u0631\u0635\u064a\u062f\u0643.")
 MULTI_HELP = ("\U0001F3AD وضع الحوار (اختياري)\n\n"
  "بيحول النص اللي فيه شخصيات لصوت واحد، وكل شخصية بصوت مختلف.\n"
  "اكتب كل سطر كده: اسم الشخصية: الكلام\n"
@@ -1985,8 +2004,8 @@ for _k, _ws in _MW.items():
         MOOD_WORDS[_anorm(_w)] = _k
 PROFILES = {
  "news":   {"mood": "news",   "beds": ["news"],                      "fx": {"إشعار","دينج","ووش","كتابة","كاميرا","تشويش راديو","ساعة","أخبار وإعلانات","فوز"}},
- "horror": {"mood": "horror", "beds": ["horror","suspense"],         "fx": {"رعب","صرخة","ضحكة شريرة","رعد","رياح","نبض القلب","باب","خطوات","زجاج","تشويش راديو","تحقيق وغموض","ساعة","نار","ووش"}},
- "drama":  {"mood": "drama",  "beds": ["drama","sad","epic"],        "fx": {"درامي","باب","خطوات","مطر","رياح","نار","رعد","ساعة","كتابة","ووش","نبض القلب","تحقيق وغموض","جرس","سيارة","كاميرا"}},
+ "horror": {"mood": "horror", "beds": ["horror","suspense"],         "fx": {"رعب","صرخة","ضحكة شريرة","رعد","رياح","نبض القلب","باب","خطوات","زجاج","تشويش راديو","تحقيق وغموض","ساعة","نار","ووش","غناء مرعب","تطقيط خشب","سلاسل","كائن","صراصير","ذئب","أصوات أشباح"}},
+ "drama":  {"mood": "drama",  "beds": ["drama","sad","epic"],        "fx": {"درامي","باب","خطوات","مطر","رياح","نار","رعد","ساعة","كتابة","ووش","نبض القلب","تحقيق وغموض","جرس","سيارة","كاميرا","تطقيط خشب"}},
  "action": {"mood": "battle", "beds": ["battle","epic","energetic"], "fx": {"انفجار","طلقة","سارينة","سيارة","كلاكس","زجاج","خطوات","رعد","هتاف","ووش","نبض القلب","تحقيق وغموض","مغامرة","خيال علمي"}},
 }
 _PROFW = {"news": "اخبار اخباري نشره خبر", "horror": "رعب مرعب", "drama": "دراما درامي", "action": "اكشن حماسي حماس قتالي"}
@@ -2235,8 +2254,11 @@ def on_message(m):
         if ok is None:
             tg("sendMessage", chat_id=chat_id, text="البوت تحت الصيانة لحظات، جرب بعد شوية."); return
     cmd = text.split()[0].split("@")[0].lower() if text.startswith("/") else ""
-    if cmd in ("/start","/help"):
+    if cmd == "/start":
         tg("sendMessage", chat_id=chat_id, text=HELP)
+        tg("sendMessage", chat_id=chat_id, text=LANG_PROMPT, reply_markup=lang_kb())
+    elif cmd == "/help":
+        tg("sendMessage", chat_id=chat_id, text=TYPES_HELP)
         tg("sendMessage", chat_id=chat_id, text=LANG_PROMPT, reply_markup=lang_kb())
     elif cmd == "/quota": tg("sendMessage", chat_id=chat_id, text=quota_text(uid))
     elif cmd == "/gstatus":

@@ -1854,9 +1854,12 @@ def on_cb(q):
             if time.time() - LAST_RUN.get(uid, 0) < 180: return
             tg("sendMessage", chat_id=chat_id, text="\u0627\u0644\u0637\u0644\u0628 \u062f\u0647 \u062e\u0644\u0635 \u0623\u0648 \u0627\u062a\u0644\u063a\u0649\u060c \u0627\u0628\u0639\u062a \u0627\u0644\u0646\u0635 \u062a\u0627\u0646\u064a."); return
         _x, ci, vi = d.split(":"); ci = int(ci); vi = int(vi)
+        if ci < 0 or ci >= len(pk["names"]):
+            tg("sendMessage", chat_id=chat_id, text="الاختيار ده مش متطابق، ابعت النص تاني."); return
         n = pk["names"][ci]; eng = pk["eng"]; s = st(uid)
         sv = s.setdefault("mvoice", {}).setdefault(eng, {})
         lst = eng_voice_list(eng)
+        if vi >= len(lst): vi = -1
         sv[n.strip().lower()] = "auto" if vi < 0 else lst[vi]
         save()
         miss = [x for x in pk["names"] if x.strip().lower() not in sv]

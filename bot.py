@@ -1696,7 +1696,7 @@ def _v68_hits(ns, mood=None):
     res = [h for h in res if h[2] in pack]
     res = [h for h in res if _v72_ok(ns, h[0], h[1], h[2])]  # v72: a named sound always lands; negation never does
     return res
-def auto_fx_parts(text, maxn=10, mood=None):
+def auto_fx_parts(text, maxn=400, mood=None):
     """-> ('t', str) / ('x', _Auto key). The effect is cut in right before the word that names the sound."""
     out = []; n = 0; cnt = {}; lastpos = {}; base = 0
     def addt(s):
@@ -1707,8 +1707,8 @@ def auto_fx_parts(text, maxn=10, mood=None):
         sent = m.group(0); ns, idx = _anorm_map(sent)
         pos = 0; used = 0
         for s, e, k in _v68_hits(ns, mood):
-            if used >= 3 or n >= maxn: break
-            if cnt.get(k, 0) >= 4 or (k in lastpos and base + s - lastpos[k] < 120): continue
+            if used >= 12 or n >= maxn: break
+            if cnt.get(k, 0) >= 12 or (k in lastpos and base + s - lastpos[k] < 40): continue
             cut = idx[s] if s < len(idx) else len(sent)
             before = sent[pos:cut]
             a = _Auto(k)
@@ -2163,7 +2163,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
     note = ""
     _fxn = [FX[x[1]][0] for x in segs if x[0] == "x" and x[1] in FX]
     if _fxn:
-        note += "\n\u0627\u0644\u0645\u0624\u062b\u0631\u0627\u062a: " + "\u060c ".join(_fxn[:8])
+        note += "\n\u0627\u0644\u0645\u0624\u062b\u0631\u0627\u062a: " + "\u060c ".join(_fxn[:12]) + (" \u0648\u063a\u064a\u0631\u0647\u0627 (%d)" % (len(_fxn) - 12) if len(_fxn) > 12 else "")
     if solo:
         vid0 = s["voice"]; eng = vid0[0] if vid0[:2] in ("e:","g:","q:","x:","v:","o:") else "e"
     else:

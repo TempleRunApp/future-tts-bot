@@ -1526,13 +1526,17 @@ _AFX_RE = []
 for _k, _ws in _AFX_STEMS:
     _alts = "|".join(sorted({_re.escape(_anorm(w)) for w in _ws}, key=len, reverse=True))
     _AFX_RE.append((_k, _re.compile(r"(?<![\u0621-\u064Aa-z])(?:و|ف|ب|ل|ك|ال|وال|بال|فال|لل|كال|ولل|وبال|بلا)?(?:" + _alts + r")(?:ات|ان|ين|ون|ه|ها|هم|هن|ك|ي|نا|اب|تان|تين)?(?![\u0621-\u064Aa-z])")))
+_NOFIRE = _re.compile(r"اطلاق\s+النار|اطلاق\s+نار|رشقات\s+ناريه|تبادل\s+اطلاق")
+def _fire_scrub(ns):
+    return _NOFIRE.sub(lambda m: " " * len(m.group(0)), ns)
 def auto_fx_parts(text, maxn=16):
     """-> list of ('t', str) / ('x', key): effects after the sentence that mentions them"""
     out = []; last = None; n = 0
     for m in _re.finditer(r"[^.!?\u061F\u060C\n]+[.!?\u061F\u060C\n]*", text):
         sent = m.group(0); ns = _anorm(sent); hits = []; seen = set()
+        _ns_fire = _fire_scrub(ns)
         for k, rx in _AFX_RE:
-            mm = rx.search(ns)
+            mm = rx.search(_ns_fire if k == "fire" else ns)
             if mm and k not in seen:
                 seen.add(k); hits.append((mm.start(), 0 if k == "phone" else 1, k))
         if "dogs" in seen and "dog" in seen:

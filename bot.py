@@ -1852,7 +1852,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         sv = s.setdefault("mvoice", {}).setdefault(eng, {})
         if any(n.strip().lower() not in sv for n in names):
             PICK[uid] = {"chat": chat_id, "text": text, "mid": mid, "lines": lines, "eng": eng, "names": names, "mood": MOOD_NOW.get(uid)}
-            pick_prompt(chat_id, uid, eng, names, note)
+            pick_prompt(chat_id, uid, eng, names, note, first=True)
             return
     if solo:
         _v = s["voice"]
@@ -1957,21 +1957,26 @@ MULTI_HELP = ("\U0001F3AD وضع الحوار (اختياري)\n\n"
 MOOD_NOW = {}
 PICK = {}
 LAST_RUN = {}
-def pick_prompt(chat_id, uid, eng, names, note=""):
-    """ask for the next character voice and say plainly who is still without one"""
+def pick_prompt(chat_id, uid, eng, names, note="", head="", first=False):
+    """ask for the next character voice; the engine is named once, at the start of the flow"""
     sv = st(uid).setdefault("mvoice", {}).setdefault(eng, {})
     miss = [x for x in names if x.strip().lower() not in sv]
     if not miss: return
     n = miss[0]; ci = names.index(n)
     its = [{"text": vlabel(eng, v), "callback_data": "mv:%d:%d" % (ci, vi)} for vi, v in enumerate(eng_voice_list(eng))]
     its.append({"text": "\u0627\u062e\u062a\u0627\u0631 \u0644\u064a \u062a\u0644\u0642\u0627\u0626\u064a", "callback_data": "mv:%d:-1" % ci})
-    txt = "\U0001F399 \u0627\u062e\u062a\u0627\u0631 \u0635\u0648\u062a \u00ab" + n + "\u00bb (" + ENG_NAMES[eng] + ")"
+    txt = ""
+    if head: txt += head + "\n\n"
+    if first:
+        txt += "\U0001F3AC \u0648\u0636\u0639 \u0627\u0644\u062d\u0648\u0627\u0631 \u0639\u0644\u0649: " + ENG_NAMES[eng] + "\n"
+        txt += "\u0627\u0644\u0634\u062e\u0635\u064a\u0627\u062a (" + str(len(names)) + "): " + "\u060c ".join(names) + "\n"
+        txt += "\u0647\u0646\u062e\u062a\u0627\u0631 \u0635\u0648\u062a \u0643\u0644 \u0634\u062e\u0635\u064a\u0629 \u0648\u0627\u062d\u062f\u0629 \u0648\u0631\u0627 \u0627\u0644\u062a\u0627\u0646\u064a\u0629\u060c \u0648\u0628\u0639\u062f \u0622\u062e\u0631 \u0635\u0648\u062a \u0627\u0644\u0645\u0642\u0637\u0639 \u0628\u064a\u062a\u0639\u0645\u0644 \u0644\u0648\u062d\u062f\u0647." + note + "\n\n"
+    txt += "\U0001F399 \u0627\u062e\u062a\u0627\u0631 \u0635\u0648\u062a \u00ab" + n + "\u00bb"
     if len(names) > 1:
         txt += " \u2014 %d \u0645\u0646 %d" % (len(names) - len(miss) + 1, len(names))
     if len(miss) > 1:
         txt += "\n\n\u0644\u0633\u0647 \u0645\u0646 \u063a\u064a\u0631 \u0635\u0648\u062a: " + "\u060c ".join("\u00ab" + x + "\u00bb" for x in miss[1:])
-        txt += "\n(\u062a\u062e\u062a\u0627\u0631 \u0648\u0627\u062d\u062f \u0648\u0627\u062d\u062f\u060c \u0648\u0644\u0645\u0627 \u062a\u062e\u0644\u0635 \u0627\u0644\u0643\u0644 \u0627\u0644\u0635\u0648\u062a \u0628\u064a\u062a\u0639\u0645\u0644 \u0644\u0648\u062d\u062f\u0647)"
-    tg("sendMessage", chat_id=chat_id, text=txt + ":" + note, reply_markup={"inline_keyboard": kb_rows(its, 2)})
+    tg("sendMessage", chat_id=chat_id, text=txt, reply_markup={"inline_keyboard": kb_rows(its, 2)})
 MOOD_STYLE = {"energetic":"excited and energetic","calm":"calm and relaxed","sad":"sad and slow","epic":"epic and powerful","battle":"intense and aggressive","suspense":"suspenseful and tense","lofi":"relaxed and mellow","kids":"playful and cheerful","victory":"triumphant and joyful","serene":"serene and gentle","horror":"eerie, tense, low whispering","romantic":"soft, warm and tender","funny":"playful and humorous","scifi":"mysterious and futuristic","jazz":"smooth and relaxed","detective":"mysterious and serious","nature":"gentle and peaceful","drama":"dramatic and intense","news":"like a professional news announcer","fantasy":"wondrous, like a storyteller","adventure":"adventurous and lively"}
 _MW = {"energetic":"حماسي متحمس حماس excited energetic","calm":"هادي هادئ هدوء calm relax relaxed استرخاء","sad":"حزين حزن sad","epic":"ملحمي ملحمه epic","battle":"قتالي قتال معركه battle action اكشن","suspense":"تشويق غموض suspense تشويق وغموض","lofi":"لوفاي lofi","kids":"اطفال كيدز kids","victory":"انتصار نصر victory","serene":"تاملي صفاء serene","horror":"رعب مرعب horror scary","romantic":"رومانسي حب romantic love","funny":"كوميدي مرح مضحك funny comedy","scifi":"خيال علمي scifi sci-fi فضاء","jazz":"جاز jazz","detective":"تحقيق بوليسي detective","nature":"طبيعه nature","drama":"درامي دراما drama","news":"اخباري اخبار نشره news اعلان اعلاني اعلانات promo","fantasy":"سحري خيالي فانتازيا fantasy magic","adventure":"مغامره adventure"}
 MOOD_WORDS = {}
@@ -2384,9 +2389,7 @@ def on_cb(q):
         miss = [x for x in pk["names"] if x.strip().lower() not in sv]
         msg = "\u062a\u0645\u0627\u0645\u060c \u00ab" + n + "\u00bb: " + ("\u062a\u0644\u0642\u0627\u0626\u064a" if vi < 0 else vlabel(eng, lst[vi]))
         if miss:
-            msg += "\n\n\u0641\u0627\u0636\u0644 %d \u0645\u0646 %d \u0645\u0646 \u063a\u064a\u0631 \u0635\u0648\u062a: " % (len(miss), len(pk["names"])) + "\u060c ".join("\u00ab" + x + "\u00bb" for x in miss)
-            tg("sendMessage", chat_id=chat_id, text=msg)
-            pick_prompt(chat_id, uid, eng, pk["names"])
+            pick_prompt(chat_id, uid, eng, pk["names"], head=msg)
         else:
             tg("sendMessage", chat_id=chat_id, text=msg + "\n\n\u0643\u0644 \u0627\u0644\u0623\u0635\u0648\u0627\u062a \u0627\u062a\u062d\u062f\u062f\u062a \u2705 \u0628\u062c\u0647\u0632 \u0627\u0644\u0635\u0648\u062a \u062f\u0644\u0648\u0642\u062a\u064a.")
             PICK.pop(uid, None); LAST_RUN[uid] = time.time()

@@ -1566,7 +1566,7 @@ def assemble(pieces, music):
     d = tempfile.mkdtemp(); notes = []
     frames = []; t = 0.0; fxs = []
     def sil(sec): return b"\x00\x00" * int(24000 * sec)
-    news = bool(music) and music.split("|")[0] == "news" and music.endswith("|n")
+    news = False  # v52: news now gets a continuous bed like every other mood
     if news:
         try:
             _fr = {k: _news_frames(k) for k in ("lead", "sting", "tail")}
@@ -1793,7 +1793,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
     segs = []  # ('t', name, text) / ('x', key) / ('b', scene)
     for li, (nm, tx) in enumerate(lines):
         if _scene_meta and li < len(_scene_meta): segs.append(("b", _scene_meta[li]))
-        _fxp = split_fx(tx, bool(s.get('autofx')))
+        _fxp = split_fx(tx, False)  # v52: tags only, no automatic word-triggered effects
         if _scene_meta and li < len(_scene_meta) and _scene_meta[li]["mood"] in ("horror", "suspense") and not any(a == "x" for a, _ in _fxp) and _random.random() < 0.7:
             _fxp.append(("x", _random.choice(["scream", "creak", "ghost", "heartbeat", "thunder"])))
         for kind, v in _fxp:
@@ -2040,7 +2040,7 @@ def _speak_impl(chat_id, uid, text, mid):
             except Exception:
                 import traceback as _tb; _tb.print_exc()
                 tg('sendMessage', chat_id=chat_id, text='حصلت مشكلة في وضع الحوار، هحول النص عادي.')
-    if FXTAG.search(text) or s.get('music') in MUSIC or MOOD_NOW.get(uid) or s.get('music') == 'auto' or (s.get('autofx') and auto_has(text)):
+    if FXTAG.search(text) or s.get('music') in MUSIC or MOOD_NOW.get(uid) or s.get('music') == 'auto':
         try: multi_speak(chat_id, uid, text, mid, [("*", text)], solo=True); return
         except Exception:
             import traceback as _tb; _tb.print_exc()

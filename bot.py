@@ -186,6 +186,16 @@ def tg_voice(chat_id, ogg, caption, reply_to, ext="ogg", ct="audio/ogg"):
         if len(_p.stdout) > 1000: ogg = _p.stdout; ext = "mp3"; ct = "audio/mpeg"; method, field = "sendAudio", "audio"
     except Exception:
         import traceback as _tb; _tb.print_exc()
+    try:
+        _hd = "/tmp/tts_hist"; os.makedirs(_hd, exist_ok=True)
+        _fn = os.path.join(_hd, time.strftime("%H%M%S") + "_" + uuid.uuid4().hex[:6] + "." + str(ext))
+        open(_fn, "wb").write(ogg)
+        _all = sorted(f for f in os.listdir(_hd) if f.endswith((".mp3", ".ogg")))
+        for _old in _all[:-8]:
+            try: os.remove(os.path.join(_hd, _old))
+            except Exception: pass
+    except Exception:
+        pass
     b = uuid.uuid4().hex
     parts = []
     def f(n, v): parts.append(f'--{b}\r\nContent-Disposition: form-data; name="{n}"\r\n\r\n{v}\r\n'.encode())
@@ -2204,6 +2214,25 @@ def on_message(m):
             if len(_b) + len(_l) > 3500: tg("sendMessage", chat_id=chat_id, text=_b, disable_web_page_preview=True); _b = ""
             _b += _l + "\n"
         if _b: tg("sendMessage", chat_id=chat_id, text=_b, disable_web_page_preview=True)
+    elif cmd == "/export":
+        _hd = "/tmp/tts_hist"
+        _fs = sorted(f for f in os.listdir(_hd) if f.endswith((".mp3", ".ogg"))) if os.path.isdir(_hd) else []
+        if not _fs:
+            tg("sendMessage", chat_id=chat_id, text="مفيش ملف صوت متسجل لسه.")
+        else:
+            _a = (text.split()[1:2] or [""])[0]
+            _n = int(_a) if _a.isdigit() else 1
+            _n = max(1, min(_n, len(_fs)))
+            _p = os.path.join(_hd, _fs[-_n])
+            try:
+                _bd = uuid.uuid4().hex
+                _body = (f'--{_bd}\r\nContent-Disposition: form-data; name="reqtype"\r\n\r\nfileupload\r\n'
+                         f'--{_bd}\r\nContent-Disposition: form-data; name="fileToUpload"; filename="{os.path.basename(_p)}"\r\nContent-Type: audio/mpeg\r\n\r\n').encode() + open(_p, "rb").read() + f"\r\n--{_bd}--\r\n".encode()
+                _r = urllib.request.Request("https://catbox.moe/user/api.php", _body, {"Content-Type": f"multipart/form-data; boundary={_bd}", "User-Agent": "Mozilla/5.0"})
+                _u = urllib.request.urlopen(_r, timeout=300).read().decode().strip()
+                tg("sendMessage", chat_id=chat_id, text="رابط الصوت: " + _u, disable_web_page_preview=True)
+            except Exception as _e:
+                tg("sendMessage", chat_id=chat_id, text="فشل الرفع: " + str(_e)[:120])
     elif cmd == "/multi":
         a = (text.split()[1:2] or [""])[0].lower()
         if a in ("off","ايقاف","إيقاف","اقفل"):

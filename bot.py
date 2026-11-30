@@ -1565,7 +1565,7 @@ def _news_bed(path, total):
     """continuous news bed: looped track at 0.22 with 2s fade in and 3s fade out (same as the group news clips)"""
     d = tempfile.mkdtemp(); o = os.path.join(d, "nb.wav")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-stream_loop", "-1", "-i", path, "-t", "%.3f" % total,
-                    "-af", "asetpts=N/SR/TB,volume=0.22,afade=t=in:d=2,afade=t=out=st=%.3f:d=3" % max(0.0, total - 3),
+                    "-af", "asetpts=N/SR/TB,volume=0.22,afade=t=in:d=2,afade=t=out:st=%.3f:d=3" % max(0.0, total - 3),
                     "-ac", "2", "-ar", "44100", o], check=True, capture_output=True, timeout=180)
     return o
 

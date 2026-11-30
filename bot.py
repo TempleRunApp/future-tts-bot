@@ -1692,12 +1692,11 @@ def _v68_hits(ns, mood=None):
         if k == "laugh" and "evil" in keys and any(a[2] == "evil" and abs(a[0] - s) <= 14 for a in acc): continue
         if k == "dog" and "dogs" in keys: continue
         res.append((s, e, k))
-    pack = FX_PACK.get(mood or "")
-    if pack is not None:
-        res = [h for h in res if h[2] in pack]
-    res = [h for h in res if _v71_ok(ns, h[0], h[1], h[2])]  # v71: only when the sentence is really about that sound
+    pack = _v72_pack(mood or "")
+    res = [h for h in res if h[2] in pack]
+    res = [h for h in res if _v72_ok(ns, h[0], h[1], h[2])]  # v72: a named sound always lands; negation never does
     return res
-def auto_fx_parts(text, maxn=8, mood=None):
+def auto_fx_parts(text, maxn=10, mood=None):
     """-> ('t', str) / ('x', _Auto key). The effect is cut in right before the word that names the sound."""
     out = []; n = 0; cnt = {}; lastpos = {}; base = 0
     def addt(s):
@@ -1708,7 +1707,7 @@ def auto_fx_parts(text, maxn=8, mood=None):
         sent = m.group(0); ns, idx = _anorm_map(sent)
         pos = 0; used = 0
         for s, e, k in _v68_hits(ns, mood):
-            if used >= 2 or n >= maxn: break
+            if used >= 3 or n >= maxn: break
             if cnt.get(k, 0) >= 4 or (k in lastpos and base + s - lastpos[k] < 120): continue
             cut = idx[s] if s < len(idx) else len(sent)
             before = sent[pos:cut]
@@ -1796,6 +1795,16 @@ def _v71_ok(ns, s, e, k):
     if k in _V71_SOUNDISH or k in _V71_AMBIENT: return True
     return bool(_V71_CUE.search(ns))
 # ================= end v71 =================
+
+# ================= v72: an explicitly named everyday sound always gets its effect, in any section =================
+FX_UNIVERSAL = {"door","steps","rain","thunder","car","horn","phone","bell","applause","cheer","dog","dogs","cat","birds","wind","water",
+ "glass","clock","heartbeat","keys","paper","coins","fire","laugh","splash","typing","camera","msg","notify","ding","whoosh","click",
+ "static","siren","alarm","slam","creak","horn","coins"}
+def _v72_pack(mood):
+    return FX_PACK.get(mood, set()) | FX_UNIVERSAL
+def _v72_ok(ns, s, e, k):
+    return not _V71_NEG.search(ns[max(0, s - 22):s])
+# ================= end v72 =================
 
 def auto_has(text): return any(k == "x" for k, _ in auto_fx_parts(text))
 def split_fx(text, auto=False, mood=None):
@@ -2141,7 +2150,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         _lmood = (_scene_meta[li]["mood"] if (_scene_meta and li < len(_scene_meta)) else _gmood)
         _fxp = split_fx(tx, True, _lmood)  # v70: each section uses only its own sound pack
         if _scene_meta and li < len(_scene_meta) and _scene_meta[li]["mood"] in ("horror", "suspense") and not any(a == "x" for a, _ in _fxp) and _random.random() < 0.7:
-            _fxp.append(("x", _random.choice([_k for _k in ("scream", "chains", "crack", "heartbeat", "thunder", "ghostvoice") if _k in FX and _k in FX_PACK.get(_lmood, FX)] or ["scream"])))
+            _fxp.append(("x", _random.choice([_k for _k in ("scream", "chains", "crack", "heartbeat", "thunder", "ghostvoice") if _k in FX and _k in _v72_pack(_lmood)] or ["scream"])))
         for kind, v in _fxp:
             segs.append(("t", nm, v) if kind == "t" else ("x", v))
     speech = [x for x in segs if x[0] == "t"]

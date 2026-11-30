@@ -1676,7 +1676,7 @@ def assemble(pieces, music):
         fl.append("[m][sc]sidechaincompress=threshold=0.02:ratio=%d:attack=%d:release=%d:makeup=1[duck]" % _dc)
         parts.append("[duck]")
     parts += fxl
-    _nrm = ",loudnorm=I=-16:TP=-1.5:LRA=11" if news else ""
+    _nrm = ",loudnorm=I=-16:TP=-1.5:LRA=11"  # v60: same level target for every profile
     fl.append("".join(parts) + "amix=inputs=%d:duration=longest:normalize=0%s,alimiter=limit=0.95,atrim=0:%.3f[o]" % (len(parts), _nrm, tot))
     out = os.path.join(d, "o.ogg")
     subprocess.run(["ffmpeg","-v","error","-y",*inputs,"-filter_complex",";".join(fl),"-map","[o]","-c:a","libopus","-b:a","48k",out], check=True, capture_output=True, timeout=300)

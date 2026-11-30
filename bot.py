@@ -1664,12 +1664,15 @@ def _v68_build():
 _AFX_RE2 = _v68_build()
 FX["stairs"][5] = max(FX["stairs"][5], 1.8)
 _NOFIRE2 = _re.compile(r"[يبتا]*طلق\w*\s+(?:ال)?نار|[يبتا]*ضرب\w*\s+(?:ال)?نار|اطلاق\s+(?:ال)?نار|رشقات\s+ناريه|تبادل\s+اطلاق")
-def _v68_hits(ns):
+def _v68_hits(ns, mood=None):
     raw = []
     nf = _NOFIRE2.sub(lambda m: " " * len(m.group(0)), ns)
     for k, rx in _AFX_RE2:
-        src = nf if k == "fire" else ns
-        for m in rx.finditer(src):
+        s2 = nf if k == "fire" else ns
+        for m in rx.finditer(s2):
+            raw.append((m.start(), m.end(), k))
+    for k, rx in _MXP_RE.get(mood or "", ()):
+        for m in rx.finditer(ns):
             raw.append((m.start(), m.end(), k))
     # longest match first, drop overlaps
     raw.sort(key=lambda h: (h[0], -(h[1] - h[0])))
@@ -1689,8 +1692,12 @@ def _v68_hits(ns):
         if k == "laugh" and "evil" in keys and any(a[2] == "evil" and abs(a[0] - s) <= 14 for a in acc): continue
         if k == "dog" and "dogs" in keys: continue
         res.append((s, e, k))
+    pack = FX_PACK.get(mood or "")
+    if pack is not None:
+        res = [h for h in res if h[2] in pack]
+    res = [h for h in res if _v71_ok(ns, h[0], h[1], h[2])]  # v71: only when the sentence is really about that sound
     return res
-def auto_fx_parts(text, maxn=40):
+def auto_fx_parts(text, maxn=8, mood=None):
     """-> ('t', str) / ('x', _Auto key). The effect is cut in right before the word that names the sound."""
     out = []; n = 0; cnt = {}; lastpos = {}; base = 0
     def addt(s):
@@ -1700,8 +1707,8 @@ def auto_fx_parts(text, maxn=40):
     for m in _re.finditer(r"[^.!?\u061F\u060C\n]+[.!?\u061F\u060C\n]*", text):
         sent = m.group(0); ns, idx = _anorm_map(sent)
         pos = 0; used = 0
-        for s, e, k in _v68_hits(ns):
-            if used >= 4 or n >= maxn: break
+        for s, e, k in _v68_hits(ns, mood):
+            if used >= 2 or n >= maxn: break
             if cnt.get(k, 0) >= 4 or (k in lastpos and base + s - lastpos[k] < 120): continue
             cut = idx[s] if s < len(idx) else len(sent)
             before = sent[pos:cut]
@@ -1715,8 +1722,83 @@ def auto_fx_parts(text, maxn=40):
     return [(a, b.strip() if a == "t" else b) for a, b in out if (a == "x" or b.strip())]
 # ================= end v68 =================
 
+# ================= v70: every section uses only its own sound pack =================
+FX_PACK = {
+ "news": {"notify","ding","whoosh","typing","camera","static","clock","msg","paper","click","win","gong","subscribe","success"},
+ "horror": {"scream","evil","monsterlaugh","thunder","wind","heartbeat","door","steps","glass","static","clock","fire","whoosh","sing","crack","chains","creature","creaturedie","crickets","wolf","howl","ghostvoice","ghost","monster","mummy","troll","bat","creak","stairs","night","weird","breath","scratch","horrorfx","chant","dog","dogs"},
+ "drama": {"door","steps","rain","wind","fire","thunder","clock","typing","whoosh","heartbeat","car","bell","camera","crack","glass","slam","hurt","breath","paper","keys","phone","scream","scratch","coins"},
+ "action": {"explosion","gun","gun_auto","heavy_gun","sniper","shotgun","reload","impact","bomb","drone","click","siren","car","horn","glass","steps","thunder","cheer","whoosh","heartbeat","bazooka","airgun","sword","punch","hit","whip","fall","breaking","metal","boom","rockfall","stones","woodbreak","electric"},
+ "energetic": {"cheer","applause","whoosh","pop","win","success","wow","coins","spring","boom","click","balloon"},
+ "calm": {"birds","wind","water","sea","rain","crickets","chirp","splash","night","book","paper","amb_forest","amb_water","amb_ambient"},
+ "sad": {"rain","wind","clock","heartbeat","door","steps","paper","breath","hurt","bell","creak","night","typing","phone"},
+ "epic": {"thunder","wind","boom","gong","whoosh","magic","spell","sword","cheer","applause","hit","metal","stones"},
+ "battle": {"explosion","gun","gun_auto","heavy_gun","sniper","shotgun","reload","impact","bomb","drone","siren","sword","punch","hit","whip","glass","thunder","cheer","steps","whoosh","heartbeat","bazooka","airgun","metal","breaking","fall","boom","rockfall","stones","woodbreak","electric","horn"},
+ "suspense": {"heartbeat","clock","static","wind","creak","stairs","door","steps","night","weird","breath","whoosh","glass","crickets","amb_noise"},
+ "lofi": {"rain","wind","typing","paper","click","clock","birds","night","book","msg","amb_city","coins"},
+ "kids": {"balloon","pop","cute","spring","wow","coins","like","msg","magic","baby","laugh","chirp","birds","duck","chicken","dog","cat","rabbit","sheep","cow","musicbox"},
+ "victory": {"cheer","applause","win","success","wow","boom","gong","coins","pop","magic","bell"},
+ "serene": {"birds","wind","water","sea","rain","crickets","chirp","night","amb_forest","amb_water","amb_ambient","splash","book","paper"},
+ "romantic": {"heartbeat","rain","wind","birds","night","clock","door","steps","paper","breath","musicbox","sea","water","splash","bell","phone","laugh"},
+ "funny": {"burp","pop","balloon","spring","wow","cute","laugh","like","dishes","pot","eating","snore","cough","keys","msg","coins","click","baby"},
+ "scifi": {"scififx","alien","drone","machine","electric","static","whoosh","switch","click","error","msg","notify","amb_machine","boom","glass","metal"},
+ "jazz": {"click","coins","glass","paper","clock","msg","notify","laugh","applause","cheer","dishes","keys","door","steps","phone","switch"},
+ "detective": {"clock","static","typing","paper","camera","door","steps","creak","stairs","rain","wind","heartbeat","breath","keys","phone","bell","car","glass","night","click","msg"},
+ "nature": {"birds","wind","water","sea","rain","crickets","chirp","splash","night","thunder","storm","seagull","duck","frog","hawk","crow","howl","wolf","amb_forest","amb_water","bug","animals","roar","dog"},
+ "fantasy": {"magic","spell","spellfire","gem","coins","whoosh","gong","musicbox","pop","wow","thunder","wind","sword","creature","troll","roar"},
+ "adventure": {"steps","wind","rain","thunder","sword","whoosh","coins","rockfall","stones","fall","splash","water","sea","paper","horse","fire","night","car"},
+}
+def _v70_names(mood):
+    return {FX[k][0] for k in FX_PACK.get(mood, ()) if k in FX}
+_MXP = {
+ "news": {"notify": "عاجل|تنبيه", "ding": "اعلن|اعلنت|بيان|تصريح|تصريحات", "typing": "مراسل|مراسلتنا|نشره|تقرير|مصادر|مسؤول",
+          "camera": "تغطيه|صوره|صور", "static": "بث|مباشر|اتصال", "whoosh": "انتقال|ننتقل|نعود", "msg": "برقيه|رساله",
+          "paper": "وثيقه|وثائق|اوراق", "gong": "مؤتمر|افتتاح", "win": "ارتفاع|ارباح|نجاح"},
+ "drama": {"breath": "تنهد|تنهيده|انفاس|لهاث", "hurt": "انين|تاوه|عويل", "glass": "تحطم|تكسر|انكسر", "slam": "صفق|اقفل",
+           "paper": "خطاب|رساله|ورقه", "keys": "مفاتيح|مفتاح"},
+ "horror": {"weird": "غريب|غريبه|عجيب", "night": "ظلام|ظلمه|ليله", "breath": "انفاس|لهاث", "scratch": "خدش|خربشه",
+            "creature": "وحش|كائن", "ghostvoice": "شبح|اشباح|جثه", "chant": "ترتيل|تمتمه", "howl": "عواء|يعوي"},
+ "action": {"impact": "اصابه|اصيب", "boom": "دوي|هدير", "metal": "معدن|حديد", "fall": "سقوط|يسقط", "breaking": "تكسير|تحطم", "electric": "صعقه|كهرباء"},
+ "suspense": {"breath": "انفاس|لهاث", "weird": "غريب|صوت غريب", "night": "ظلام|ليل"},
+ "epic": {"boom": "دوي|هدير", "gong": "ملحمه|اسطوره"},
+ "adventure": {"rockfall": "حجاره|صخور", "coins": "كنز|ذهب", "paper": "خريطه"},
+ "nature": {"storm": "عاصفه|اعصار", "bug": "حشرات|حشره", "animals": "حيوانات"},
+ "scifi": {"alien": "فضائي|فضائيين", "machine": "ماكينه|روبوت", "error": "خطا|عطل", "switch": "زر|مفتاح"},
+ "fantasy": {"gem": "جوهره|جواهر", "roar": "تنين|زئير", "creature": "وحش"},
+ "detective": {"paper": "ملف|ملفات|دليل|ادله", "camera": "صوره|صور"},
+ "romantic": {"breath": "انفاس|لهاث", "musicbox": "موسيقى|نغم"},
+ "lofi": {"msg": "رساله|رسائل", "typing": "بيكتب|كتب|لابتوب", "click": "قهوه|كوبايه"},
+ "energetic": {"cheer": "هتف|حماس|تشجيع", "whoosh": "انطلاق|انطلق", "pop": "فرقعه|بالون"},
+ "victory": {"cheer": "هتف|كاس|بطل", "win": "كسب|فاز|نجح", "boom": "العاب ناريه|مفرقعات"},
+ "jazz": {"glass": "اتكسر|كسرت", "click": "كوبايه|كاس"},
+ "kids": {"cute": "لطيف|لطيفه"},
+}
+def _v70_rx(spec):
+    alts = []
+    for w in spec.split("|"):
+        p = r"\s+".join(_re.escape(x) for x in _anorm(w).strip().split() if x)
+        if p: alts.append(p)
+    return _re.compile(_LB + _PRE_B + "(?:" + "|".join(alts) + ")" + _SUF_B + _LA)
+_MXP_RE = {m: [(k, _v70_rx(w)) for k, w in d.items() if k in FX and k in FX_PACK.get(m, ())] for m, d in _MXP.items()}
+# ================= end v70 =================
+
+# ================= v71: an effect only when the sentence is actually about that sound =================
+_V71_SOUNDISH = {"notify","ding","whoosh","typing","camera","static","clock","siren","alarm","bell","gong","glass","explosion","gun",
+ "gun_auto","heavy_gun","sniper","shotgun","bomb","bazooka","airgun","reload","impact","hit","punch","whip","boom","breaking","slam",
+ "thunder","scream","laugh","evil","monsterlaugh","chant","sing","howl","roar","neigh","grunt","burp","cough","snore","splash",
+ "scififx","horrorfx","creak","crack","scratch","weird","siren","click","pop","wow","win","success","subscribe","like","msg","hurt",
+ "breath","fall","rockfall","woodbreak","metal","electric","stones","storm","wolf","creature","creaturedie","ghost","ghostvoice","monster","troll","mummy","bat","crickets","wings","horn"}
+_V71_AMBIENT = {"birds","wind","water","sea","rain","crickets","fire","night","storm","splash","chirp","seagull","duck","frog","hawk","crow","bug","animals",
+ "amb_forest","amb_water","amb_ambient","amb_city","amb_machine","amb_noise","horse","cat","dog","dogs","cow","sheep","chicken","rabbit","wolf","musicbox","pot","dishes","keys","paper","book","coins"}
+_V71_CUE = _re.compile("صوت|اصوات|سمع|سمعت|سمعنا|نسمع|تسمع|بيسمع|دوي|ضجيج|رنين|هدير|نغم|وقع|انفجر|ضرب|دقت|رن|صرخ|زعق|نزل|بيزيق|زيق|طقطق|هبت|اشتعل|اتحرك|عوى|نبح|مواء|صهيل|زقزق|نقيق|خوار")
+_V71_NEG = _re.compile("مفيش|من غير|بدون|بلا|ما فيش|لا يوجد|مش سامع|مش فيه")
+def _v71_ok(ns, s, e, k):
+    if _V71_NEG.search(ns[max(0, s - 22):s]): return False
+    if k in _V71_SOUNDISH or k in _V71_AMBIENT: return True
+    return bool(_V71_CUE.search(ns))
+# ================= end v71 =================
+
 def auto_has(text): return any(k == "x" for k, _ in auto_fx_parts(text))
-def split_fx(text, auto=False):
+def split_fx(text, auto=False, mood=None):
     """-> list of ('t', str) / ('x', key); unknown [tags] are dropped"""
     parts = []; pos = 0
     for m in FXTAG.finditer(text):
@@ -1729,7 +1811,7 @@ def split_fx(text, auto=False):
     if auto:
         nr = []
         for a, b in res:
-            if a == "t": nr += auto_fx_parts(b)
+            if a == "t": nr += auto_fx_parts(b, mood=mood)
             else: nr.append((a, b))
         res = nr
     return res
@@ -2050,12 +2132,16 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
                 if k not in _mtr and TRACKS.get(k):
                     _mtr[k] = (k, _pick_track(k))
             _scene_meta = [{"i": i, "mood": _moods[i], "tk": _mtr.get(_moods[i])} for i in range(len(_sc))]
+    if _sel in FX_PACK: _gmood = _sel
+    elif _pf in FX_PACK: _gmood = _pf
+    else: _gmood = auto_mood(text)
     segs = []  # ('t', name, text) / ('x', key) / ('b', scene)
     for li, (nm, tx) in enumerate(lines):
         if _scene_meta and li < len(_scene_meta): segs.append(("b", _scene_meta[li]))
-        _fxp = split_fx(tx, True)  # v68: short effects come from the words in any story type  # v59: automatic effects from the text, always filtered by the profile's own set
+        _lmood = (_scene_meta[li]["mood"] if (_scene_meta and li < len(_scene_meta)) else _gmood)
+        _fxp = split_fx(tx, True, _lmood)  # v70: each section uses only its own sound pack
         if _scene_meta and li < len(_scene_meta) and _scene_meta[li]["mood"] in ("horror", "suspense") and not any(a == "x" for a, _ in _fxp) and _random.random() < 0.7:
-            _fxp.append(("x", _random.choice([_k for _k in ("scream", "chains", "crack", "heartbeat", "thunder", "ghostvoice") if _k in FX] or ["scream"])))
+            _fxp.append(("x", _random.choice([_k for _k in ("scream", "chains", "crack", "heartbeat", "thunder", "ghostvoice") if _k in FX and _k in FX_PACK.get(_lmood, FX)] or ["scream"])))
         for kind, v in _fxp:
             segs.append(("t", nm, v) if kind == "t" else ("x", v))
     speech = [x for x in segs if x[0] == "t"]
@@ -2237,10 +2323,10 @@ for _k, _ws in _MW.items():
     for _w in (_ws.split() if _k != "scifi" else ["خيال علمي", "scifi", "sci-fi", "فضاء"]) if _k not in ("suspense",) else ["تشويق", "غموض", "suspense", "تشويق وغموض"]:
         MOOD_WORDS[_anorm(_w)] = _k
 PROFILES = {
- "news":   {"mood": "news",   "beds": ["news"],                      "fx": {"إشعار","دينج","ووش","كتابة","كاميرا","تشويش راديو","ساعة","أخبار وإعلانات","فوز"}},
- "horror": {"mood": "horror", "beds": ["horror","suspense"],         "fx": {"رعب","صرخة","ضحكة شريرة","رعد","رياح","نبض القلب","باب","خطوات","زجاج","تشويش راديو","تحقيق وغموض","ساعة","نار","ووش","غناء مرعب","تطقيط خشب","سلاسل","كائن","صراصير","ذئب","أصوات أشباح"}},
- "drama":  {"mood": "drama",  "beds": ["drama","sad","epic"],        "fx": {"درامي","باب","خطوات","مطر","رياح","نار","رعد","ساعة","كتابة","ووش","نبض القلب","تحقيق وغموض","جرس","سيارة","كاميرا","تطقيط خشب"}},
- "action": {"mood": "battle", "beds": ["battle","epic","energetic"], "fx": {"انفجار","طلقة","رشاش","قناص","شوزن","إعادة تلقيم","إصابة رصاص","قنبلة","درون","نقرة","سارينة","سيارة","كلاكس","زجاج","خطوات","رعد","هتاف","ووش","نبض القلب","تحقيق وغموض","مغامرة","خيال علمي"}},
+ "news":   {"mood": "news",   "beds": ["news"],                      "fx": _v70_names("news")},
+ "horror": {"mood": "horror", "beds": ["horror","suspense"],         "fx": _v70_names("horror")},
+ "drama":  {"mood": "drama",  "beds": ["drama","sad","epic"],        "fx": _v70_names("drama")},
+ "action": {"mood": "battle", "beds": ["battle","epic","energetic"], "fx": _v70_names("action")},
 }
 _PROFW = {"news": "اخبار اخباري نشره خبر", "horror": "رعب مرعب", "drama": "دراما درامي", "action": "اكشن حماسي حماس قتالي"}
 PROF_NOW = {}

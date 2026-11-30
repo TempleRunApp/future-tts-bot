@@ -809,7 +809,7 @@ FX_VARIANTS = {
 _FXP_ZIPS = ["https://files.catbox.moe/q3nwlk.zip", "https://files.catbox.moe/k59iwj.zip", "https://files.catbox.moe/l250h6.zip", "https://files.catbox.moe/eu6rpi.zip", "https://files.catbox.moe/42ixzx.zip", "https://files.catbox.moe/nqiwkh.zip", "https://files.catbox.moe/m4hs1l.zip", "https://files.catbox.moe/p3r9yo.zip", "https://files.catbox.moe/4cayx0.zip"]
 def _fxp_dir(): return os.path.join(MC, "fxpack")
 def _ensure_fxpack():
-    d = _fxp_dir(); mark = os.path.join(d, ".okv46")
+    d = _fxp_dir(); mark = os.path.join(d, ".okv64")
     if os.path.exists(mark): return
     os.makedirs(d, exist_ok=True)
     import io as _io, zipfile as _zf
@@ -1479,6 +1479,43 @@ _AFX_STEMS += [
  ("wood", ["خشب", "wood"]),
 ]
 
+# ================= v64: أسلحة وانفجارات وقنبلة ودرون من حزم المستخدم =================
+_FXP_ZIPS.append("https://drive.google.com/uc?export=download&id=1rlDH1P_wHGW6nN_cEij6CqcOlw5QY74H")
+_UPK = "من حزمة المستخدم"
+for _fn in ("w_pistol_1.mp3","w_rifle_1.mp3","w_rifle_2.mp3","w_smg_1.mp3","w_sniper_1.mp3","w_shotgun_1.mp3","w_reload_1.mp3","w_reload_2.mp3","w_reload_3.mp3","w_impact_1.mp3","x_grenade_1.mp3","x_bunker_1.mp3","x_motor_1.mp3","x_mine_1.mp3","x_mixed_1.mp3","b_bomb_1.mp3","d_drone_1.mp3","u_click_1.mp3","u_click_2.mp3","c_crack_1.mp3","w_wind_flag_1.mp3"):
+    _FXP_GAIN.setdefault(_fn, 0.75)
+FX["gun"][4] = 2.4
+FX_VARIANTS.setdefault("gun", []).extend([_fxpv("w_pistol_1.mp3", "مسدس"), _fxpv("w_rifle_1.mp3", "بندقية آلية"), _fxpv("w_rifle_2.mp3", "بندقية هجومية")])
+FX_VARIANTS.setdefault("explosion", []).extend([_fxpv("x_grenade_1.mp3", "انفجار قنبلة يدوية"), _fxpv("x_bunker_1.mp3", "انفجار ضخم"), _fxpv("x_motor_1.mp3", "انفجار بعيد"), _fxpv("x_mine_1.mp3", "انفجار لغم"), _fxpv("x_mixed_1.mp3", "انفجار")])
+if "crack" in FX: FX_VARIANTS.setdefault("crack", []).extend([_fxpv("c_crack_1.mp3", "تطقيط خشب")])
+if "wind" in FX: FX_VARIANTS.setdefault("wind", []).extend([_fxpv("w_wind_flag_1.mp3", "رفرفة علم")])
+FX.update({
+ "gun_auto": ["رشاش", ["رشاش", "رشاش آلي", "مدفع رشاش", "smg", "machine gun"], "fxp:w_smg_1.mp3", "pack", 1.3, 0.85, "رشاش MP5", _UPK],
+ "sniper": ["قناص", ["قناص", "بندقية قنص", "sniper"], "fxp:w_sniper_1.mp3", "pack", 2.5, 0.85, "بندقية قنص", _UPK],
+ "shotgun": ["شوزن", ["شوزن", "خرطوش", "بندقية خرطوش", "shotgun"], "fxp:w_shotgun_1.mp3", "pack", 2.8, 0.85, "بندقية خرطوش", _UPK],
+ "reload": ["إعادة تلقيم", ["تلقيم", "إعادة تلقيم", "شحن السلاح", "reload"], "fxp:w_reload_1.mp3", "pack", 1.7, 0.9, "إعادة تلقيم", _UPK],
+ "impact": ["إصابة رصاص", ["إصابة رصاص", "رصاصة في الجسم", "impact"], "fxp:w_impact_1.mp3", "pack", 1.7, 0.85, "إصابة رصاص", _UPK],
+ "bomb": ["قنبلة", ["قنبلة", "قنبلة يدوية", "لغم", "عبوة ناسفة", "bomb", "grenade"], "fxp:b_bomb_1.mp3", "pack", 3.3, 0.9, "قنبلة موقوتة", _UPK],
+ "drone": ["درون", ["درون", "طائرة مسيرة", "drone"], "fxp:d_drone_1.mp3", "pack", 1.5, 0.8, "درون", _UPK],
+ "click": ["نقرة", ["نقرة", "زرار", "كليك", "click"], "fxp:u_click_1.mp3", "pack", 0.5, 0.9, "نقرة زرار", _UPK],
+})
+FX_VARIANTS.setdefault("reload", []).extend([_fxpv("w_reload_2.mp3", "شحن السلاح"), _fxpv("w_reload_3.mp3", "تركيب مخزن")])
+FX_VARIANTS.setdefault("click", []).extend([_fxpv("u_click_2.mp3", "نقرة كيبورد")])
+_AFX_STEMS += [
+ ("gun", ["إطلاق نار", "إطلاق النار", "تبادل إطلاق النار", "رشقات نارية"]),
+ ("gun_auto", ["رشاش", "رشاش آلي", "مدفع رشاش", "رشاشات", "smg", "machine gun"]),
+ ("sniper", ["قناص", "بندقية قنص", "sniper"]),
+ ("shotgun", ["شوزن", "خرطوش", "بندقية خرطوش", "shotgun"]),
+ ("reload", ["تلقيم", "إعادة تلقيم", "شحن السلاح", "يغير المخزن", "مخزن السلاح", "reload"]),
+ ("impact", ["إصابة رصاص", "رصاصة في الجسم", "bullet impact"]),
+ ("bomb", ["قنبلة", "قنبلة يدوية", "لغم", "عبوة ناسفة", "bomb", "grenade"]),
+ ("drone", ["درون", "طائرة مسيرة", "drone"]),
+ ("click", ["نقرة", "كليك", "click"]),
+ ("explosion", ["تفجير", "انفجارات", "انفجار ضخم"]),
+]
+# ================= end v64 =================
+
+
 FXALIAS = {}
 for _k, _v in FX.items():
     for _a in _v[1]:
@@ -2015,7 +2052,7 @@ PROFILES = {
  "news":   {"mood": "news",   "beds": ["news"],                      "fx": {"إشعار","دينج","ووش","كتابة","كاميرا","تشويش راديو","ساعة","أخبار وإعلانات","فوز"}},
  "horror": {"mood": "horror", "beds": ["horror","suspense"],         "fx": {"رعب","صرخة","ضحكة شريرة","رعد","رياح","نبض القلب","باب","خطوات","زجاج","تشويش راديو","تحقيق وغموض","ساعة","نار","ووش","غناء مرعب","تطقيط خشب","سلاسل","كائن","صراصير","ذئب","أصوات أشباح"}},
  "drama":  {"mood": "drama",  "beds": ["drama","sad","epic"],        "fx": {"درامي","باب","خطوات","مطر","رياح","نار","رعد","ساعة","كتابة","ووش","نبض القلب","تحقيق وغموض","جرس","سيارة","كاميرا","تطقيط خشب"}},
- "action": {"mood": "battle", "beds": ["battle","epic","energetic"], "fx": {"انفجار","طلقة","سارينة","سيارة","كلاكس","زجاج","خطوات","رعد","هتاف","ووش","نبض القلب","تحقيق وغموض","مغامرة","خيال علمي"}},
+ "action": {"mood": "battle", "beds": ["battle","epic","energetic"], "fx": {"انفجار","طلقة","رشاش","قناص","شوزن","إعادة تلقيم","إصابة رصاص","قنبلة","درون","نقرة","سارينة","سيارة","كلاكس","زجاج","خطوات","رعد","هتاف","ووش","نبض القلب","تحقيق وغموض","مغامرة","خيال علمي"}},
 }
 _PROFW = {"news": "اخبار اخباري نشره خبر", "horror": "رعب مرعب", "drama": "دراما درامي", "action": "اكشن حماسي حماس قتالي"}
 PROF_NOW = {}

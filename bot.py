@@ -961,6 +961,1095 @@ _AFX_STEMS = [
  ("fire", ["نار", "نيران", "حريق", "لهب", "fire"]),
  ("heartbeat", ["نبض", "دقات القلب", "heartbeat"]),
  ("typing", ["كتابه", "كيبورد", "typing", "keyboard"]),
+
+import sys
+OSS_DIR = "/tmp/oss"
+HFR = "https://huggingface.co/"
+OSS_VOICES = {
+ "kareem": ("Kareem (رجل - أردني)", "p", "rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium/ar_JO-kareem-medium", "Kareem: Piper (Rhasspy)"),
+ "clartts": ("clartts (رجل - فصحى، قارئ كتاب صوتي)", "p", "rhasspy/piper-voices/resolve/main/ar/ar_JO/clartts/medium/ar_JO-clartts-medium", "clartts: Piper (Rhasspy)، بيانات CLArTTS (CC BY 4.0)"),
+ "emirati": ("Emirati female (امرأة - إماراتي)", "p", "vadimbelsky/arabic-emirati-female-piper/resolve/main/arabic-emirati-female-model", "Emirati female: vadimbelsky (MIT)"),
+ "mms": ("MMS Arabic (من Meta - فصحى)", "m", "Xenova/mms-tts-ara/resolve/main", "MMS Arabic: Meta AI (CC BY-NC 4.0)، نسخة ONNX من Xenova"),
+}
+def _oss_get(url, dest):
+    if os.path.exists(dest) and os.path.getsize(dest) > 1000: return dest
+    os.makedirs(OSS_DIR, exist_ok=True)
+    tmp = dest + ".part%d" % os.getpid()
+    r = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "futuretts/1.0"}), timeout=120)
+    with open(tmp, "wb") as f:
+        while True:
+            b = r.read(1 << 20)
+            if not b: break
+            f.write(b)
+    os.replace(tmp, dest); return dest
+def _oss_child(voice, text):
+    import wave, json as _j
+    kind, base = OSS_VOICES[voice][1], OSS_VOICES[voice][2]
+    out = io.BytesIO()
+    if kind == "p":
+        m = _oss_get(HFR + base + ".onnx", os.path.join(OSS_DIR, voice + ".onnx"))
+        _oss_get(HFR + base + ".onnx.json", m + ".json")
+        from piper import PiperVoice
+        v = PiperVoice.load(m)
+        with wave.open(out, "wb") as w: v.synthesize_wav(text, w)
+    else:
+        import numpy as np, onnxruntime as ort
+        m = _oss_get(HFR + base + "/onnx/model.onnx", os.path.join(OSS_DIR, "mms.onnx"))
+        vp = _oss_get(HFR + base + "/vocab.json", os.path.join(OSS_DIR, "mms_vocab.json"))
+        V = _j.load(open(vp)); allowed = set("انكعإغذةسرطختجظيد–صثأىضحه ءآبوملشقزؤف_ئ")
+        t = "".join(c for c in text.lower() if c in allowed).strip()
+        ids = []
+        for c in t: ids += [0, V[c]]
+        if not ids: raise RuntimeError("no arabic text")
+        ids.append(0)
+        so = ort.SessionOptions(); so.intra_op_num_threads = 1
+        sess = ort.InferenceSession(m, so, providers=["CPUExecutionProvider"])
+        a = np.array([ids], dtype=np.int64)
+        wav = sess.run(None, {"input_ids": a, "attention_mask": np.ones_like(a)})[0].reshape(-1)
+        pcm = (np.clip(wav, -1, 1) * 32767).astype(np.int16)
+        with wave.open(out, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000); w.writeframes(pcm.tobytes())
+    return out.getvalue()
+if __name__ == "__main__" and len(sys.argv) > 2 and sys.argv[1] == "--oss":
+    sys.stdout.buffer.write(_oss_child(sys.argv[2], sys.stdin.buffer.read().decode("utf-8"))); sys.stdout.flush(); os._exit(0)
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from collections import defaultdict, deque
+
+TOKEN = os.environ["BOT_TOKEN"]
+GKEYS = [k.strip() for k in os.environ.get("GEMINI_API_KEY", "").split(",") if k.strip()]
+SECRET = os.environ.get("WEBHOOK_SECRET", "hook")
+CHANNELS = [c.strip() for c in os.environ.get("REQUIRED_CHANNELS", "").split(",") if c.strip()]  # @name or -100id
+CH_LINKS = [c.strip() for c in os.environ.get("CHANNEL_LINKS", "").split(",") if c.strip()]
+BRAND = "تقنيات المستقبل"
+MODELS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"]
+API = f"https://api.telegram.org/bot{TOKEN}/"
+MAXCH = 900
+PER_MIN = 6
+
+VOICES = {
+ "Zephyr":"مشرق","Puck":"حماسي","Charon":"إخباري","Kore":"حازم","Fenrir":"متحمس","Leda":"شبابي",
+ "Orus":"حازم","Aoede":"خفيف","Callirrhoe":"مريح","Autonoe":"مشرق","Enceladus":"هامس","Iapetus":"واضح",
+ "Umbriel":"هادئ","Algieba":"ناعم","Despina":"ناعم","Erinome":"واضح","Algenib":"خشن","Rasalgethi":"إخباري",
+ "Laomedeia":"حماسي","Achernar":"رقيق","Alnilam":"حازم","Schedar":"متزن","Gacrux":"ناضج","Pulcherrima":"مباشر",
+ "Achird":"ودود","Zubenelgenubi":"عفوي","Vindemiatrix":"لطيف","Sadachbia":"نشيط","Sadaltager":"عالم","Sulafat":"دافئ"}
+STYLES = {"normal":("عادي",""),"slow":("بطيء","speaking slowly"),"fast":("سريع","speaking quickly"),
+ "news":("نشرة أخبار","like a professional news anchor"),"warm":("دافئ","warm and friendly"),
+ "calm":("هادئ","calm and relaxed"),"happy":("مبسوط","cheerful and excited")}
+
+state = {}  # uid -> {"voice","style"}
+SF = "state.json"
+SB_URL = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
+SB_KEY = os.environ.get("SUPABASE_KEY") or ""
+def sb_req(method, path, body=None, prefer=None):
+    if not SB_URL or not SB_KEY: return None
+    h = {"apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json"}
+    if prefer: h["Prefer"] = prefer
+    r = urllib.request.Request(SB_URL + path, json.dumps(body).encode() if body is not None else None, h, method=method)
+    return urllib.request.urlopen(r, timeout=20)
+def load_state():
+    global state
+    if SB_URL and SB_KEY:
+        try:
+            r = sb_req("GET", "/rest/v1/kv?k=eq.state&select=v")
+            rows = json.loads(r.read().decode())
+            if rows and rows[0].get("v"):
+                state = json.loads(rows[0]["v"]); return
+        except Exception: pass
+    try: state = json.load(open(SF))
+    except Exception: pass
+load_state()
+_save_lock = threading.Lock()
+def save():
+    try: json.dump(state, open(SF, "w"))
+    except Exception: pass
+    if SB_URL and SB_KEY:
+        try:
+            with _save_lock:
+                sb_req("POST", "/rest/v1/kv", {"k": "state", "v": json.dumps(state)}, prefer="resolution=merge-duplicates,return=minimal")
+        except Exception: pass
+def st(uid):
+    return state.setdefault(str(uid), {"voice":"g:Kore","style":"normal"})
+# ---- per-user API keys: encrypted at rest, bound to one user ----
+def _sk():
+    return hashlib.sha256((TOKEN + "|uk|v1").encode()).digest()
+def _ks(b):
+    k = _sk(); out = bytearray(); i = 0
+    while len(out) < len(b):
+        out += hashlib.sha256(k + i.to_bytes(4, "big")).digest(); i += 1
+    return bytes(x ^ y for x, y in zip(b, out))
+def enc(s):
+    return base64.b64encode(_ks(s.encode())).decode()
+def dec(s):
+    try: return _ks(base64.b64decode(s)).decode()
+    except Exception: return ""
+MAXKEYS = 5
+def ukey(uid, eng):
+    v = (state.get(str(uid)) or {}).get("keys", {}).get(eng)
+    if not v: return []
+    if isinstance(v, str): v = [v]
+    return [k for k in (dec(x) for x in v) if k]
+def add_ukey(uid, eng, key):
+    s = st(uid); ks = s.setdefault("keys", {})
+    cur = ks.get(eng) or []
+    if isinstance(cur, str): cur = [cur]
+    if enc(key) in cur or key in ukey(uid, eng): return "dup"
+    if len(cur) >= MAXKEYS: return "full"
+    cur.append(enc(key)); ks[eng] = cur; save(); return "ok"
+def set_ukey(uid, eng, key):
+    s = st(uid); ks = s.setdefault("keys", {})
+    if key: ks[eng] = [enc(key)]
+    else: ks.pop(eng, None)
+    save()
+def mask(k):
+    return (k[:4] + "\u2026" + k[-4:]) if len(k) > 12 else "\u2026" + k[-2:]
+def check_key(eng, key):
+    try:
+        if eng == "g":
+            r = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", headers={"x-goog-api-key": key, "User-Agent": "futuretts/1.0"})
+        elif eng == "q":
+            r = urllib.request.Request("https://api.groq.com/openai/v1/models", headers={"Authorization": "Bearer " + key, "User-Agent": "futuretts/1.0"})
+        else:
+            r = urllib.request.Request("https://api.elevenlabs.io/v1/user", headers={"xi-api-key": key, "User-Agent": "futuretts/1.0"})
+        return urllib.request.urlopen(r, timeout=20).status == 200
+    except Exception:
+        return False
+await_key = {}
+def _kline(name, lst):
+    return name + ": " + (("✅ " + str(len(lst)) + " من " + str(MAXKEYS) + " (" + "، ".join(mask(k) for k in lst) + ")") if lst else "❌ مش متسجل")
+def keys_text(uid):
+    return ("🔑 مفاتيحي\n\n"
+      "لو عندك مفاتيح API خاصة بيك، ضيفها هنا (لحد 5 مفاتيح لكل محرك). البوت هيستخدمها بالتبادل، ولو واحد خلص أو وقف بيكمل بالتاني.\n"
+      "المفاتيح بتتخزن مشفرة ولك انت بس، ومستخدمة بدون رصيد يومي من البوت.\n\n"
+      + _kline("Gemini", ukey(uid, "g")) + "\n" + _kline("Groq", ukey(uid, "q")) + "\n" + _kline("ElevenLabs", ukey(uid, "x")) + "\n\n"
+      "أصوات Gemini وGroq وElevenLabs بتشتغل بمفاتيحك انت بس. من غير مفتاح، البوت بيستخدم أصوات ViSCO-Ai وEdge. لمسح مفاتيح محرك، استخدم زر المسح تحت.")
+def keys_kb(uid):
+    def lab(n, e): return f"إضافة مفتاح {n} ({len(ukey(uid, e))}/{MAXKEYS})"
+    rows = [[{"text": lab("Gemini", "g"), "callback_data": "kg"}], [{"text": lab("Groq", "q"), "callback_data": "kq"}], [{"text": lab("ElevenLabs", "x"), "callback_data": "kx"}]]
+    if ukey(uid, "g"): rows.append([{"text": "مسح كل مفاتيح Gemini", "callback_data": "dg"}])
+    if ukey(uid, "q"): rows.append([{"text": "مسح كل مفاتيح Groq", "callback_data": "dq"}])
+    if ukey(uid, "x"): rows.append([{"text": "مسح كل مفاتيح ElevenLabs", "callback_data": "dx"}])
+    return {"inline_keyboard": rows}
+
+def tg(method, **p):
+    data = json.dumps(p).encode()
+    r = urllib.request.Request(API+method, data, {"Content-Type":"application/json"})
+    try:
+        return json.load(urllib.request.urlopen(r, timeout=30))
+    except urllib.error.HTTPError as e:
+        try: return json.load(e)
+        except Exception: return {"ok":False}
+    except Exception:
+        return {"ok":False}
+
+def tg_voice(chat_id, ogg, caption, reply_to, ext="ogg", ct="audio/ogg"):
+    method, field = "sendVoice", "voice"
+    try:
+        _p = subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-vn", "-c:a", "libmp3lame", "-b:a", "96k", "-ar", "44100", "-f", "mp3", "pipe:1"], input=ogg, capture_output=True, timeout=180, check=True)
+        if len(_p.stdout) > 1000: ogg = _p.stdout; ext = "mp3"; ct = "audio/mpeg"; method, field = "sendAudio", "audio"
+    except Exception:
+        import traceback as _tb; _tb.print_exc()
+    b = uuid.uuid4().hex
+    parts = []
+    def f(n, v): parts.append(f'--{b}\r\nContent-Disposition: form-data; name="{n}"\r\n\r\n{v}\r\n'.encode())
+    f("chat_id", chat_id); f("caption", caption); f("reply_to_message_id", reply_to); f("allow_sending_without_reply","true")
+    if method == "sendAudio": f("title", BRAND); f("performer", BRAND)
+    parts.append((f'--{b}\r\nContent-Disposition: form-data; name="{field}"; filename="tts.{ext}"\r\nContent-Type: {ct}\r\n\r\n').encode()+ogg+b"\r\n")
+    parts.append(f"--{b}--\r\n".encode())
+    r = urllib.request.Request(API+method, b"".join(parts), {"Content-Type":f"multipart/form-data; boundary={b}"})
+    try: return json.load(urllib.request.urlopen(r, timeout=180))
+    except Exception as e: return {"ok":False,"err":str(e)}
+
+import edge_tts
+EDGE = {}
+def load_edge():
+    try:
+        for v in asyncio.run(edge_tts.list_voices()):
+            EDGE[v["ShortName"]] = v
+    except Exception: pass
+RATES = {"slow":"-25%","fast":"+30%"}
+def edge_tts_run(text, voice, style):
+    async def go():
+        c = edge_tts.Communicate(text, voice, rate=RATES.get(style,"+0%"))
+        b = b""
+        async for ch in c.stream():
+            if ch["type"] == "audio": b += ch["data"]
+        return b
+    b = b""
+    for _ in range(3):
+        try: b = asyncio.run(go())
+        except Exception: b = b""
+        if b: break
+        time.sleep(1)
+    if not b: raise RuntimeError("empty")
+    return b, "audio/mpeg"
+LANGNAMES = {"ar":"العربية","en":"English","fr":"Français","de":"Deutsch","es":"Español","tr":"Türkçe","it":"Italiano","ru":"Русский","fa":"فارسی","ur":"اردو","hi":"हिन्दी","pt":"Português","id":"Indonesia","zh":"中文","ja":"日本語","ko":"한국어"}
+_ki = [0]
+_MS_SHAPE = [0]
+def _gbody(text, voice, style, speech, turns, shape):
+    if turns:
+        parts = []
+        for lab, t, stl in turns:
+            md = {"speaker": lab}
+            if stl: md["style"] = stl
+            parts.append({"text": t, "speech_metadata": md})
+        sc = speech
+        if shape == 1:
+            sc = {"multiSpeakerVoiceConfig": {"speakerVoiceConfigs": [{"speaker": c["speaker"], "voiceConfig": {"voice": c["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"]}} for c in speech["multiSpeakerVoiceConfig"]["speakerVoiceConfigs"]]}}
+    else:
+        part = {"text": text}
+        if style: part["speech_metadata"] = {"style": style}
+        parts = [part]
+        sc = {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}
+    return {"contents": [{"role": "user", "parts": parts}], "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": sc}}
+def gemini_tts(text, voice, style, own=None, speech=None, turns=None):
+    pool = own if (isinstance(own, list) and own) else [own] if (own and not isinstance(own, list)) else GKEYS
+    last = None
+    for model in MODELS:
+        for _ in range(len(pool)):
+            key = pool[_ki[0] % len(pool)]
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            shapes = [_MS_SHAPE[0], 1 - _MS_SHAPE[0]] if turns else [0]
+            for sh in shapes:
+                body = _gbody(text, voice, style, speech, turns, sh)
+                r = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type":"application/json","x-goog-api-key":key})
+                try:
+                    j = json.load(urllib.request.urlopen(r, timeout=90))
+                    for p in j["candidates"][0]["content"]["parts"]:
+                        if "inlineData" in p:
+                            if own and len(pool) > 1: _ki[0] += 1
+                            if turns: _MS_SHAPE[0] = sh
+                            return base64.b64decode(p["inlineData"]["data"]), p["inlineData"].get("mimeType","")
+                    last = "no audio"; break
+                except urllib.error.HTTPError as e:
+                    try: _b = e.read().decode("utf-8","replace")[:300]
+                    except Exception: _b = ""
+                    last = f"{e.code}"
+                    print("GEMINI_ERR", model, e.code, "shape", sh, _b.replace("\n"," "))
+                    if e.code == 400 and turns and sh == shapes[0]: continue
+                    _ki[0] += 1; break
+                except Exception as e:
+                    last = str(e); break
+    raise RuntimeError(last)
+
+def to_ogg(raw, mime):
+    if raw[:4] == b"OggS": return raw
+    if "mpeg" in mime: args = ["-f","mp3"]
+    elif raw[:4] == b"RIFF": args = ["-f","wav"]
+    else:
+        rate = "24000"
+        if "rate=" in mime: rate = mime.split("rate=")[1].split(";")[0]
+        args = ["-f","s16le","-ar",rate,"-ac","1"]
+    p = subprocess.run(["ffmpeg","-v","error","-i","pipe:0","-c:a","libopus","-b:a","48k","-f","ogg","pipe:1"][:2]+[] , input=raw, capture_output=True) if False else \
+        subprocess.run(["ffmpeg","-v","error"]+args+["-i","pipe:0","-c:a","libopus","-b:a","48k","-ar","48000","-f","ogg","pipe:1"], input=raw, capture_output=True)
+    if p.returncode: raise RuntimeError("ffmpeg")
+    return p.stdout
+
+def chunks(t, MAXCH=MAXCH):
+    out, cur = [], ""
+    for para in t.replace("\r","").split("\n"):
+        while len(para) > MAXCH:
+            cut = max(para.rfind(".",0,MAXCH), para.rfind("،",0,MAXCH), para.rfind(" ",0,MAXCH))
+            cut = cut if cut > 100 else MAXCH
+            out.append(para[:cut+1]); para = para[cut+1:]
+        if len(cur)+len(para)+1 > MAXCH and cur: out.append(cur); cur = ""
+        cur += (("\n" if cur else "")+para)
+    if cur.strip(): out.append(cur)
+    return [c for c in out if c.strip()]
+
+def is_member(uid):
+    for c in CHANNELS:
+        r = tg("getChatMember", chat_id=c, user_id=uid)
+        if not r.get("ok"): return None
+        if r["result"]["status"] in ("left","kicked"): return False
+    return True
+
+def gate_msg(chat_id):
+    rows = [[{"text":f"اشترك في قناة {i+1}" if len(CH_LINKS)>1 else "اشترك في القناة","url":l}] for i,l in enumerate(CH_LINKS)]
+    rows.append([{"text":"✅ تم الاشتراك، تحقق","callback_data":"chk"}])
+    tg("sendMessage", chat_id=chat_id, text=f"أهلاً بك في بوت تحويل النص إلى صوت من {BRAND}.\nعشان تستخدم البوت لازم تشترك في القناة الأول، وبعدها اضغط زر التحقق.", reply_markup={"inline_keyboard":rows})
+
+C_WA = "https://wa.me/201025750695"
+C_TG = "https://t.me/+201025750695"
+G_WA = "https://chat.whatsapp.com/Lc80q70aLPTGel7wv8G0dh?s=cl&p=a&iam=2"
+G_TG = "https://t.me/euvsugxaj"
+def contact_kb():
+    return {"inline_keyboard":[
+        [{"text":"\U0001F4E2 تقنيات المستقبل تليجرام","url":G_TG}],
+        [{"text":"\U0001F4AC تقنيات المستقبل واتساب","url":G_WA}],
+        [{"text":"\U0001F468\u200D\U0001F4BB تواصل مع المطور","url":C_TG}],
+    ]}
+CONTACT_TEXT = "\U0001F4DE تواصل\n\nاختار من الأزرار:"
+HELP = ("\U0001F399 أهلاً بك في بوت تقنيات المستقبل لتحويل النص إلى كلام\n\n"
+ "ابعت أي نص بالعربي أو أي لغة، وهرجعه لك رسالة صوتية.\n\n"
+ "\U0001F539 /voice اختيار اللغة والصوت (أكتر من 340 صوت عربي وعالمي)\n"
+ "\U0001F539 /style اختيار طريقة الإلقاء\n"
+ "\U0001F4DE /contact أو زر «تواصل» تحت: واتساب وتيليجرام ورقم الهاتف\n"
+ "\U0001F511 /keys أو زر «مفاتيحي» تحت: تحط مفتاحك الخاص لـ Gemini أو Groq أو ElevenLabs (اختياري، بيتخزن مشفر وبس ليك)\n"
+ "\U0001F3AD /multi وضع الحوار: كل شخصية بصوت مختلف (اختياري)\n" 
+ "\U0001F3B5 /music موسيقى خلفية، و /effects مؤثرات مثل [باب] (اختياري)\n" 
+ "\U0001F539 /help المساعدة\n\n"
+ "\U0001F4E2 انضم لمجتمع تقنيات المستقبل:\n"
+ "تيليجرام: https://t.me/euvsugxaj\n"
+ "واتساب: https://chat.whatsapp.com/Lc80q70aLPTGel7wv8G0dh?s=cl&p=a&iam=2")
+
+GEM_F = {"Achernar","Aoede","Autonoe","Callirrhoe","Despina","Erinome","Gacrux","Kore","Laomedeia","Leda","Pulcherrima","Sulafat","Vindemiatrix","Zephyr"}
+def gwho(n): return "بنت" if n in GEM_F else "ولد"
+VOXA_G = {"sarah":"بنت","adrian":"ولد","yiyi":"بنت","issam":"ولد","huda":"بنت","ads":"","amr":"ولد","ghla":"","egyptianm":"ولد","yemenm":"ولد"}
+OSS_G = {"kareem":"ولد","clartts":"ولد","emirati":"بنت","mms":"غير محدد"}
+def disp(vid):
+    if vid.startswith("q:"):
+        lg, vn = vid[2:].split("-", 1); return "Groq " + vn
+    if vid.startswith("g:"): return "Gemini "+vid[2:]
+    if vid.startswith("v:"):
+        _v = vid[2:]; return "ViSCO-Ai " + _v + " (" + (VOXA_G.get(_v) or "غير محدد") + ")"
+    if vid.startswith("o:"):
+        _o = vid[2:]; return OSS_VOICES[_o][0].split(" (")[0] + (" - Meta MMS (CC BY-NC 4.0)" if _o == "mms" else " - Aether Voices") + " (" + OSS_G.get(_o, "غير محدد") + ")"
+    if vid.startswith("x:"): return "ElevenLabs " + ELEVEN_VOICES.get(vid[2:], "").split(" ")[0]
+    v = EDGE.get(vid[2:]); return (v["ShortName"] if v else vid[2:])
+ARC = {"EG":"مصر","SA":"السعودية","AE":"الإمارات","KW":"الكويت","QA":"قطر","BH":"البحرين","OM":"عمان","JO":"الأردن","LB":"لبنان","SY":"سوريا","IQ":"العراق","YE":"اليمن","LY":"ليبيا","TN":"تونس","DZ":"الجزائر","MA":"المغرب","PS":"فلسطين","SD":"السودان"}
+def kb_rows(items, per=2):
+    return [items[i:i+per] for i in range(0,len(items),per)]
+def lang_codes():
+    codes = sorted({k.split("-")[0] for k in EDGE})
+    main = [c for c in LANGNAMES if c in codes]
+    rest = [c for c in codes if c not in LANGNAMES]
+    return main, rest
+def lang_kb(page=0):
+    main, rest = lang_codes()
+    if page == 0:
+        its=[{"text":LANGNAMES[c],"callback_data":"L:"+c} for c in main]
+        if rest: its.append({"text":"لغات أخرى","callback_data":"lp:1"})
+        return {"inline_keyboard":kb_rows(its)+[[{"text":"\U0001F511 مفاتيحي (API keys)","callback_data":"mk"},{"text":"\U0001F4DE تواصل","callback_data":"ct"}]]}
+    its=[{"text":c,"callback_data":"L:"+c} for c in rest]
+    return {"inline_keyboard":kb_rows(its,3)+[[{"text":"رجوع للغات الأساسية","callback_data":"lp:0"}]]}
+def edge_label(k,v):
+    p=k.split("-"); name=p[2].replace("Neural","") if len(p)>2 else k
+    who="رجل" if v["Gender"]=="Male" else "امرأة"
+    if p[0]=="ar": return f"{name} - {ARC.get(p[1],p[1])} - {who}"
+    return f"{name} ({p[1]}) - {who}"
+def voice_kb(lang, uid=None):
+    its=[{"text":"⭐ أصوات Gemini الطبيعية","callback_data":"G:"+lang}]
+    its.append({"text":"🌌 Aether Voices (4 أصوات)","callback_data":"O:"+lang})
+    if VOXA_KEY: its.append({"text":"🌟 ViSCO-Ai (10 أصوات)","callback_data":"V:"+lang})
+    if (GROQ_KEYS or (uid and ukey(uid,"q"))) and lang in GROQ_VOICES: its.append({"text":"🎙 أصوات Groq" + (" (لهجة سعودية)" if lang=="ar" else ""),"callback_data":"Q:"+lang})
+    if ELEVEN_KEYS or (uid and ukey(uid,"x")): its.append({"text":"🎧 أصوات ElevenLabs (إنجليزي أساسًا)","callback_data":"X:"+lang})
+    its+=[{"text":edge_label(k,v),"callback_data":"v:e:"+k} for k,v in EDGE.items() if k.startswith(lang+"-")]
+    return {"inline_keyboard":kb_rows(its[:90],1)+[[{"text":"رجوع لاختيار اللغة","callback_data":"lp:0"}]]}
+def gem_kb(lang):
+    its=[{"text":f"{n} - {VOICES[n]} ({gwho(n)})","callback_data":"v:g:"+n} for n in VOICES]
+    return {"inline_keyboard":kb_rows(its,2)+[[{"text":"رجوع لأصوات اللغة","callback_data":"L:"+lang}]]}
+def groq_kb(lang):
+    its=[{"text":lab,"callback_data":f"v:q:{lang}-{k}"} for k,lab in GROQ_VOICES[lang][1].items()]
+    return {"inline_keyboard":kb_rows(its,2)+[[{"text":"رجوع لأصوات اللغة","callback_data":"L:"+lang}]]}
+def cur_lang(uid):
+    s = st(uid); v = s.get("voice", "")
+    if v.startswith("q:") or v.startswith("e:"):
+        return v[2:].split("-")[0]
+    return s.get("lang") or "ar"
+def after_kb():
+    return {"inline_keyboard":[[{"text":"تغيير الصوت","callback_data":"chv"},{"text":"تغيير اللغة","callback_data":"lp:0"}],
+                               [{"text":"\U0001F511 مفاتيحي (API keys)","callback_data":"mk"},{"text":"\U0001F4DE تواصل","callback_data":"ct"}]]}
+def show(q_or_chat, text, kb, q=None):
+    if q:
+        r = tg("editMessageText", chat_id=q["message"]["chat"]["id"], message_id=q["message"]["message_id"], text=text, reply_markup=kb)
+        if r.get("ok"): return
+    tg("sendMessage", chat_id=q_or_chat, text=text, reply_markup=kb)
+LANG_PROMPT = "اختار اللغة اللي عايز تحول بيها النص لصوت:"
+def style_kb():
+    return {"inline_keyboard":[[{"text":v[0],"callback_data":"s:"+k}] for k,v in STYLES.items()]}
+
+hist = defaultdict(deque)
+def limited(uid):
+    now = time.time(); d = hist[uid]
+    while d and now-d[0] > 60: d.popleft()
+    if len(d) >= PER_MIN: return True
+    d.append(now); return False
+
+MAXTOTAL = 15000
+USER_Q = int(os.environ.get("GEMINI_USER_DAILY_CHARS", "3000"))      # Gemini chars per user per day (0 = unlimited)
+GLOBAL_Q = int(os.environ.get("GEMINI_GLOBAL_DAILY_CHARS", "12000"))  # Gemini chars for all users per day (0 = unlimited)
+GROQ_KEYS = [k.strip() for k in os.environ.get("GROQ_API_KEY", "").split(",") if k.strip()]
+GROQ_USER_Q = int(os.environ.get("GROQ_USER_DAILY_CHARS", "600"))
+GROQ_GLOBAL_Q = int(os.environ.get("GROQ_GLOBAL_DAILY_CHARS", "3000"))
+GROQ_VOICES = {"ar": ("canopylabs/orpheus-arabic-saudi", {"abdullah":"عبدالله (رجل)","fahad":"فهد (رجل)","sultan":"سلطان (رجل)","lulwa":"لولوة (امرأة)","noura":"نورة (امرأة)","aisha":"عائشة (امرأة)"}),
+               # English Orpheus needs the org admin to accept Groq's terms before the API accepts it.
+               # Re-enable this line once that is done: the voices are ready.
+               # "en": ("canopylabs/orpheus-v1-english", {"autumn":"Autumn (F)","diana":"Diana (F)","hannah":"Hannah (F)","austin":"Austin (M)","daniel":"Daniel (M)","troy":"Troy (M)"}),
+               }
+_gi = [0]
+def groq_tts(text, lang, voice, own=None):
+    model = GROQ_VOICES[lang][0]
+    pool = own if (isinstance(own, list) and own) else [own] if (own and not isinstance(own, list)) else GROQ_KEYS
+    last = None
+    for _ in range(len(pool)):
+        key = pool[_gi[0] % len(pool)]
+        body = {"model": model, "input": text, "voice": voice, "response_format": "wav"}
+        r = urllib.request.Request("https://api.groq.com/openai/v1/audio/speech", json.dumps(body).encode(),
+                                   {"Content-Type": "application/json", "Authorization": "Bearer " + key, "User-Agent": "futuretts/1.0"})
+        try:
+            _o = urllib.request.urlopen(r, timeout=90).read()
+            if own and len(pool) > 1: _gi[0] += 1
+            return _o, "audio/wav"
+        except urllib.error.HTTPError as e:
+            try: last = str(e.code) + ":" + e.read().decode()[:160]
+            except Exception: last = str(e.code)
+            if e.code in (429, 403, 401): _gi[0] += 1
+        except Exception as e:
+            last = str(e)
+    raise RuntimeError(last)
+ELEVEN_KEYS = [k.strip() for k in os.environ.get("ELEVEN_API_KEY", "").split(",") if k.strip()]
+ELEVEN_USER_Q = int(os.environ.get("ELEVEN_USER_DAILY_CHARS", "200"))
+ELEVEN_GLOBAL_Q = int(os.environ.get("ELEVEN_GLOBAL_DAILY_CHARS", "330"))
+ELEVEN_VOICES = {"CwhRBWXzGAHq8TQ4Fs17":"Roger (رجل)","JBFqnCBsd6RMkjVDRZzb":"George (رجل)","nPczCjzI2devNBz1zQrb":"Brian (رجل)","onwK4e9ZLuTAKqWW03F9":"Daniel (رجل)","cjVigY5qzO86Huf0OWal":"Eric (رجل)","pqHfZKP75CvOlQylNhV4":"Bill (رجل)","EXAVITQu4vr4xnSDxMaL":"Sarah (امرأة)","XrExE9yKIg1WjnnlVkGX":"Matilda (امرأة)","pFZP5JQG7iQjIQuC4Bku":"Lily (امرأة)","Xb7hH8MSUJpSbSDYk0k2":"Alice (امرأة)","cgSgspJ2msm6clMCkdW9":"Jessica (امرأة)","hpp4J3VqNfWAUOO0d1Us":"Bella (امرأة)",
+ "FGY2WhTYpPnrIDTdsKH5":"Laura (امرأة)","IKne3meq5aSn9XLyUdCD":"Charlie (رجل)","N2lVS1w4EtoT3dr4eOWO":"Callum (رجل)","SAz9YHcvj6GT2YYXdXww":"River (محايد)","SOYHLrjzK2X1ezoPC6cr":"Harry (رجل)","TX3LPaxmHKxFdv7VOQHJ":"Liam (رجل)","bIHbv24MWmeRgasZH58o":"Will (رجل)","iP95p4xoKVk53GoZ742B":"Chris (رجل)","pNInz6obpgDQGcFmaJgB":"Adam (رجل)"}
+_ei = [0]
+eusage = {"day": "", "u": {}, "g": 0}
+def eleven_tts(text, vid, own=None):
+    pool = own if (isinstance(own, list) and own) else [own] if (own and not isinstance(own, list)) else ELEVEN_KEYS
+    last = None
+    for _ in range(len(pool)):
+        key = pool[_ei[0] % len(pool)]
+        body = {"text": text, "model_id": "eleven_multilingual_v2"}
+        r = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{vid}?output_format=mp3_44100_64", json.dumps(body).encode(),
+                                   {"Content-Type": "application/json", "xi-api-key": key, "User-Agent": "futuretts/1.0"})
+        try:
+            _o = urllib.request.urlopen(r, timeout=90).read()
+            if own and len(pool) > 1: _ei[0] += 1
+            return _o, "audio/mpeg"
+        except urllib.error.HTTPError as e:
+            last = str(e.code)
+            if e.code in (401, 402, 403, 429): _ei[0] += 1
+        except Exception as e:
+            last = str(e)
+    raise RuntimeError(last)
+def eleven_ok(uid, n):
+    d = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7200))
+    if eusage["day"] != d: eusage.update(day=d, u={}, g=0)
+    if not ELEVEN_KEYS: return "off"
+    if ELEVEN_USER_Q and eusage["u"].get(uid, 0) + n > ELEVEN_USER_Q: return "user"
+    if ELEVEN_GLOBAL_Q and eusage["g"] + n > ELEVEN_GLOBAL_Q*len(ELEVEN_KEYS): return "global"
+    return None
+def eleven_add(uid, n): eusage["u"][uid] = eusage["u"].get(uid, 0) + n; eusage["g"] += n
+def eleven_kb(lang):
+    its=[{"text":lab,"callback_data":"v:x:"+k} for k,lab in ELEVEN_VOICES.items()]
+    return {"inline_keyboard":kb_rows(its,2)+[[{"text":"رجوع لأصوات اللغة","callback_data":"L:"+lang}]]}
+gusage = {"day": "", "u": {}, "g": 0}
+
+VOXA_URL = os.environ.get("VOXA_URL", "https://viscodev.x10.mx/live-speech/api.php")
+VOXA_KEY = os.environ.get("VOXA_KEY", "")
+VOXA_USER_Q = int(os.environ.get("VOXA_USER_DAILY_CHARS", "4000"))
+VOXA_VOICES = {"sarah":"sarah (كل اللغات)","adrian":"adrian (كل اللغات)","yiyi":"yiyi","issam":"issam","huda":"huda","ads":"ads","amr":"amr","ghla":"ghla","egyptianm":"egyptianm (مصري)","yemenm":"yemenm (يمني)"}
+vusage = {"day": "", "u": {}}
+
+OSS_USER_Q = int(os.environ.get("OSS_USER_DAILY_CHARS", "3000"))
+ousage = {"day": "", "u": {}}
+osem = threading.Semaphore(1)
+def oss_ok(uid, n):
+    d = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7200))
+    if ousage["day"] != d: ousage.update(day=d, u={})
+    if OSS_USER_Q and ousage["u"].get(uid, 0) + n > OSS_USER_Q: return "user"
+    return None
+def oss_add(uid, n): ousage["u"][uid] = ousage["u"].get(uid, 0) + n
+def oss_tts(text, voice):
+    if not osem.acquire(timeout=45): raise RuntimeError("busy")
+    try:
+        p = subprocess.run([sys.executable, os.path.abspath(__file__), "--oss", voice], input=text.encode("utf-8"), capture_output=True, timeout=150)
+        if p.returncode or p.stdout[:4] != b"RIFF": raise RuntimeError("oss failed")
+        return p.stdout, "audio/wav"
+    finally: osem.release()
+def oss_kb(lang):
+    its=[{"text":v[0] + ("" if ("رجل" in v[0] or "امرأة" in v[0]) else " (" + OSS_G.get(k, "غير محدد") + ")"),"callback_data":"v:o:"+k} for k,v in OSS_VOICES.items()]
+    return {"inline_keyboard":kb_rows(its,1)+[[{"text":"رجوع لأصوات اللغة","callback_data":"L:"+lang}]]}
+OSS_CREDITS = "المصادر:\n" + "\n".join("• "+v[3] for v in OSS_VOICES.values())
+vsem = threading.Semaphore(2)
+def voxa_ok(uid, n):
+    d = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7200))
+    if vusage["day"] != d: vusage.update(day=d, u={})
+    if not VOXA_KEY: return "off"
+    if VOXA_USER_Q and vusage["u"].get(uid, 0) + n > VOXA_USER_Q: return "user"
+    return None
+def voxa_add(uid, n): vusage["u"][uid] = vusage["u"].get(uid, 0) + n
+def voxa_tts(text, voice):
+    q = VOXA_URL + "?" + urllib.parse.urlencode({"text": text, "voice": voice, "key": VOXA_KEY})
+    last = None
+    with vsem:
+        for a in range(3):
+            try:
+                r = urllib.request.urlopen(urllib.request.Request(q, headers={"User-Agent": "futuretts/1.0"}), timeout=90).read().decode("utf-8", "replace")
+                out = b""
+                for line in r.splitlines():
+                    if line.startswith("data:"):
+                        try: j = json.loads(line[5:].strip())
+                        except Exception: continue
+                        if j.get("audio_base64"): out += base64.b64decode(j["audio_base64"])
+                if len(out) > 500 and out[:4] == b"OggS": return out, "audio/ogg"
+                last = "empty"
+            except Exception as e: last = str(e)
+            time.sleep(1.5)
+    raise RuntimeError(last)
+def vox_kb(lang):
+    its=[{"text":lab + " - " + (VOXA_G.get(k) or "غير محدد"),"callback_data":"v:v:"+k} for k,lab in VOXA_VOICES.items()]
+    return {"inline_keyboard":kb_rows(its,2)+[[{"text":"رجوع لأصوات اللغة","callback_data":"L:"+lang}]]}
+def groq_ok(uid, n):
+    d = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7200))
+    if gusage["day"] != d: gusage.update(day=d, u={}, g=0)
+    if not GROQ_KEYS: return "off"
+    if GROQ_USER_Q and gusage["u"].get(uid, 0) + n > GROQ_USER_Q: return "user"
+    if GROQ_GLOBAL_Q and gusage["g"] + n > GROQ_GLOBAL_Q*len(GROQ_KEYS): return "global"
+    return None
+def groq_add(uid, n): gusage["u"][uid] = gusage["u"].get(uid, 0) + n; gusage["g"] += n
+usage = {"day": "", "u": {}, "g": 0}
+def _day():
+    d = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7200))
+    if usage["day"] != d: usage.update(day=d, u={}, g=0)
+def gem_ok(uid, n):
+    _day()
+    if USER_Q and usage["u"].get(uid, 0) + n > USER_Q: return "user"
+    if GLOBAL_Q and usage["g"] + n > GLOBAL_Q*len(GKEYS): return "global"
+    return None
+def gem_add(uid, n):
+    _day(); usage["u"][uid] = usage["u"].get(uid, 0) + n; usage["g"] += n
+def edge_fallback(s):
+    l = s.get("lang") or "ar"
+    if l == "ar": return "e:ar-EG-SalmaNeural"
+    for k in EDGE:
+        if k.startswith(l + "-"): return "e:" + k
+    return "e:ar-EG-SalmaNeural"
+OWNER_IDS = [x.strip() for x in os.environ.get("OWNER_IDS", "").split(",") if x.strip()]
+def is_owner(uid):
+    return (not OWNER_IDS) or (str(uid) in OWNER_IDS)
+GSTAT_LOG = {"429": 0, "other": 0, "ok": 0}
+def _gtest(k, model):
+    body = {"contents":[{"parts":[{"text":"ok"}]}],"generationConfig":{"responseModalities":["AUDIO"],"speechConfig":{"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":"Kore"}}}}}
+    r = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % model, json.dumps(body).encode(), {"Content-Type":"application/json","x-goog-api-key":k})
+    try:
+        urllib.request.urlopen(r, timeout=30).read(); return "شغال (صوت اتولد)"
+    except urllib.error.HTTPError as e:
+        try: j = json.loads(e.read().decode("utf-8","replace")).get("error", {})
+        except Exception: j = {}
+        det = []
+        for d in j.get("details", []):
+            if d.get("retryDelay"): det.append("retry " + str(d["retryDelay"]))
+            for v in d.get("violations", []): det.append(str(v.get("quotaId") or v.get("quotaMetric") or "")[:70])
+        return "HTTP %s %s %s | %s" % (e.code, j.get("status",""), " ".join(det), (lambda m: m[m.find("Quota exceeded"):][:380] if "Quota exceeded" in m else m[:160])(str(j.get("message",""))).replace("\n"," "))
+    except Exception as e: return "خطأ " + type(e).__name__ + " " + str(e)[:60]
+def gstatus_text(uid=None):
+    from concurrent.futures import ThreadPoolExecutor
+    _own = ukey(uid, "g") if uid else []
+    items = [("مفتاحك %d (%s)" % (n, mask(k)), k) for n, k in enumerate(_own, 1)]
+    out = ["Gemini: %d مفتاح مشترك + %d مفتاح خاص بيك" % (len(GKEYS), len(_own)), "حروف اليوم: %s | مستخدمين نشطين: %s" % (gusage.get("g"), len(gusage.get("u", {})))]
+    jobs = [(lab, k, m) for lab, k in items for m in MODELS] + [("مشترك %d" % n, k, MODELS[0]) for n, k in enumerate(GKEYS[:3], 1)]
+    with ThreadPoolExecutor(8) as ex: res = list(ex.map(lambda j: _gtest(j[1], j[2]), jobs))
+    for (lab, k, m), r in zip(jobs, res): out.append("%s [%s]: %s" % (lab, m, r))
+    return "\n".join(out)
+def _gproj(k):
+    try:
+        r = urllib.request.Request("https://youtube.googleapis.com/youtube/v3/videoCategories?part=snippet&regionCode=US&key=" + k, headers={"User-Agent":"futuretts/1.0"})
+        urllib.request.urlopen(r, timeout=25).read(); return "مفتوح (مفيش رقم)"
+    except urllib.error.HTTPError as e:
+        b = e.read().decode("utf-8","replace")
+        m = _re.search(r"project[ =:/]+(\d{6,15})", b)
+        return ("project " + m.group(1)) if m else "HTTP %s بدون رقم مشروع: %s" % (e.code, _re.sub(r"\s+", " ", b)[:120])
+    except Exception as e: return "خطأ " + type(e).__name__
+def gproj_text(uid):
+    from concurrent.futures import ThreadPoolExecutor
+    own = ukey(uid, "g")
+    items = [("مفتاحك %d (%s)" % (n, mask(k)), k) for n, k in enumerate(own, 1)] + [("مشترك %d (%s)" % (n, mask(k)), k) for n, k in enumerate(GKEYS, 1)]
+    with ThreadPoolExecutor(8) as ex: res = list(ex.map(lambda it: _gproj(it[1]), items))
+    groups = {}
+    for (lab, k), r in zip(items, res): groups.setdefault(r, []).append(lab)
+    out = ["%s: %s" % (r, "، ".join(v)) for r, v in groups.items()]
+    return "\n".join(out)
+def stats_text():
+    uids = [k for k in state.keys() if not k.startswith("__")]
+    own = sum(1 for k in uids if (state.get(k) or {}).get("keys"))
+    return ("\U0001F4CA إحصائيات البوت\n\n"
+      f"\u2022 المستخدمين المسجلين: {len(uids)}\n"
+      f"\u2022 استخدموا البوت النهارده: {len(usage['u'])}\n"
+      f"\u2022 حروف Gemini النهارده: {usage['g']}\n"
+      f"\u2022 عندهم مفاتيح خاصة: {own}\n"
+      f"\u2022 مفاتيح Gemini في السيرفر: {len(GKEYS)}\n\n"
+      + ("البيانات محفوظة بشكل دائم في قاعدة البيانات، ومش بتتمسح مع تحديث البوت." if (SB_URL and SB_KEY) else "تنبيه: التخزين الدائم مش متظبط، والعدد ده من آخر تشغيل بس."))
+def quota_text(uid):
+    _day(); left = max(0, USER_Q - usage["u"].get(uid, 0)) if USER_Q else None
+    return "أصوات Gemini وGroq وElevenLabs بتشتغل بمفاتيحك الخاصة (من /keys) ومن غير رصيد يومي من البوت.\nمن غير مفتاح، البوت بيستخدم أصوات ViSCO-Ai وEdge، وEdge مفتوحة بدون حد."
+def merge_ogg(parts):
+    if len(parts) == 1: return parts[0]
+    d = tempfile.mkdtemp(); names = []
+    for k, b in enumerate(parts):
+        p = os.path.join(d, f"{k}.ogg"); open(p, "wb").write(b); names.append(p)
+    lst = os.path.join(d, "l.txt"); open(lst, "w").write("".join(f"file '{n}'\n" for n in names))
+    out = os.path.join(d, "o.ogg")
+    r = subprocess.run(["ffmpeg","-v","error","-f","concat","-safe","0","-i",lst,"-c","copy",out], capture_output=True)
+    if r.returncode: raise RuntimeError("merge")
+    return open(out, "rb").read()
+
+GFEM = {"Kore","Zephyr","Aoede","Leda","Callirrhoe","Autonoe","Despina","Erinome","Laomedeia","Achernar","Gacrux","Pulcherrima","Vindemiatrix","Sulafat","Algieba"}
+def vox_fb(c, vid, fem=None):
+    """ViSCO-Ai fallback voice with the same gender; raises if unavailable"""
+    if not VOXA_KEY: raise RuntimeError("novox")
+    if fem is None:
+        n = vid.split(":",1)[-1]
+        fem = n in GFEM or any(x in n.lower() for x in ("lulwa","noura","aisha","sarah","huda","emirati","mms")) or vid in (POOLS.get(vid[:1], ([],[]))[1])
+    if is_latin(c): v = "sarah" if fem else "adrian"
+    else: v = "huda" if fem else "egyptianm"
+    return voxa_tts(c, v)
+def one_chunk(c, vid, style, allow_fb, own=None):
+    gstyle = STYLES[style][1]
+    if vid.startswith("e:"):
+        try: return edge_tts_run(c, vid[2:], style)
+        except Exception:
+            if not allow_fb: raise
+            return gemini_tts(c, "Kore", gstyle, own)
+    for attempt in range(3):
+        try: return gemini_tts(c, vid[2:], gstyle, own)
+        except Exception:
+            time.sleep(8 if attempt < 2 else 0)
+    if not allow_fb: raise RuntimeError("gemini")
+    try: return vox_fb(c, vid)
+    except Exception: pass
+    return edge_tts_run(c, "ar-EG-SalmaNeural", style)
+
+import re as _re
+FEM = set("سارة ساره سارا مريم منى منة نور نورا هدى هبة هبه فاطمة فاطمه عائشة عايشة ليلى سلمى سلمي نادية رنا دينا ياسمين ملك أمل امل شيماء شروق رحاب نهى آية اية بنت ست الأم الام الجدة جدتي ماما امي أمي البنت sarah sara mary maria mona noor nour layla leila salma lina emma anna girl woman mom mother she".split())
+MAL = set("ولد الولد الراوي الأب الاب بابا ابي أبي الجد boy man dad father narrator".split())
+MV = ["ar-EG-ShakirNeural","ar-SA-HamedNeural","ar-AE-HamdanNeural","ar-JO-TaimNeural"]
+FV = ["ar-EG-SalmaNeural","ar-SA-ZariyahNeural","ar-AE-FatimaNeural","ar-JO-SanaNeural"]
+MVE = ["en-US-GuyNeural","en-GB-RyanNeural"]; FVE = ["en-US-JennyNeural","en-GB-SoniaNeural"]
+SPK = _re.compile(r"^\s*[-\u2022*]?\s*([^:\uff1a\n]{1,25}?)\s*[:\uff1a]\s*(.+)$")
+def parse_multi(text):
+    out = []
+    for ln in text.replace("\r","").split("\n"):
+        if not ln.strip(): continue
+        mm = SPK.match(ln)
+        if mm and len(FXTAG.sub("", mm.group(1)).split()) <= 3 and FXTAG.sub("", mm.group(1)).strip():
+            _pre = " ".join(FXTAG.findall(mm.group(1))); _pre = ("".join(f"[{x}]" for x in FXTAG.findall(mm.group(1))) + " ") if _pre else ""
+            out.append((FXTAG.sub("", mm.group(1)).strip(), _pre + mm.group(2).strip()))
+        elif out: out[-1] = (out[-1][0], out[-1][1] + " " + ln.strip())
+        else: out.append(("الراوي", ln.strip()))
+    return out
+def is_fem(name):
+    n = name.strip().lower().strip("()")
+    if n in FEM: return True
+    if n in MAL: return False
+    return n.endswith(("ة","a","ه")) and n not in ("بابا","عبده")
+def is_latin(t):
+    a = sum(1 for ch in t if ch.isalpha()); l = sum(1 for ch in t if ch.isascii() and ch.isalpha())
+    return a > 0 and l / a > 0.6
+MUSIC = {"energetic": ["حماسي", "https://opengameart.org/sites/default/files/megasong_0.mp3", "https://opengameart.org/content/megasong", "Megasong", "emmama"], "calm": ["هادي", "https://opengameart.org/sites/default/files/007_Synthwave_421k.mp3", "https://opengameart.org/content/calm-relax-1-synthwave-421k", "Calm Relax 1 (Synthwave 421k)", "cynicmusic"], "sad": ["حزين", "https://opengameart.org/sites/default/files/Snowfall%20%28Looped%20ver.%29_0.ogg", "https://opengameart.org/content/snowfall", "Snowfall", "kistol"], "epic": ["ملحمي", "https://opengameart.org/sites/default/files/Juhani%20Junkala%20-%20Epic%20Boss%20Battle%20%5BSeamlessly%20Looping%5D.wav", "https://opengameart.org/content/boss-battle-music", "Boss Battle Music", "subspaceaudio"], "battle": ["قتالي", "https://opengameart.org/sites/default/files/CleytonRX%20-%20Battle%20RPG%20Theme_1.mp3", "https://opengameart.org/content/boss-battle-theme", "Boss Battle Theme", "cleytonkauffman"], "suspense": ["تشويق وغموض", "https://opengameart.org/sites/default/files/Night%20of%20the%20Streets_0.mp3", "https://opengameart.org/content/night-of-the-streets-horrorsuspense", "Night of the Streets [Horror/Suspense]", "nene"], "lofi": ["لو-فاي هادئ", "https://opengameart.org/sites/default/files/ChillLofiR_0.mp3", "https://opengameart.org/content/chill-lofi-inspired", "Chill lofi inspired", "omfgdude"], "kids": ["أطفال ومرح", "https://opengameart.org/sites/default/files/carnivalrides.ogg", "https://opengameart.org/content/carnival-rides", "Carnival Rides", "%C3%A9crivain"], "victory": ["انتصار وإيجابي", "https://opengameart.org/sites/default/files/ForgottenVictory.ogg", "https://opengameart.org/content/forgotten-victory", "Forgotten Victory", "yd"], "serene": ["تأمل وصفاء", "https://opengameart.org/sites/default/files/025_A_New_Town.mp3", "https://opengameart.org/content/a-new-town-rpg-theme", "A New Town (RPG Theme)", "cynicmusic"]}
+FX = {"door": ["باب", ["باب", "door"], "https://opengameart.org/sites/default/files/door_preview.ogg", "https://opengameart.org/content/4-door-closes", 3.0, 0.8, "4 Door Closes", "starninjas"], "steps": ["خطوات", ["خطوات", "steps"], "https://opengameart.org/sites/default/files/01-footstep.ogg", "https://opengameart.org/content/footsteps-0", 2.0, 0.9, "Footsteps", "gboxmikefozzy"], "wind": ["رياح", ["رياح", "wind"], "https://opengameart.org/sites/default/files/wind%20woosh%20loop.ogg", "https://opengameart.org/content/wind-whoosh-loop", 3.5, 0.5, "wind whoosh loop", "sketchman3"], "applause": ["تصفيق", ["تصفيق", "applause"], "https://opengameart.org/sites/default/files/applause-clapping-church-crowd-immersive.wav", "https://opengameart.org/content/applause-in-a-large-hall-or-church", 4.0, 0.6, "Applause in a large hall or church", "expl0it3r"], "rain": ["مطر", ["مطر", "rain"], "https://opengameart.org/sites/default/files/audio_preview/1_7.mp3.ogg", "https://opengameart.org/content/rain-loopable", 6.0, 0.5, "Rain (loopable)", "ylmir"], "birds": ["طيور", ["طيور", "birds"], "https://opengameart.org/sites/default/files/birds-isaiah658_0.ogg", "https://opengameart.org/content/ambient-bird-sounds", 6.0, 0.5, "Ambient Bird Sounds", "isaiah658"], "car": ["سيارة", ["سيارة", "car"], "https://opengameart.org/sites/default/files/car_acceleration.ogg", "https://opengameart.org/content/car-sound-effects-pack-low-quality", 3.0, 0.7, "Car Sound Effects Pack (Low Quality)", "ggbotnet"], "phone": ["جرس الباب", ["جرس الباب", "doorbell"], "https://opengameart.org/sites/default/files/doorbell-old-tring.ogg", "https://opengameart.org/content/doorbell-ring", 4.3, 0.8, "Doorbell ring", "?"], "bell": ["جرس", ["جرس", "bell"], "https://opengameart.org/sites/default/files/24.wav", "https://opengameart.org/content/bell-arpeggio-24", 2.6, 0.7, "Bell Arpeggio 24", "cynicmusic"], "water": ["قطرات ماء", ["قطرات", "ماء", "water"], "https://opengameart.org/sites/default/files/audio_preview/atmo.mp3.ogg", "https://opengameart.org/content/dripping-water-loop", 5.0, 0.5, "Dripping water loop", "?"], "fire": ["نار", ["نار", "fire"], "https://opengameart.org/sites/default/files/fire.wav", "https://opengameart.org/content/fireplace-sound-loop", 6.0, 0.5, "Fireplace Sound loop", "pagdev"]}
+
+TRACKS = {"energetic": [["https://opengameart.org/sites/default/files/megasong_0.mp3", "https://opengameart.org/content/megasong", "Megasong", "emmama"], ["https://opengameart.org/sites/default/files/happy_adveture.mp3", "https://opengameart.org/content/happy-adventure-loop", "Happy Adventure (Loop)", "TinyWorlds"], ["https://opengameart.org/sites/default/files/8bit%20attempt.ogg", "https://opengameart.org/content/summer-park-8bit-tune-loop", "Summer Park - 8bit tune (loop)", "Scribe"], ["https://opengameart.org/sites/default/files/S31-Winning%20the%20Race.ogg", "https://opengameart.org/content/winning-the-race", "Winning the Race", "section31"]], "calm": [["https://opengameart.org/sites/default/files/007_Synthwave_421k.mp3", "https://opengameart.org/content/calm-relax-1-synthwave-421k", "Calm Relax 1 (Synthwave 421k)", "cynicmusic"], ["https://opengameart.org/sites/default/files/TownTheme.mp3", "https://opengameart.org/content/town-theme-rpg", "Town Theme RPG", "cynicmusic"], ["https://opengameart.org/sites/default/files/The_Old_Tower_Inn.mp3", "https://opengameart.org/content/medieval-the-old-tower-inn", "Medieval: The Old Tower Inn", "RandomMind"], ["https://opengameart.org/sites/default/files/013_Another_August_0.mp3", "https://opengameart.org/content/another-august", "Another August", "cynicmusic"]], "sad": [["https://opengameart.org/sites/default/files/Snowfall%20%28Looped%20ver.%29_0.ogg", "https://opengameart.org/content/snowfall", "Snowfall", "kistol"], ["https://opengameart.org/sites/default/files/Piano%20Loop.wav", "https://opengameart.org/content/emotional-piano-loop", "Emotional piano loop", "extenz"], ["https://opengameart.org/sites/default/files/Sadness_0.ogg", "https://opengameart.org/content/sadness", "Sadness", "Kistol"]], "epic": [["https://opengameart.org/sites/default/files/Juhani%20Junkala%20-%20Epic%20Boss%20Battle%20%5BSeamlessly%20Looping%5D.wav", "https://opengameart.org/content/boss-battle-music", "Boss Battle Music", "subspaceaudio"], ["https://opengameart.org/sites/default/files/battleThemeB.mp3", "https://opengameart.org/content/battle-theme-b-for-rpg", "Battle Theme B for RPG", "cynicmusic"]], "battle": [["https://opengameart.org/sites/default/files/CleytonRX%20-%20Battle%20RPG%20Theme_1.mp3", "https://opengameart.org/content/boss-battle-theme", "Boss Battle Theme", "cleytonkauffman"], ["https://opengameart.org/sites/default/files/battleThemeA.mp3", "https://opengameart.org/content/battle-theme-a", "Battle Theme A", "cynicmusic"], ["https://opengameart.org/sites/default/files/fight_looped.wav", "https://opengameart.org/content/fast-fight-battle-music-looped", "Fast fight / battle music (looped)", "XCVG"], ["https://opengameart.org/sites/default/files/Fighting%20is%20not%20an%20option.ogg", "https://opengameart.org/content/rpg-battle-theme-ii", "RPG Battle Theme II", "CleytonKauffman"]], "suspense": [["https://opengameart.org/sites/default/files/Night%20of%20the%20Streets_0.mp3", "https://opengameart.org/content/night-of-the-streets-horrorsuspense", "Night of the Streets [Horror/Suspense]", "nene"], ["https://opengameart.org/sites/default/files/Horror%20Clich%C3%A9_0.mp3", "https://opengameart.org/content/horror-cliche", "Horror Cliche", "Indieteur"], ["https://opengameart.org/sites/default/files/Darkest%20Hour_0.mp3", "https://opengameart.org/content/darkest-hour", "Darkest Hour", "Indieteur"], ["https://opengameart.org/sites/default/files/MonsterVania%20-%20Ghost%20Land.mp3", "https://opengameart.org/content/monstervania-ghost-land", "MonsterVania - Ghost Land", "HydroGene"], ["https://opengameart.org/sites/default/files/Spacearray_0.ogg", "https://opengameart.org/content/deep-space-array", "Deep Space Array", "Tozan"]], "lofi": [["https://opengameart.org/sites/default/files/ChillLofiR_0.mp3", "https://opengameart.org/content/chill-lofi-inspired", "Chill lofi inspired", "omfgdude"], ["https://opengameart.org/sites/default/files/lofihiphop.ogg", "https://opengameart.org/content/lofi-hip-hop", "lofi hip hop", "omfgdude"], ["https://opengameart.org/sites/default/files/lofiagain.ogg", "https://opengameart.org/content/lofi-again", "Lofi again", "omfgdude"]], "kids": [["https://opengameart.org/sites/default/files/carnivalrides.ogg", "https://opengameart.org/content/carnival-rides", "Carnival Rides", "%C3%A9crivain"], ["https://opengameart.org/sites/default/files/TootToot_0.ogg", "https://opengameart.org/content/toottoot", "TootToot", "Tozan"], ["https://opengameart.org/sites/default/files/snow_globe_shorter_original.ogg", "https://opengameart.org/content/snow-globe", "Snow Globe", "Bobjt"]], "victory": [["https://opengameart.org/sites/default/files/ForgottenVictory.ogg", "https://opengameart.org/content/forgotten-victory", "Forgotten Victory", "yd"], ["https://opengameart.org/sites/default/files/8bitvictory_0.ogg", "https://opengameart.org/content/8-bit-victory-loop", "8-Bit Victory Loop", "Wolfgang_"], ["https://opengameart.org/sites/default/files/Victory1_1.mp3", "https://opengameart.org/content/victory-theme-for-rpg", "Victory Theme for RPG", "cynicmusic"]], "serene": [["https://opengameart.org/sites/default/files/025_A_New_Town.mp3", "https://opengameart.org/content/a-new-town-rpg-theme", "A New Town (RPG Theme)", "cynicmusic"], ["https://opengameart.org/sites/default/files/Contemplation.mp3", "https://opengameart.org/content/contemplation-0", "Contemplation", "Joth"], ["https://opengameart.org/sites/default/files/Mirror%20Lake.mp3", "https://opengameart.org/content/mirror-lake", "Mirror Lake", "Joth"], ["https://opengameart.org/sites/default/files/Rising_Moon_0.mp3", "https://opengameart.org/content/fantasy-rising-moon", "Fantasy: Rising Moon", "RandomMind"]]}
+MUSIC.update({"horror": ["رعب", "https://opengameart.org/sites/default/files/CrEEP.ogg", "https://opengameart.org/content/creepy", "Creepy", "TokyoGeisha"], "romantic": ["رومانسي", "https://opengameart.org/sites/default/files/gasmask_love_loop.mp3", "https://opengameart.org/content/gasmask-love-loop", "Gasmask Love (Loop)", "kani chow"], "funny": ["مرح وكوميدي", "https://opengameart.org/sites/default/files/the_fridge_is_hungry.ogg", "https://opengameart.org/content/the-fridge-is-hungry", "The Fridge is Hungry", "congusbongus"], "scifi": ["خيال علمي", "https://opengameart.org/sites/default/files/magic%20space.mp3", "https://opengameart.org/content/magic-space", "Magic Space", "CodeManu"], "jazz": ["جاز وهدوء", "https://opengameart.org/sites/default/files/8bit%20Bossa.mp3", "https://opengameart.org/content/bossa-nova", "Bossa Nova", "Joth"], "detective": ["تحقيق وغموض", "https://opengameart.org/sites/default/files/Unsolved-Investigation-isaiah658_0.ogg", "https://opengameart.org/content/unsolved-investigation", "Unsolved Investigation", "isaiah658"], "nature": ["طبيعة", "https://opengameart.org/sites/default/files/nature_comes_sharp.ogg", "https://opengameart.org/content/nature-comes", "Nature Comes", "Écrivain"], "drama": ["درامي", "https://opengameart.org/sites/default/files/Heavy%20Concept%20A%20Bass%20Master.wav", "https://opengameart.org/content/dramatic-boss-encounter", "Dramatic Boss Encounter", "cynicmusic"]})
+FX.update({"laugh": ["ضحك", ["ضحك", "laugh", "giggle"], "https://opengameart.org/sites/default/files/group_giggling.ogg", "https://opengameart.org/content/group-giggling", 4, 0.56, "Group giggling", "Nocturnal_Vanguard"], "evil": ["ضحكة شريرة", ["ضحكة شريرة", "evil laugh"], "https://opengameart.org/sites/default/files/laugh-evil-1_0.ogg", "https://opengameart.org/content/evil-laugh", 2.5, 0.45, "Evil Laugh", "AntumDeluge"], "scream": ["صرخة", ["صرخة", "scream"], "https://opengameart.org/sites/default/files/scream_horror1_0.mp3", "https://opengameart.org/content/horror-scream1", 3, 0.17, "Horror scream1", "Vinrax"], "clock": ["ساعة", ["ساعة", "clock"], "https://opengameart.org/sites/default/files/ticking_clock.wav", "https://opengameart.org/content/ticking-clock", 5, 1.12, "Ticking clock.", "bart"], "explosion": ["انفجار", ["انفجار", "explosion"], "https://opengameart.org/sites/default/files/NenadSimic%20-%20Muffled%20Distant%20Explosion.wav", "https://opengameart.org/content/muffled-distant-explosion", 4, 0.54, "Muffled Distant Explosion", "NenadSimic"], "gun": ["طلقة", ["طلقة", "gunshot"], "https://opengameart.org/sites/default/files/gunshot.mp3", "https://opengameart.org/content/gunshot-sound-effect", 0.7, 1.12, "Gunshot sound effect", "hingydunyas"], "cat": ["قطة", ["قطة", "cat", "meow"], "https://opengameart.org/sites/default/files/Meow.ogg", "https://opengameart.org/content/meow", 0.6, 0.64, "Meow", "IgnasD"], "notify": ["إشعار", ["اشعار", "إشعار", "notification"], "https://opengameart.org/sites/default/files/alert.wav", "https://opengameart.org/content/alertnotification-sound", 1.0, 1.08, "Alert/Notification Sound", "frosty ham"], "ding": ["دينج", ["دينج", "ding"], "https://opengameart.org/sites/default/files/pleasing-bell.wav", "https://opengameart.org/content/pleasing-bell-sound-effect", 0.7, 1.12, "Pleasing Bell Sound Effect", "Spring Spring"], "win": ["فوز", ["فوز", "win"], "https://opengameart.org/sites/default/files/sfx_-_success.ogg", "https://opengameart.org/content/16bit-success-sound", 2.3, 0.6, "16bit Success sound", "flush"], "whoosh": ["ووش", ["ووش", "whoosh"], "https://opengameart.org/sites/default/files/whoosh2_0.wav", "https://opengameart.org/content/air-whoosh", 2.0, 1.06, "Air whoosh", "pyranostudios"]})
+TRACKS.update({"horror": [["https://opengameart.org/sites/default/files/CrEEP.ogg", "https://opengameart.org/content/creepy", "Creepy", "TokyoGeisha"], ["https://opengameart.org/sites/default/files/at%20the%20end%20of%20hope_0.mp3", "https://opengameart.org/content/at-the-end-of-hope", "At the end of hope", "Emma_MA"]], "romantic": [["https://opengameart.org/sites/default/files/gasmask_love_loop.mp3", "https://opengameart.org/content/gasmask-love-loop", "Gasmask Love (Loop)", "kani chow"], ["https://opengameart.org/sites/default/files/daisy_0.ogg", "https://opengameart.org/content/daisy", "Daisy", "Kistol"]], "funny": [["https://opengameart.org/sites/default/files/the_fridge_is_hungry.ogg", "https://opengameart.org/content/the-fridge-is-hungry", "The Fridge is Hungry", "congusbongus"], ["https://opengameart.org/sites/default/files/14._i_am_not_clumsy_0.mp3", "https://opengameart.org/content/8-bit-i-am-not-clumsy", "8-bit - I am not clumsy!", "HydroGene"]], "scifi": [["https://opengameart.org/sites/default/files/magic%20space.mp3", "https://opengameart.org/content/magic-space", "Magic Space", "CodeManu"], ["https://opengameart.org/sites/default/files/Cyberpunk%20Moonlight%20Sonata_0.mp3", "https://opengameart.org/content/cyberpunk-moonlight-sonata", "Cyberpunk Moonlight Sonata", "Joth"]], "jazz": [["https://opengameart.org/sites/default/files/8bit%20Bossa.mp3", "https://opengameart.org/content/bossa-nova", "Bossa Nova", "Joth"], ["https://opengameart.org/sites/default/files/blues_0.mp3", "https://opengameart.org/content/jazzy-blues", "Jazzy blues", "LushoGames"]], "detective": [["https://opengameart.org/sites/default/files/Unsolved-Investigation-isaiah658_0.ogg", "https://opengameart.org/content/unsolved-investigation", "Unsolved Investigation", "isaiah658"], ["https://opengameart.org/sites/default/files/IswearIsawit_0.ogg", "https://opengameart.org/content/i-swear-i-saw-it-background-track", "I swear I saw it - background track", "yd"]], "nature": [["https://opengameart.org/sites/default/files/nature_comes_sharp.ogg", "https://opengameart.org/content/nature-comes", "Nature Comes", "Écrivain"], ["https://opengameart.org/sites/default/files/BMGS_0.ogg", "https://opengameart.org/content/blue-meadow-in-green-sky", "Blue Meadow In Green Sky", "yd"], ["https://opengameart.org/sites/default/files/002_Synthwave_15k.mp3", "https://opengameart.org/content/calm-ambient-2-synthwave-15k", "Calm Ambient 2 (Synthwave 15k)", "cynicmusic"]], "drama": [["https://opengameart.org/sites/default/files/Heavy%20Concept%20A%20Bass%20Master.wav", "https://opengameart.org/content/dramatic-boss-encounter", "Dramatic Boss Encounter", "cynicmusic"], ["https://opengameart.org/sites/default/files/Generic%20Trailer%20Music_0.mp3", "https://opengameart.org/content/generic-trailer-music", "Generic trailer music", "Emma_MA"]]})
+import random as _random
+import wave as _wave
+MC = "/tmp/mcache"; _mlock = threading.Lock()
+TRACKS.update({k: TRACKS[k] + v for k, v in {"horror": [["https://opengameart.org/sites/default/files/foreboding-theme_0.ogg", "https://opengameart.org/content/foreboding-theme-0", "foreboding theme", "pebonius"], ["https://opengameart.org/sites/default/files/evil_0.ogg", "https://opengameart.org/content/a-lurking-evil-horror-ambience", "A lurking evil (horror ambience)", "congusbongus"]], "suspense": [["https://opengameart.org/sites/default/files/abandoned_castle_music_-_starninjas_6.ogg", "https://opengameart.org/content/abandoned-castle-music-loop", "Abandoned Castle Music (Loop)", "StarNinjas"], ["https://opengameart.org/sites/default/files/GameMusic_ForestTheme_24_0.mp3", "https://opengameart.org/content/dark-forest-theme", "Dark Forest Theme", "cynicmusic"], ["https://opengameart.org/sites/default/files/dark_cavern_ambient_001.ogg", "https://opengameart.org/content/dark-cavern-ambient", "Dark Cavern Ambient", "Paul Wortmann"], ["https://opengameart.org/sites/default/files/haunting%20piano_0.mp3", "https://opengameart.org/content/haunting-piano", "Haunting piano", "Emma_MA"]], "serene": [["https://opengameart.org/sites/default/files/rememberWinter.ogg", "https://opengameart.org/content/short-loop-winter-theme", "Short Loop: winter theme", "yd"], ["https://opengameart.org/sites/default/files/Ambient-Loop-isaiah658_0.ogg", "https://opengameart.org/content/ambient-relaxing-loop", "Ambient Relaxing Loop", "isaiah658"]]}.items()})
+TRACKS.update({"fantasy": [["https://opengameart.org/sites/default/files/Magic%20Town_0.mp3", "https://opengameart.org/content/magic-town", "Magic Town", "controllerhead"], ["https://opengameart.org/sites/default/files/song18_0.mp3", "https://opengameart.org/content/crystal-cave-song18", "Crystal Cave (song18)", "cynicmusic"], ["https://opengameart.org/sites/default/files/song17.mp3", "https://opengameart.org/content/happy-lullaby-song17", "Happy Lullaby (song17)", "cynicmusic"]], "adventure": [["https://opengameart.org/sites/default/files/Sword%20Of%20Mystery_0.mp3", "https://opengameart.org/content/sword-of-mystery", "Sword Of Mystery", "Pro Sensory"], ["https://opengameart.org/sites/default/files/dungeon.wav", "https://opengameart.org/content/zelda-like-dungeon-theme", "Zelda-like Dungeon theme", "genderfreak"]], "news": [["https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/2-news_bed.mp3", "https://www.incompetech.com/wordpress/2017/01/gamelan-gamelan-gamelan/", "Digital Lemonade", "Kevin MacLeod (incompetech.com) - CC BY 4.0"], ["https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/3-news_theme.mp3", "https://incompetech.com/wordpress/2009/01/3-pieces-soundtrack-tuesday/", "News Theme", "Kevin MacLeod (incompetech.com) - CC BY 4.0"]]})
+MUSIC.update({"fantasy": ["سحري وخيالي", "https://opengameart.org/sites/default/files/Magic%20Town_0.mp3", "https://opengameart.org/content/magic-town", "Magic Town", "controllerhead"], "adventure": ["مغامرة", "https://opengameart.org/sites/default/files/Sword%20Of%20Mystery_0.mp3", "https://opengameart.org/content/sword-of-mystery", "Sword Of Mystery", "Pro Sensory"], "news": ["أخبار وإعلانات", "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/2-news_bed.mp3", "https://www.incompetech.com/wordpress/2017/01/gamelan-gamelan-gamelan/", "Digital Lemonade", "Kevin MacLeod (incompetech.com) - CC BY 4.0"]})
+FX.update({"thunder": ["رعد", ["رعد", "برق", "thunder"], "https://opengameart.org/sites/default/files/rain-thunder.ogg", "https://opengameart.org/content/rain-long-thunder", 6.0, 0.7, "Rain + Long Thunder", "WuxiaScrub"]})
+FX.update({
+ "heartbeat": ["نبض القلب", ["نبض", "دقات القلب", "heartbeat"], "https://opengameart.org/sites/default/files/heartbeat_slow_0.wav", "https://opengameart.org/content/heartbeat-sounds", 2.5, 0.7, "Heartbeat sounds", "bart"],
+ "typing": ["كتابة", ["كتابة", "كيبورد", "typing", "keyboard"], "https://opengameart.org/sites/default/files/typing_0.ogg", "https://opengameart.org/content/typing-soundeffect", 4.0, 0.5, "typing soundeffect", "johndekale"],
+ "siren": ["سارينة", ["سارينة", "صافرة إنذار", "siren"], "https://opengameart.org/sites/default/files/siren_0.mp3", "https://opengameart.org/content/sirens-and-alarm-noise", 4.0, 0.4, "Sirens and Alarm Noise", "aquinn"],
+ "alarm": ["منبه", ["منبه", "إنذار", "alarm"], "https://opengameart.org/sites/default/files/alarm_2.wav", "https://opengameart.org/content/alarm-sound-effect", 3.0, 0.5, "Alarm Sound Effect", "bonzille"],
+ "cheer": ["هتاف", ["هتاف", "تشجيع", "cheer", "cheering"], "https://opengameart.org/sites/default/files/cheers_1.ogg", "https://opengameart.org/content/cheers-0", 2.0, 0.7, "Cheers", "Nocturnal_Vanguard"],
+ "magic": ["سحر", ["سحر", "تعويذة", "magic", "spell"], "https://opengameart.org/sites/default/files/magical_1_0.ogg", "https://opengameart.org/content/magic-spell-sfx", 1.6, 0.6, "Magic Spell SFX", "JaggedStone"],
+ "dog": ["كلب", ["كلب", "نباح", "dog", "bark"], "https://files.catbox.moe/grsspn.mp3", "https://soundbible.com/2215-Labrador-Barking-Dog.html", 3.5, 1.25, "Labrador Barking Dog", "Daniel Simion - CC BY 3.0"],
+ "dogs": ["كلاب", ["كلاب", "نباح كلاب", "dogs"], "https://files.catbox.moe/x57aav.mp3", "https://bigsoundbank.com/2-dogs-barking-s0868.html", 3.5, 1.25, "2 dogs barking", "Joseph SARDIN (BigSoundBank) - CC0"],
+ "horse": ["حصان", ["حصان", "خيل", "horse"], "https://opengameart.org/sites/default/files/Trot.ogg", "https://opengameart.org/content/horse-trotting", 5.0, 0.5, "Horse Trotting", "EZduzziteh"],
+ "glass": ["زجاج", ["زجاج", "تكسير", "glass"], "https://opengameart.org/sites/default/files/glass_breaking.wav", "https://opengameart.org/content/glass-break", 1.4, 0.6, "Glass Break", "Till Behrend"],
+ "crickets": ["صراصير", ["صراصير", "صرصور", "crickets"], "https://opengameart.org/sites/default/files/crickets_1.mp3", "https://opengameart.org/content/crickets-ambient-noise-loopable", 6.0, 0.35, "Crickets Ambient Noise - loopable", "Wolfgang_"],
+ "wolf": ["ذئب", ["ذئب", "عواء", "wolf"], "https://opengameart.org/sites/default/files/wolf_monster_6.mp3", "https://opengameart.org/content/wolf-monster-sound", 1.6, 0.6, "Wolf Monster Sound", "CaveboyTup"],
+ "camera": ["كاميرا", ["كاميرا", "صورة", "camera"], "https://opengameart.org/sites/default/files/photo.ogg", "https://opengameart.org/content/camera", 1.0, 0.7, "Camera", "themightyglider"],
+ "static": ["تشويش راديو", ["تشويش", "راديو", "static"], "https://opengameart.org/sites/default/files/radio_noise_loop.wav", "https://opengameart.org/content/radio-noise-1", 4.0, 0.35, "Radio Noise 1", "Kresiek The Furry"],
+ "horn": ["كلاكس", ["كلاكس", "بوق", "horn"], "https://opengameart.org/sites/default/files/theircoming_0.ogg", "https://opengameart.org/content/their-coming-generic-horn-sound", 2.0, 0.5, "Their Coming (generic horn sound)", "StumpyStrust"],
+ "baby": ["صوت طفل", ["بيبي", "طفل صغير", "baby"], "https://opengameart.org/sites/default/files/Baby%2001_0.ogg", "https://opengameart.org/content/baby-sound-effect", 1.5, 0.6, "Baby Sound Effect", "TokyoGeisha"],
+})
+TRACKS.setdefault("horror", []).append(["https://soundbible.com/mp3/Horror%20Movie%20Ambiance-SoundBible.com-2028850439.mp3", "https://soundbible.com/1351-Horror-Movie-Ambiance.html", "Horror Movie Ambiance", "SoundBible - CC BY 3.0"])
+TRACKS.setdefault("suspense", []).append(["https://soundbible.com/mp3/Incoming_Suspense-Maximilien_-1060577487.mp3", "https://soundbible.com/2046-Incoming-Suspense.html", "Incoming Suspense", "Maximilien - CC BY 3.0"])
+FX.update({
+ 'rooster': ['ديك', ['ديك', 'ديوك', 'ديكه', 'صياح', 'يصيح', 'كوكوكو', 'rooster'], 'https://soundbible.com/mp3/Rooster%20Crowing-SoundBible.com-43612401.mp3', 'https://soundbible.com/1134-Rooster-Crowing.html', 2.5, 0.46, 'Rooster Crowing', 'Mike Koenig - CC BY 3.0'],
+ 'chicken': ['دجاجة', ['دجاجه', 'دجاج', 'فرخه', 'فراخ', 'كتكوت', 'كتاكيت', 'قوقاه', 'chicken', 'hen'], 'https://soundbible.com/mp3/Chicken-SoundBible.com-744739895.mp3', 'https://soundbible.com/871-Chicken.html', 4.0, 1.78, 'Chicken Sounds', 'SoundBible - Public Domain'],
+ 'cow': ['بقرة', ['بقره', 'بقر', 'خوار', 'تخور', 'جاموسه', 'cow', 'moo'], 'https://soundbible.com/mp3/Cow_Moo-Mike_Koenig-42670858.mp3', 'https://soundbible.com/1778-Cow-Moo.html', 3.6, 0.35, 'Cow Moo', 'Mike Koenig - CC BY 3.0'],
+ 'sheep': ['خروف', ['خروف', 'خرفان', 'غنمه', 'غنم', 'نعجه', 'مأمأه', 'sheep', 'baa'], 'https://opengameart.org/sites/default/files/sheep_baa_0.ogg', 'https://opengameart.org/content/sheep-baa', 0.8, 1.8, 'Sheep Baa', 'AntumDeluge - CC0'],
+ 'goat': ['ماعز', ['ماعز', 'معيز', 'عنزه', 'جدي', 'ثغاء', 'goat'], 'https://soundbible.com/mp3/Goat%20Bah-SoundBible.com-959734934.mp3', 'https://soundbible.com/619-Goat-Bah.html', 2.0, 1.8, 'Goat Bah', 'SoundBible - CC BY 3.0'],
+ 'neigh': ['صهيل', ['صهيل', 'يصهل', 'صهيل الحصان', 'neigh'], 'https://soundbible.com/mp3/Horse%20Neigh-SoundBible.com-1740540960.mp3', 'https://soundbible.com/1296-Horse-Neigh.html', 2.0, 0.86, 'Horse Neigh', 'SoundBible - CC BY 3.0'],
+ 'donkey': ['حمار', ['حمار', 'حمير', 'نهيق', 'ينهق', 'donkey'], 'https://opengameart.org/sites/default/files/donkey_bray_-_starninjas_0.ogg', 'https://opengameart.org/content/donkey-bray', 1.7, 1.8, 'Donkey Bray', 'starninjas - CC0'],
+ 'camel': ['جمل', ['جمل', 'جمال', 'ناقه', 'رغاء', 'camel'], 'https://opengameart.org/sites/default/files/camel.zip', 'https://opengameart.org/content/camel-groan', 3.3, 1.19, 'Camel Groan', 'AntumDeluge - CC0'],
+ 'lion': ['أسد', ['اسد', 'لبوه', 'سبع', 'زئير', 'يزأر', 'lion', 'roar'], 'https://soundbible.com/mp3/Lion%20Roar-SoundBible.com-718441804.mp3', 'https://soundbible.com/1282-Lion-Roar.html', 2.2, 0.52, 'Lion Roar', 'SoundBible - CC BY 3.0'],
+ 'tiger': ['نمر', ['نمر', 'نمور', 'ببر', 'tiger'], 'https://soundbible.com/mp3/Tiger%20Growling-SoundBible.com-258880045.mp3', 'https://soundbible.com/1485-Tiger-Growling.html', 2.0, 0.82, 'Tiger Growling', 'SoundBible - CC BY 3.0'],
+ 'elephant': ['فيل', ['فيل', 'فيله', 'افيال', 'نهيم', 'elephant'], 'https://soundbible.com/mp3/Elephant-SoundBible.com-551032783.mp3', 'https://soundbible.com/1140-Elephant.html', 2.0, 0.7, 'Elephant', 'SoundBible - CC BY 3.0'],
+ 'monkey': ['قرد', ['قرد', 'قرود', 'monkey'], 'https://opengameart.org/sites/default/files/monkey-sounds_0.zip', 'https://opengameart.org/content/monkey-sounds', 1.0, 1.8, 'Monkey Sounds', 'AntumDeluge - CC0'],
+ 'gorilla': ['غوريلا', ['غوريلا', 'gorilla'], 'https://opengameart.org/sites/default/files/gorilla.zip', 'https://opengameart.org/content/gorilla-sounds', 3.5, 1.8, 'Gorilla Sounds', 'AntumDeluge - CC0'],
+ 'bear': ['دب', ['دب', 'دبه', 'دببه', 'bear'], 'https://opengameart.org/sites/default/files/bear.zip', 'https://opengameart.org/content/bear-growls', 1.1, 1.35, 'Bear Growls', 'AntumDeluge - CC0'],
+ 'bat': ['خفاش', ['خفاش', 'خفافيش', 'bat'], 'https://opengameart.org/sites/default/files/bat.zip', 'https://opengameart.org/content/bat-screeches', 1.4, 1.8, 'Bat Screeches', 'AntumDeluge - CC0'],
+ 'penguin': ['بطريق', ['بطريق', 'بطاريق', 'penguin'], 'https://opengameart.org/sites/default/files/penguin.zip', 'https://opengameart.org/content/penguin-sounds', 0.6, 1.46, 'Penguin Sounds', 'AntumDeluge - CC0'],
+ 'frog': ['ضفدع', ['ضفدع', 'ضفادع', 'نقيق', 'ينق', 'frog'], 'https://opengameart.org/sites/default/files/croak_01_0.mp3', 'https://opengameart.org/content/frog-croaks', 0.9, 1.8, 'Frog Croaks', 'AntumDeluge - CC0'],
+ 'grasshopper': ['جرادة', ['جراده', 'جراد', 'grasshopper'], 'https://opengameart.org/sites/default/files/grasshopper.zip', 'https://opengameart.org/content/grasshopper', 1.8, 1.8, 'Grasshopper', 'AntumDeluge - CC0'],
+ 'mouse': ['فأر', ['فار', 'فئران', 'mouse'], 'https://opengameart.org/sites/default/files/mouse-2_0.ogg', 'https://opengameart.org/content/mouse-imitation', 0.9, 1.8, 'Mouse Imitation', 'AntumDeluge - CC0'],
+ 'rabbit': ['أرنب', ['ارنب', 'ارانب', 'rabbit'], 'https://opengameart.org/sites/default/files/RabbitEating.wav', 'https://opengameart.org/content/rabbit-eating', 4.0, 1.8, 'Rabbit Eating', 'AntumDeluge - CC0'],
+ 'yak': ['ياك', ['ياك', 'yak'], 'https://opengameart.org/sites/default/files/yak_0.ogg', 'https://opengameart.org/content/yak-imitation', 0.6, 1.8, 'Yak Imitation', 'AntumDeluge - CC0'],
+ 'quail': ['سمان', ['سمان', 'سمانه', 'quail'], 'https://opengameart.org/sites/default/files/quail-1_0.ogg', 'https://opengameart.org/content/quail-imitation', 1.4, 1.57, 'Quail Imitation', 'AntumDeluge - CC0'],
+ 'vulture': ['نسر', ['نسر', 'نسور', 'vulture'], 'https://opengameart.org/sites/default/files/vulture-1_0.ogg', 'https://opengameart.org/content/vulture-imitation', 1.2, 1.8, 'Vulture Imitation', 'AntumDeluge - CC0'],
+ 'hawk': ['صقر', ['صقر', 'صقور', 'شاهين', 'hawk'], 'https://soundbible.com/mp3/Hawk%20Call%202x-SoundBible.com-1697796838.mp3', 'https://soundbible.com/1481-Hawk-Call-2x.html', 3.3, 0.76, 'Hawk Call', 'SoundBible - CC BY 3.0'],
+ 'crow': ['غراب', ['غراب', 'غربان', 'نعيق', 'crow', 'raven'], 'https://opengameart.org/sites/default/files/crow_caw.wav', 'https://opengameart.org/content/crow-caw', 0.6, 1.8, 'Crow Caw', 'AntumDeluge - CC0'],
+ 'seagull': ['نورس', ['نورس', 'طيور النورس', 'seagull'], 'https://opengameart.org/sites/default/files/Seagull%20Ambient%201.wav', 'https://opengameart.org/content/solo-seagull-sound-effects', 3.9, 1.3, 'Seagull Ambient', 'AntumDeluge - CC0'],
+ 'duck': ['بطة', ['بطه', 'بط', 'بطوط', 'بطبطه', 'duck', 'quack'], 'https://soundbible.com/mp3/mallard_duck_quacking-Mike_Koenig-1781775990.mp3', 'https://soundbible.com/1862-Mallard-Duck-Quacking.html', 2.6, 1.16, 'Mallard Duck Quacking', 'Mike Koenig - CC BY 3.0'],
+ 'turkey': ['ديك رومي', ['ديك رومي', 'تركي', 'turkey'], 'https://soundbible.com/mp3/Turkey%20Gobble-SoundBible.com-123256561.mp3', 'https://soundbible.com/1737-Turkey-Gobble.html', 2.0, 1.17, 'Turkey Gobble', 'SoundBible - Public Domain'],
+ 'peacock': ['طاووس', ['طاووس', 'peacock'], 'https://opengameart.org/sites/default/files/peacock_chirp_0.ogg', 'https://opengameart.org/content/peacock-chirp', 1.9, 1.8, 'Peacock Chirp', 'AntumDeluge - CC0'],
+ 'chirp': ['زقزقة', ['زقزقه', 'تغريد', 'يغرد', 'chirp'], 'https://opengameart.org/sites/default/files/birdchirping071414_0.mp3', 'https://opengameart.org/content/bird-chirping-sounds', 2.2, 1.8, 'Bird Chirping', 'AntumDeluge - CC0'],
+ 'wings': ['رفرفة أجنحة', ['رفرفه', 'اجنحه', 'wings'], 'https://opengameart.org/sites/default/files/wings_flap_large.zip', 'https://opengameart.org/content/large-wings-flap', 2.6, 1.8, 'Large Wings Flap', 'AntumDeluge - CC0'],
+ 'trex': ['ديناصور', ['ديناصور', 'ديناصورات', 'تي ريكس', 'dinosaur', 'trex'], 'https://opengameart.org/sites/default/files/t-rex_calls.mp3', 'https://opengameart.org/content/t-rex-calls', 4.0, 1.23, 'T-rex Calls', 'AntumDeluge - CC0'],
+ 'scream': ['صرخة', ['صرخه', 'صرخات', 'صراخ', 'يصرخ', 'صرخ', 'زعيق', 'عويل', 'scream', 'shriek'], 'https://opengameart.org/sites/default/files/scream_horror1_0.mp3', 'https://opengameart.org/content/horror-scream1', 4.0, 0.58, 'Horror scream1', 'Vinrax - CC0'],
+ 'ghost': ['شبح', ['شبح', 'اشباح', 'ارواح', 'همس', 'جني', 'ghost', 'whisper'], 'https://soundbible.com/mp3/Demon_Girls_Mockingbir-Hello-1365708396.mp3', 'https://soundbible.com/2038-Demon-Girls-Mockingbird.html', 6.0, 1.35, 'Demon Girls Mockingbird', 'Hello - Public Domain'],
+ 'creak': ['صرير باب', ['صرير', 'يصر', 'باب قديم', 'creak'], 'https://soundbible.com/mp3/Sqeaking_door-Sarasprella-1653672487.mp3', 'https://soundbible.com/1870-Sqeaking-Door.html', 6.0, 1.8, 'Squeaking Door', 'Sarasprella - CC BY 3.0'],
+ 'mummy': ['مومياء', ['مومياء', 'زومبي', 'zombie', 'mummy'], 'https://soundbible.com/mp3/Mummy%20Zombie-SoundBible.com-1966938763.mp3', 'https://soundbible.com/1059-Mummy-Zombie.html', 2.0, 0.47, 'Mummy Zombie', 'SoundBible - CC BY 3.0'],
+ 'monsterlaugh': ['ضحكة وحش', ['ضحكه وحش', 'monster laugh'], 'https://soundbible.com/mp3/Monster%20Laugh-SoundBible.com-542163030.mp3', 'https://soundbible.com/1049-Monster-Laugh.html', 3.6, 1.45, 'Monster Laugh', 'SoundBible - CC BY 3.0'],
+ 'subscribe': ['اشتراك', ['اشتراك', 'سبسكرايب', 'subscribe'], 'https://soundbible.com/mp3/Temple%20Bell-SoundBible.com-756181215.mp3', 'https://soundbible.com/1531-Temple-Bell.html', 4.0, 0.49, 'Temple Bell', 'SoundBible - CC BY 3.0'],
+ 'like': ['لايك', ['لايك', 'لايكات', 'اعجاب', 'like'], 'https://soundbible.com/mp3/Coin_Drop-Willem_Hunt-569197907.mp3', 'https://soundbible.com/2081-Coin-Drop.html', 3.2, 1.8, 'Coin Drop', 'Willem Hunt - Public Domain'],
+ 'pop': ['فرقعة', ['بوب', 'فرقعه', 'pop', 'blop'], 'https://soundbible.com/mp3/Blop-Mark_DiAngelo-79054334.mp3', 'https://soundbible.com/2067-Blop.html', 0.6, 1.8, 'Blop', 'Mark DiAngelo - CC BY 3.0'],
+ 'msg': ['رسالة', ['رساله', 'مسج', 'message', 'sms'], 'https://soundbible.com/mp3/sms-alert-5-daniel_simon.mp3', 'https://soundbible.com/2158-Text-Message-Alert-5.html', 2.0, 1.8, 'Text Message Alert', 'daniel_simon - CC BY 3.0'],
+ 'musicbox': ['صندوق موسيقى', ['صندوق موسيقي', 'علبه موسيقي', 'music box'], 'https://soundbible.com/mp3/Music_Box-Big_Daddy-1389738694.mp3', 'https://soundbible.com/1619-Music-Box.html', 2.1, 1.2, 'Music Box', 'Big Daddy - Public Domain'],
+ 'punch': ['لكمة', ['لكمه', 'ضربه', 'خناقه', 'punch'], 'https://soundbible.com/mp3/Realistic_Punch-Mark_DiAngelo-1609462330.mp3', 'https://soundbible.com/2069-Realistic-Punch.html', 1.0, 0.71, 'Realistic Punch', 'Mark DiAngelo - CC BY 3.0'],
+ 'whip': ['كرباج', ['كرباج', 'سوط', 'whip'], 'https://soundbible.com/mp3/Whip%20Crack-SoundBible.com-330576409.mp3', 'https://soundbible.com/1375-Whip-Crack.html', 2.0, 1.8, 'Whip Crack', 'SoundBible - CC BY 3.0'],
+ 'balloon': ['بالون', ['بالون', 'balloon'], 'https://soundbible.com/mp3/Balloon%20Popping-SoundBible.com-1247261379.mp3', 'https://soundbible.com/1522-Balloon-Popping.html', 2.0, 1.45, 'Balloon Popping', 'SoundBible - CC BY 3.0'],
+ 'storm': ['عاصفة', ['عاصفه', 'امطار غزيره', 'storm'], 'https://soundbible.com/mp3/2_Minute_Thunderstorm-Mike_Koenig-574654058.mp3', 'https://soundbible.com/1908-2-Minute-Storm.html', 6.0, 1.8, '2 Minute Thunderstorm', 'Mike Koenig - CC BY 3.0'],
+})
+FX_VARIANTS = {
+ 'rooster': [
+  ('https://soundbible.com/mp3/Rooster%20Crowing-SoundBible.com-43612401.mp3', 'https://soundbible.com/1134-Rooster-Crowing.html', 'Rooster Crowing', 'Mike Koenig - CC BY 3.0'),
+  ('https://soundbible.com/mp3/Rooster-SoundBible.com-1114473528.mp3', 'https://soundbible.com/1510-Rooster.html', 'Rooster', 'SoundBible - CC BY 3.0'),
+ ],
+ 'cow': [
+  ('https://soundbible.com/mp3/Cow_Moo-Mike_Koenig-42670858.mp3', 'https://soundbible.com/1778-Cow-Moo.html', 'Cow Moo', 'Mike Koenig - CC BY 3.0'),
+  ('https://soundbible.com/mp3/Small%20Herd%20Cattle-SoundBible.com-101186334.mp3', 'https://soundbible.com/1568-Small-Herd-Cattle.html', 'Small Herd Cattle', 'SoundBible - CC BY 3.0'),
+ ],
+ 'sheep': [
+  ('https://opengameart.org/sites/default/files/sheep_baa_0.ogg', 'https://opengameart.org/content/sheep-baa', 'Sheep Baa', 'AntumDeluge - CC0'),
+  ('https://soundbible.com/mp3/Bleat-SoundBible.com-893851569.mp3', 'https://soundbible.com/821-Bleat.html', 'Bleat', 'SoundBible - CC BY 3.0'),
+ ],
+ 'goat': [
+  ('https://soundbible.com/mp3/Goat%20Bah-SoundBible.com-959734934.mp3', 'https://soundbible.com/619-Goat-Bah.html', 'Goat Bah', 'SoundBible - CC BY 3.0'),
+  ('https://soundbible.com/mp3/Billy%20Goat%20Bleat-SoundBible.com-498372940.mp3', 'https://soundbible.com/852-Billy-Goat-Bleat.html', 'Billy Goat Bleat', 'SoundBible - CC BY 3.0'),
+ ],
+ 'lion': [
+  ('https://soundbible.com/mp3/Lion%20Roar-SoundBible.com-718441804.mp3', 'https://soundbible.com/1282-Lion-Roar.html', 'Lion Roar', 'SoundBible - CC BY 3.0'),
+  ('https://soundbible.com/mp3/Lion%20Growling-SoundBible.com-657113062.mp3', 'https://soundbible.com/1483-Lion-Growling.html', 'Lion Growling', 'SoundBible - CC BY 3.0'),
+ ],
+ 'crow': [
+  ('https://opengameart.org/sites/default/files/crow_caw.wav', 'https://opengameart.org/content/crow-caw', 'Crow Caw', 'AntumDeluge - CC0'),
+  ('https://opengameart.org/sites/default/files/Crows.ogg', 'https://opengameart.org/content/crows-singing', 'Crows Singing', 'AntumDeluge - CC0'),
+  ('https://soundbible.com/mp3/Raven-SoundBible.com-1790882934.mp3', 'https://soundbible.com/935-Raven.html', 'Raven', 'SoundBible - Public Domain'),
+ ],
+ 'peacock': [
+  ('https://opengameart.org/sites/default/files/peacock_chirp_0.ogg', 'https://opengameart.org/content/peacock-chirp', 'Peacock Chirp', 'AntumDeluge - CC0'),
+  ('https://opengameart.org/sites/default/files/peacockscream.flac', 'https://opengameart.org/content/peacock-scream', 'Peacock Scream', 'AntumDeluge - CC0'),
+ ],
+ 'scream': [
+  ('https://opengameart.org/sites/default/files/scream_horror1_0.mp3', 'https://opengameart.org/content/horror-scream1', 'Horror scream1', 'Vinrax - CC0'),
+  ('https://soundbible.com/mp3/Female_Scream_Horror-NeoPhyTe-138499973.mp3', 'https://soundbible.com/1627-Female-Scream-Horror.html', 'Female Scream Horror', 'NeoPhyTe - Public Domain'),
+  ('https://soundbible.com/mp3/Halloween_Vocals-Mike_Koenig-517765553.mp3', 'https://soundbible.com/2080-Halloween-Vocals.html', 'Halloween Vocals', 'Mike Koenig - CC BY 3.0'),
+  ('https://soundbible.com/mp3/death-Roman_K-1190383229.mp3', 'https://soundbible.com/1570-Death.html', 'Death Scream', 'Roman K - Public Domain'),
+ ],
+}
+
+
+# ================= v46: user fx pack (ملفات المستخدم) =================
+_FXP_ZIPS = ["https://files.catbox.moe/q3nwlk.zip", "https://files.catbox.moe/k59iwj.zip", "https://files.catbox.moe/l250h6.zip", "https://files.catbox.moe/eu6rpi.zip", "https://files.catbox.moe/42ixzx.zip", "https://files.catbox.moe/nqiwkh.zip", "https://files.catbox.moe/m4hs1l.zip", "https://files.catbox.moe/p3r9yo.zip", "https://files.catbox.moe/4cayx0.zip"]
+def _fxp_dir(): return os.path.join(MC, "fxpack")
+def _ensure_fxpack():
+    d = _fxp_dir(); mark = os.path.join(d, ".okv46")
+    if os.path.exists(mark): return
+    os.makedirs(d, exist_ok=True)
+    import io as _io, zipfile as _zf
+    for zn in _FXP_ZIPS:
+        z = _zf.ZipFile(_io.BytesIO(_dl(zn)))
+        z.extractall(d)
+    open(mark, "w").write("ok")
+def _fxp_file(fn):
+    _ensure_fxpack()
+    p = os.path.join(_fxp_dir(), fn)
+    if not os.path.exists(p): raise RuntimeError("fxp missing " + fn)
+    return p
+_FXP_GAIN = {'animals_1.mp3': 1.905, 'animals_2.mp3': 0.966, 'applause_1.mp3': 0.933, 'applause_2.mp3': 0.871, 'applause_3.mp3': 0.495, 'applause_4.mp3': 0.617, 'birds_1.mp3': 1.413, 'birds_2.mp3': 1.462, 'boom_1.mp3': 0.851, 'boom_2.mp3': 0.575, 'boom_3.mp3': 0.841, 'boom_4.mp3': 0.501, 'boom_5.mp3': 0.724, 'camera_1.mp3': 1.928, 'camera_2.mp3': 0.684, 'camera_3.mp3': 0.955, 'camera_4.mp3': 0.638, 'ding_1.mp3': 1.023, 'ding_2.mp3': 0.977, 'ding_3.mp3': 1.429, 'ding_4.mp3': 4.5, 'ding_5.mp3': 0.813, 'door_1.mp3': 1.365, 'door_2.mp3': 0.912, 'engage_1.mp3': 2.291, 'engage_10.mp3': 4.5, 'engage_11.mp3': 4.5, 'engage_12.mp3': 4.5, 'engage_13.mp3': 0.741, 'engage_14.mp3': 4.5, 'engage_15.mp3': 4.5, 'engage_16.mp3': 4.5, 'engage_17.mp3': 4.074, 'engage_18.mp3': 1.023, 'engage_19.mp3': 4.5, 'engage_2.mp3': 3.631, 'engage_20.mp3': 3.846, 'engage_3.mp3': 2.483, 'engage_4.mp3': 2.512, 'engage_5.mp3': 0.912, 'engage_6.mp3': 2.065, 'engage_7.mp3': 2.951, 'engage_8.mp3': 3.162, 'engage_9.mp3': 1.641, 'error_1.mp3': 0.603, 'glass_1.mp3': 1.396, 'glass_2.mp3': 1.396, 'glass_3.mp3': 0.851, 'heartbeat_1.mp3': 0.38, 'heartbeat_2.mp3': 0.376, 'heartbeat_3.mp3': 0.385, 'horrorfx_1.mp3': 0.966, 'horrorfx_2.mp3': 0.891, 'horrorfx_3.mp3': 1.161, 'horrorfx_4.mp3': 1.462, 'islamic_2.mp3': 1.109, 'islamic_3.mp3': 0.733, 'laugh_1.mp3': 0.653, 'laugh_2.mp3': 0.668, 'laugh_3.mp3': 0.624, 'laugh_4.mp3': 0.49, 'night_1.mp3': 0.944, 'notification_1.mp3': 0.447, 'notification_2.mp3': 0.519, 'notification_3.mp3': 0.989, 'notification_4.mp3': 0.813, 'pop_1.mp3': 1.884, 'pop_2.mp3': 1.396, 'pop_3.mp3': 0.966, 'pop_4.mp3': 1.738, 'pop_5.mp3': 1.66, 'rain_1.mp3': 0.841, 'rain_2.mp3': 1.334, 'riser_1.mp3': 1.318, 'riser_2.mp3': 1.274, 'riser_3.mp3': 1.122, 'riser_4.mp3': 1.334, 'riser_5.mp3': 0.785, 'scratch_1.mp3': 0.804, 'scratch_2.mp3': 0.759, 'scratch_3.mp3': 1.66, 'sea_1.mp3': 1.245, 'sea_2.mp3': 1.738, 'steps_1.mp3': 1.202, 'steps_2.mp3': 4.5, 'success_1.mp3': 1.084, 'success_2.mp3': 0.653, 'thunder_1.mp3': 0.331, 'transition_1.mp3': 2.917, 'transition_2.mp3': 0.38, 'transition_3.mp3': 1.175, 'typing_1.mp3': 2.57, 'typing_2.mp3': 1.072, 'underwater_1.mp3': 1.012, 'village_1.mp3': 4.5, 'whoosh_1.mp3': 0.484, 'whoosh_2.mp3': 0.394, 'whoosh_3.mp3': 0.495, 'whoosh_4.mp3': 0.7, 'whoosh_5.mp3': 2.371, 'whoosh_6.mp3': 1.059, 'wind_1.mp3': 0.668, 'wow_1.mp3': 1.084, 'wow_2.mp3': 0.822, 'wow_3.mp3': 0.977, 'wow_4.mp3': 2.239}
+_FXP_SEEK = {"village_1.mp3": 120, "night_1.mp3": 120, "birds_1.mp3": 30, "rain_2.mp3": 15}
+def _fxpv(fn, t): return ("fxp:" + fn, "pack", t, "من حزمة المستخدم")
+def _v0(k): return (FX[k][2], FX[k][3], FX[k][6], FX[k][7])
+FX.update({
+ "wow": ["واو", ["واو", "دهشة", "wow"], "fxp:wow_1.mp3", "pack", 7.0, 1.0, "wow 1", "من حزمة المستخدم"],
+ "riser": ["تصاعد", ["تصاعد", "رايزر", "riser"], "fxp:riser_1.mp3", "pack", 7.0, 1.0, "riser 1", "من حزمة المستخدم"],
+ "boom": ["دوي", ["دوي", "بوم", "boom"], "fxp:boom_1.mp3", "pack", 9.0, 1.0, "boom 1", "من حزمة المستخدم"],
+ "transition": ["انتقال", ["انتقال", "ترانزيشن", "transition"], "fxp:transition_1.mp3", "pack", 6.0, 1.0, "transition 1", "من حزمة المستخدم"],
+ "scratch": ["خدش", ["خدش", "سكراتش", "scratch"], "fxp:scratch_1.mp3", "pack", 8.0, 1.0, "scratch 1", "من حزمة المستخدم"],
+ "success": ["نجاح", ["نجاح", "success"], "fxp:success_1.mp3", "pack", 7.0, 1.0, "success 1", "من حزمة المستخدم"],
+ "sea": ["بحر", ["بحر", "أمواج", "موج", "sea"], "fxp:sea_1.mp3", "pack", 8.0, 1.0, "sea 1", "من حزمة المستخدم"],
+ "night": ["ليل", ["ليل", "أجواء ليلية", "night"], "fxp:night_1.mp3", "pack", 8.0, 1.0, "night 1", "من حزمة المستخدم"],
+ "village": ["قرية", ["قرية", "village"], "fxp:village_1.mp3", "pack", 8.0, 1.0, "village 1", "من حزمة المستخدم"],
+ "underwater": ["تحت الماء", ["تحت الماء", "غوص", "underwater"], "fxp:underwater_1.mp3", "pack", 8.0, 1.0, "underwater 1", "من حزمة المستخدم"],
+ "error": ["خطأ", ["خطأ", "غلط", "error"], "fxp:error_1.mp3", "pack", 7.0, 1.0, "error 1", "من حزمة المستخدم"],
+ "islamic": ["إسلامي", ["إسلامي", "ديني", "islamic"], "fxp:islamic_2.mp3", "pack", 8.0, 1.0, "islamic 2", "من حزمة المستخدم"],
+ "horrorfx": ["رعب", ["رعب", "مخيف", "horror fx"], "fxp:horror_1.mp3", "pack", 8.0, 1.0, "horror 1", "من حزمة المستخدم"],
+ "animals": ["حيوانات", ["حيوانات", "حيوان", "animals"], "fxp:animals_1.mp3", "pack", 8.0, 1.0, "animals 1", "من حزمة المستخدم"],
+ "engage": ["تفاعل", ["تفاعل", "engage"], "fxp:engage_1.mp3", "pack", 8.0, 1.0, "engage 1", "من حزمة المستخدم"],
+})
+FX_VARIANTS.update({
+ "wow": [_fxpv("wow_%d.mp3" % i, "wow %d" % i) for i in (1, 2, 3, 4)],
+ "riser": [_fxpv("riser_%d.mp3" % i, "riser %d" % i) for i in (1, 2, 5)],
+ "boom": [_fxpv("boom_%d.mp3" % i, "boom %d" % i) for i in (1, 2, 4, 5)],
+ "transition": [_fxpv("transition_%d.mp3" % i, "transition %d" % i) for i in (1, 2, 3)],
+ "scratch": [_fxpv("scratch_%d.mp3" % i, "scratch %d" % i) for i in (1, 2, 3)],
+ "success": [_fxpv("success_%d.mp3" % i, "success %d" % i) for i in (1, 2)],
+ "sea": [_fxpv("sea_%d.mp3" % i, "sea %d" % i) for i in (1, 2)],
+ "night": [_fxpv("night_1.mp3", "night 1")],
+ "village": [_fxpv("village_1.mp3", "village 1")],
+ "underwater": [_fxpv("underwater_1.mp3", "underwater 1")],
+ "error": [_fxpv("error_1.mp3", "error 1")],
+ "islamic": [_fxpv("islamic_%d.mp3" % i, "islamic %d" % i) for i in (2, 3)],
+ "horrorfx": [_fxpv("horror_%d.mp3" % i, "horror %d" % i) for i in (1, 2, 3, 4)],
+ "animals": [_fxpv("animals_%d.mp3" % i, "animals %d" % i) for i in (1, 2)],
+ "engage": [_fxpv("engage_%d.mp3" % i, "engage %d" % i) for i in range(1, 21) if i != 11],
+ "applause": [_v0("applause")] + [_fxpv("applause_%d.mp3" % i, "applause %d" % i) for i in (1, 2, 3, 4)],
+ "rain": [_v0("rain")] + [_fxpv("rain_%d.mp3" % i, "rain %d" % i) for i in (1, 2)],
+ "birds": [_v0("birds")] + [_fxpv("birds_%d.mp3" % i, "birds %d" % i) for i in (1, 2)],
+ "wind": [_v0("wind"), _fxpv("wind_1.mp3", "wind 1")],
+ "steps": [_v0("steps")] + [_fxpv("steps_%d.mp3" % i, "steps %d" % i) for i in (1, 2)],
+ "door": [_v0("door")] + [_fxpv("door_%d.mp3" % i, "door %d" % i) for i in (1, 2)],
+ "glass": [_v0("glass")] + [_fxpv("glass_%d.mp3" % i, "glass %d" % i) for i in (1, 2, 3)],
+ "typing": [_v0("typing")] + [_fxpv("typing_%d.mp3" % i, "typing %d" % i) for i in (1, 2)],
+ "heartbeat": [_v0("heartbeat")] + [_fxpv("heartbeat_%d.mp3" % i, "heartbeat %d" % i) for i in (1, 2, 3)],
+ "laugh": [_v0("laugh")] + [_fxpv("laugh_%d.mp3" % i, "laugh %d" % i) for i in (1, 2, 3, 4)],
+ "camera": [_v0("camera")] + [_fxpv("camera_%d.mp3" % i, "camera %d" % i) for i in (1, 2, 3, 4)],
+ "ding": [_v0("ding")] + [_fxpv("ding_%d.mp3" % i, "ding %d" % i) for i in (1, 2, 3, 4, 5)],
+ "pop": [_v0("pop")] + [_fxpv("pop_%d.mp3" % i, "pop %d" % i) for i in (1, 2, 3, 4, 5)],
+ "whoosh": [_v0("whoosh")] + [_fxpv("whoosh_%d.mp3" % i, "whoosh %d" % i) for i in (1, 2, 3, 4, 5, 6)],
+ "thunder": [_v0("thunder"), _fxpv("thunder_1.mp3", "thunder 1")],
+ "notify": [_v0("notify")] + [_fxpv("notification_%d.mp3" % i, "notification %d" % i) for i in (1, 2, 3, 4)],
+ "subscribe": [_fxpv("engage_13.mp3", "subscribe (حزمة المستخدم) 1"), _fxpv("engage_5.mp3", "subscribe (حزمة المستخدم) 2")],
+ "like": [_fxpv("engage_18.mp3", "like (حزمة المستخدم) 1"), _fxpv("engage_17.mp3", "like (حزمة المستخدم) 2")],
+})
+for _k, _d in {"applause": 8.0, "rain": 8.0, "birds": 8.0, "wind": 8.0, "steps": 6.0, "door": 5.5, "glass": 5.0, "typing": 8.0, "heartbeat": 8.0, "laugh": 8.0, "camera": 5.0, "ding": 5.5, "pop": 7.5, "whoosh": 6.0, "thunder": 8.0, "notify": 7.0, "subscribe": 6.0, "like": 6.0}.items():
+    if _k in FX: FX[_k][4] = _d
+for _k, _v2 in {"dog": 1.25, "cat": 0.95}.items():
+    if _k in FX: FX[_k][5] = _v2
+# ================= end v46 =================
+_FXP_ZIPS.append("https://files.catbox.moe/6ec5g8.zip")
+# ================= v48: مكتبة مؤثرات موسعة (CC0) =================
+def _fxpv2(fn, t, a): return ('fxp:' + fn, 'pack', t, a)
+_FX48 = {
+ "dishes": ["أطباق", ["اطباق", "صحون", "مواعين", "dishes"], "fxp:n_dishes_1.mp3", 'pack', 0.79, 1.0, "100 CC0 SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "pot": ["حلة", ["حله", "طنجرة", "طنجره", "pot", "cooking"], "fxp:n_pot_1.mp3", 'pack', 0.41, 1.0, "100 CC0 SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "paper": ["ورق", ["ورق", "صفحة", "صفحه", "جورنال", "paper", "page"], "fxp:n_paper_1.mp3", 'pack', 0.41, 1.0, "100 CC0 SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "keys": ["مفاتيح", ["مفاتيح", "مفتاح", "keys", "keyring"], "fxp:n_keys_1.mp3", 'pack', 0.41, 1.0, "100 CC0 metal and wood SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "lock": ["قفل", ["قفل", "فتح القفل", "lock", "unlock"], "fxp:n_lock_1.mp3", 'pack', 0.41, 1.0, "80 CC0 RPG SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "slam": ["باب بيتقفل بعنف", ["باب بيتقفل", "قفل الباب", "خبط جامد", "slam", "door slam"], "fxp:n_slam_1.mp3", 'pack', 0.47, 1.0, "100 CC0 SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "switch": ["مفتاح نور", ["مفتاح النور", "كبس", "switch", "light switch"], "fxp:n_switch_1.mp3", 'pack', 0.40, 1.0, "100 CC0 SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "tools": ["عدة وشغل", ["عدة", "عده", "شغل", "tools", "workshop"], "fxp:n_tools_1.mp3", 'pack', 0.51, 1.0, "100 CC0 SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "spring": ["سوستة", ["سوسته", "سوستة", "spring", "boing"], "fxp:n_spring_1.mp3", 'pack', 1.29, 1.0, "100 CC0 SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "machine": ["ماكينة", ["ماكينه", "مصنع", "machine", "engine"], "fxp:n_machine_1.mp3", 'pack', 0.55, 1.0, "100 CC0 SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "metal": ["معدن", ["معدن", "حديد", "metal", "clang"], "fxp:n_metal_1.mp3", 'pack', 0.60, 1.0, "100 CC0 SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "wood": ["خشب", ["خشب", "wood", "wooden"], "fxp:n_wood_1.mp3", 'pack', 0.40, 1.0, "100 CC0 SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "crack": ["تطقيط خشب", ["تطقيط", "خشب بيتكسر", "wood crack"], "fxp:n_crack_1.mp3", 'pack', 0.40, 1.0, "100 CC0 metal and wood SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "woodbreak": ["تكسير خشب", ["تكسير خشب", "خشب بيتكسر", "wood breaking"], "fxp:n_woodbreak_1.mp3", 'pack', 0.56, 1.0, "100 CC0 metal and wood SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "fall": ["سقوط", ["سقوط", "وقع", "falling", "fall"], "fxp:n_fall_1.mp3", 'pack', 1.07, 1.0, "75 CC0 breaking/falling/hit", "Thomas Deisz (rubberduck) - CC0"],
+ "rockfall": ["حجارة بتقع", ["حجارة", "حجار", "صخور", "rockfall", "rocks"], "fxp:n_rockfall_1.mp3", 'pack', 0.92, 1.0, "75 CC0 breaking/falling/hit", "Thomas Deisz (rubberduck) - CC0"],
+ "breaking": ["تكسير", ["تكسير", "انكسار", "breaking", "smash"], "fxp:n_breaking_1.mp3", 'pack', 1.06, 1.0, "75 CC0 breaking/falling/hit", "Thomas Deisz (rubberduck) - CC0"],
+ "hit": ["ضربة", ["ضربة", "ضربه", "خبطة", "hit", "thud"], "fxp:n_hit_1.mp3", 'pack', 0.73, 1.0, "75 CC0 breaking/falling/hit", "Thomas Deisz (rubberduck) - CC0"],
+ "hammer": ["شاكوش", ["شاكوش", "مطرقة", "مطرقه", "hammer"], "fxp:n_hammer_1.mp3", 'pack', 0.50, 1.0, "100 CC0 metal and wood SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "gong": ["جونج", ["جونج", "ناقوس", "gong"], "fxp:n_gong_1.mp3", 'pack', 1.42, 1.0, "100 CC0 SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "splash": ["رشة مية", ["رشة مية", "بخ ميه", "splash"], "fxp:n_splash_1.mp3", 'pack', 0.74, 1.0, "100 CC0 SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "coins": ["عملات", ["عملات", "فلوس", "جنيهات", "coins", "money"], "fxp:n_coins_1.mp3", 'pack', 0.41, 1.0, "80 CC0 RPG SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "gem": ["جوهرة", ["جوهرة", "جواهر", "gem"], "fxp:n_gem_1.mp3", 'pack', 0.40, 1.0, "80 CC0 RPG SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "stones": ["حجارة", ["حجارة", "طوب", "stones"], "fxp:n_stones_1.mp3", 'pack', 0.68, 1.0, "80 CC0 RPG SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "book": ["كتاب", ["كتاب", "كتب", "book"], "fxp:n_book_1.mp3", 'pack', 0.72, 1.0, "80 CC0 RPG SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "chains": ["سلاسل", ["سلسلة", "سلاسل", "chains"], "fxp:n_chains_1.mp3", 'pack', 0.51, 1.0, "80 CC0 RPG SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "sword": ["سيف", ["سيف", "سيوف", "blade", "sword"], "fxp:n_sword_1.mp3", 'pack', 0.40, 1.0, "80 CC0 RPG SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "spell": ["تعويذة", ["تعويذة", "تعويذه", "spell", "magic"], "fxp:n_spell_1.mp3", 'pack', 0.63, 1.0, "80 CC0 RPG SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "spellfire": ["نار سحرية", ["نار سحرية", "نار سحريه", "spell fire"], "fxp:n_spellfire_1.mp3", 'pack', 1.03, 1.0, "80 CC0 RPG SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "monster": ["وحش", ["وحش", "وحوش", "monster"], "fxp:n_monster_1.mp3", 'pack', 1.00, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "roar": ["زئير", ["زئير", "زئر", "roar"], "fxp:n_roar_1.mp3", 'pack', 0.40, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "grunt": ["زمجرة", ["زمجرة", "زمجره", "grunt", "growl"], "fxp:n_grunt_1.mp3", 'pack', 0.91, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "alien": ["فضائي", ["فضائي", "كائن فضائي", "alien"], "fxp:n_alien_1.mp3", 'pack', 0.68, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "troll": ["غول", ["غول", "ترول", "troll"], "fxp:n_troll_1.mp3", 'pack', 0.57, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "hurt": ["تأوه", ["تأوه", "تأوه", "أه", "hurt", "ouch"], "fxp:n_hurt_1.mp3", 'pack', 0.50, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "cough": ["كحة", ["كحة", "كحه", "cough"], "fxp:n_cough_1.mp3", 'pack', 0.43, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "burp": ["تكريعة", ["تكريعة", "تكريعه", "burp"], "fxp:n_burp_1.mp3", 'pack', 0.69, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "eating": ["أكل", ["أكل", "اكل", "مضغ", "eating", "chewing"], "fxp:n_eating_1.mp3", 'pack', 0.58, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "snore": ["شخير", ["شخير", "بيشخر", "snore"], "fxp:n_snore_1.mp3", 'pack', 0.43, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "breath": ["نفس ولهاث", ["نفس", "لهاث", "تنفس", "breath"], "fxp:n_breath_1.mp3", 'pack', 0.67, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "howl": ["عواء", ["عواء", "يعوي", "howl"], "fxp:n_howl_1.mp3", 'pack', 0.72, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "weird": ["صوت غريب", ["غريب", "صوت غريب", "weird"], "fxp:n_weird_1.mp3", 'pack', 0.58, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "bug": ["حشرات", ["حشرات", "حشره", "وزوز", "insects", "bug"], "fxp:n_bug_1.mp3", 'pack', 0.54, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "cute": ["صوت لطيف", ["لطيف", "كائن لطيف", "cute"], "fxp:n_cute_1.mp3", 'pack', 0.40, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "creature": ["كائن", ["كائن", "مخلوق", "creature"], "fxp:n_creature_1.mp3", 'pack', 0.64, 1.0, "80 CC0 RPG SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "creaturedie": ["موت كائن", ["موت الكائن", "creature die"], "fxp:n_creaturedie_1.mp3", 'pack', 1.03, 1.0, "80 CC0 RPG SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "scififx": ["مؤثر خيال علمي", ["خيال علمي", "ليزر", "فضاء", "scifi", "laser"], "fxp:n_scififx_1.mp3", 'pack', 0.69, 1.0, "60 CC0 Sci-Fi SFX", "Thomas Deisz (rubberduck) - CC0"],
+ "amb_forest": ["خلفية غابة", ["غابة", "غابه", "forest", "jungle"], "fxp:n_amb_forest_1.mp3", 'pack', 10.09, 1.0, "100 CC0 SFX #2", "Thomas Deisz (rubberduck) - CC0"],
+ "amb_machine": ["خلفية ماكينات", ["مصنع", "ماكينات", "factory", "machines"], "fxp:n_amb_machine_1.mp3", 'pack', 1.20, 1.0, "?", "? - CC0"],
+ "amb_ambient": ["خلفية عامة", ["خلفية", "خلفيه", "ambient"], "fxp:n_amb_ambient_1.mp3", 'pack', 8.23, 1.0, "?", "? - CC0"],
+ "amb_noise": ["تشويش خلفية", ["تشويش", "noise", "static"], "fxp:n_amb_noise_1.mp3", 'pack', 7.23, 1.0, "?", "? - CC0"],
+ "amb_weird": ["خلفية غريبة", ["غريب", "weird ambience"], "fxp:n_amb_weird_1.mp3", 'pack', 1.15, 1.0, "?", "? - CC0"],
+ "amb_water": ["خلفية مياه", ["مية جارية", "مياه", "water ambience"], "fxp:n_amb_water_1.mp3", 'pack', 6.37, 1.0, "100 CC0 SFX #2", "Thomas Deisz (rubberduck) - CC0"],
+ "amb_city": ["خلفية مدينة", ["مدينة", "شارع", "city", "street"], "fxp:n_amb_city_1.mp3", 'pack', 16.67, 1.0, "100 CC0 SFX #2", "Thomas Deisz (rubberduck) - CC0"],
+ "amb_build": ["خلفية ورشة بناء", ["بناء", "ورشة", "construction"], "fxp:n_amb_build_1.mp3", 'pack', 14.52, 1.0, "100 CC0 SFX #2", "Thomas Deisz (rubberduck) - CC0"],
+ "stairs": ["صرير سلم", ["صرير سلم", "سلم بيزيق", "تزييق", "درج", "creaking stairs", "stairs creak"], "fxp:n_stairs_1.mp3", 'pack', 6.49, 1.0, "Tree Creaking", "Department64 (upload: AntumDeluge) - CC0"],
+ "sing": ["غناء مرعب", ["غناء مرعب", "حد بيغني", "صوت بيغني", "بيغني", "يغني", "غنا", "أغنية رعب", "اغنية رعب", "eerie singing", "humming"], "fxp:n_sing_1.mp3", 'pack', 18.00, 1.0, "Ghostly Humming", "AuraVoice (Nocturnal_Vanguard) - CC0"],
+ "chant": ["ترتيل مرعب", ["ترتيل", "تمتمة", "طلاسم", "chanting", "creepy chant"], "fxp:n_chant_1.mp3", 'pack', 18.00, 1.0, "Creepy Incoherent Chanting", "OpenGameArt contributor - CC0"],
+ "ghostvoice": ["أصوات أشباح", ["أصوات أشباح", "اصوات اشباح", "همس", "أرواح", "ghost voices"], "fxp:n_ghostvoice_1.mp3", 'pack', 18.00, 1.0, "Ghost Voice Pack", "OpenGameArt contributor - CC0"],
+}
+FX.update(_FX48)
+_FX48V = {
+ "dishes": [_fxpv2("n_dishes_1.mp3", "أطباق 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_dishes_2.mp3", "أطباق 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_dishes_3.mp3", "أطباق 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_dishes_4.mp3", "أطباق 4", "Thomas Deisz (rubberduck) - CC0")],
+ "pot": [_fxpv2("n_pot_1.mp3", "حلة 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_pot_2.mp3", "حلة 2", "Thomas Deisz (rubberduck) - CC0")],
+ "paper": [_fxpv2("n_paper_1.mp3", "ورق 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_paper_2.mp3", "ورق 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_paper_3.mp3", "ورق 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_paper_4.mp3", "ورق 4", "Thomas Deisz (rubberduck) - CC0")],
+ "keys": [_fxpv2("n_keys_1.mp3", "مفاتيح 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_keys_2.mp3", "مفاتيح 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_keys_3.mp3", "مفاتيح 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_keys_4.mp3", "مفاتيح 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_keys_5.mp3", "مفاتيح 5", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_keys_6.mp3", "مفاتيح 6", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_keys_7.mp3", "مفاتيح 7", "Thomas Deisz (rubberduck) - CC0")],
+ "lock": [_fxpv2("n_lock_1.mp3", "قفل 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_lock_2.mp3", "قفل 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_lock_3.mp3", "قفل 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_lock_4.mp3", "قفل 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_lock_5.mp3", "قفل 5", "Thomas Deisz (rubberduck) - CC0")],
+ "slam": [_fxpv2("n_slam_1.mp3", "باب بيتقفل بعنف 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_slam_2.mp3", "باب بيتقفل بعنف 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_slam_3.mp3", "باب بيتقفل بعنف 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_slam_4.mp3", "باب بيتقفل بعنف 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_slam_5.mp3", "باب بيتقفل بعنف 5", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_slam_6.mp3", "باب بيتقفل بعنف 6", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_slam_7.mp3", "باب بيتقفل بعنف 7", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_slam_8.mp3", "باب بيتقفل بعنف 8", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_slam_9.mp3", "باب بيتقفل بعنف 9", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_slam_10.mp3", "باب بيتقفل بعنف 10", "Thomas Deisz (rubberduck) - CC0")],
+ "switch": [_fxpv2("n_switch_1.mp3", "مفتاح نور 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_switch_2.mp3", "مفتاح نور 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_switch_3.mp3", "مفتاح نور 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_switch_4.mp3", "مفتاح نور 4", "Thomas Deisz (rubberduck) - CC0")],
+ "tools": [_fxpv2("n_tools_1.mp3", "عدة وشغل 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_tools_2.mp3", "عدة وشغل 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_tools_3.mp3", "عدة وشغل 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_tools_4.mp3", "عدة وشغل 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_tools_5.mp3", "عدة وشغل 5", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_tools_6.mp3", "عدة وشغل 6", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_tools_7.mp3", "عدة وشغل 7", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_tools_8.mp3", "عدة وشغل 8", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_tools_9.mp3", "عدة وشغل 9", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_tools_10.mp3", "عدة وشغل 10", "Thomas Deisz (rubberduck) - CC0")],
+ "spring": [_fxpv2("n_spring_1.mp3", "سوستة 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_spring_2.mp3", "سوستة 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_spring_3.mp3", "سوستة 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_spring_4.mp3", "سوستة 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_spring_5.mp3", "سوستة 5", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_spring_6.mp3", "سوستة 6", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_spring_7.mp3", "سوستة 7", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_spring_8.mp3", "سوستة 8", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_spring_9.mp3", "سوستة 9", "Thomas Deisz (rubberduck) - CC0")],
+ "machine": [_fxpv2("n_machine_1.mp3", "ماكينة 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_machine_2.mp3", "ماكينة 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_machine_3.mp3", "ماكينة 3", "Thomas Deisz (rubberduck) - CC0")],
+ "metal": [_fxpv2("n_metal_1.mp3", "معدن 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_metal_2.mp3", "معدن 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_metal_3.mp3", "معدن 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_metal_4.mp3", "معدن 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_metal_5.mp3", "معدن 5", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_metal_6.mp3", "معدن 6", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_metal_7.mp3", "معدن 7", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_metal_8.mp3", "معدن 8", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_metal_9.mp3", "معدن 9", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_metal_10.mp3", "معدن 10", "Thomas Deisz (rubberduck) - CC0")],
+ "wood": [_fxpv2("n_wood_1.mp3", "خشب 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_wood_2.mp3", "خشب 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_wood_3.mp3", "خشب 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_wood_4.mp3", "خشب 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_wood_5.mp3", "خشب 5", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_wood_6.mp3", "خشب 6", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_wood_7.mp3", "خشب 7", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_wood_8.mp3", "خشب 8", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_wood_9.mp3", "خشب 9", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_wood_10.mp3", "خشب 10", "Thomas Deisz (rubberduck) - CC0")],
+ "crack": [_fxpv2("n_crack_1.mp3", "تطقيط خشب 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_crack_2.mp3", "تطقيط خشب 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_crack_3.mp3", "تطقيط خشب 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_crack_4.mp3", "تطقيط خشب 4", "Thomas Deisz (rubberduck) - CC0")],
+ "woodbreak": [_fxpv2("n_woodbreak_1.mp3", "تكسير خشب 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_woodbreak_2.mp3", "تكسير خشب 2", "Thomas Deisz (rubberduck) - CC0")],
+ "fall": [_fxpv2("n_fall_1.mp3", "سقوط 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_fall_2.mp3", "سقوط 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_fall_3.mp3", "سقوط 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_fall_4.mp3", "سقوط 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_fall_5.mp3", "سقوط 5", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_fall_6.mp3", "سقوط 6", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_fall_7.mp3", "سقوط 7", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_fall_8.mp3", "سقوط 8", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_fall_9.mp3", "سقوط 9", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_fall_10.mp3", "سقوط 10", "Thomas Deisz (rubberduck) - CC0")],
+ "rockfall": [_fxpv2("n_rockfall_1.mp3", "حجارة بتقع 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_rockfall_2.mp3", "حجارة بتقع 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_rockfall_3.mp3", "حجارة بتقع 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_rockfall_4.mp3", "حجارة بتقع 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_rockfall_5.mp3", "حجارة بتقع 5", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_rockfall_6.mp3", "حجارة بتقع 6", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_rockfall_7.mp3", "حجارة بتقع 7", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_rockfall_8.mp3", "حجارة بتقع 8", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_rockfall_9.mp3", "حجارة بتقع 9", "Thomas Deisz (rubberduck) - CC0")],
+ "breaking": [_fxpv2("n_breaking_1.mp3", "تكسير 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_breaking_2.mp3", "تكسير 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_breaking_3.mp3", "تكسير 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_breaking_4.mp3", "تكسير 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_breaking_5.mp3", "تكسير 5", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_breaking_6.mp3", "تكسير 6", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_breaking_7.mp3", "تكسير 7", "Thomas Deisz (rubberduck) - CC0")],
+ "hit": [_fxpv2("n_hit_1.mp3", "ضربة 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_hit_2.mp3", "ضربة 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_hit_3.mp3", "ضربة 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_hit_4.mp3", "ضربة 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_hit_5.mp3", "ضربة 5", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_hit_6.mp3", "ضربة 6", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_hit_7.mp3", "ضربة 7", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_hit_8.mp3", "ضربة 8", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_hit_9.mp3", "ضربة 9", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_hit_10.mp3", "ضربة 10", "Thomas Deisz (rubberduck) - CC0")],
+ "hammer": [_fxpv2("n_hammer_1.mp3", "شاكوش 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_hammer_2.mp3", "شاكوش 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_hammer_3.mp3", "شاكوش 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_hammer_4.mp3", "شاكوش 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_hammer_5.mp3", "شاكوش 5", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_hammer_6.mp3", "شاكوش 6", "Thomas Deisz (rubberduck) - CC0")],
+ "gong": [_fxpv2("n_gong_1.mp3", "جونج 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_gong_2.mp3", "جونج 2", "Thomas Deisz (rubberduck) - CC0")],
+ "splash": [_fxpv2("n_splash_1.mp3", "رشة مية 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_splash_2.mp3", "رشة مية 2", "Thomas Deisz (rubberduck) - CC0")],
+ "coins": [_fxpv2("n_coins_1.mp3", "عملات 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_coins_2.mp3", "عملات 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_coins_3.mp3", "عملات 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_coins_4.mp3", "عملات 4", "Thomas Deisz (rubberduck) - CC0")],
+ "gem": [_fxpv2("n_gem_1.mp3", "جوهرة 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_gem_2.mp3", "جوهرة 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_gem_3.mp3", "جوهرة 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_gem_4.mp3", "جوهرة 4", "Thomas Deisz (rubberduck) - CC0")],
+ "stones": [_fxpv2("n_stones_1.mp3", "حجارة 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_stones_2.mp3", "حجارة 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_stones_3.mp3", "حجارة 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_stones_4.mp3", "حجارة 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_stones_5.mp3", "حجارة 5", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_stones_6.mp3", "حجارة 6", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_stones_7.mp3", "حجارة 7", "Thomas Deisz (rubberduck) - CC0")],
+ "book": [_fxpv2("n_book_1.mp3", "كتاب 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_book_2.mp3", "كتاب 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_book_3.mp3", "كتاب 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_book_4.mp3", "كتاب 4", "Thomas Deisz (rubberduck) - CC0")],
+ "chains": [_fxpv2("n_chains_1.mp3", "سلاسل 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_chains_2.mp3", "سلاسل 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_chains_3.mp3", "سلاسل 3", "Thomas Deisz (rubberduck) - CC0")],
+ "sword": [_fxpv2("n_sword_1.mp3", "سيف 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_sword_2.mp3", "سيف 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_sword_3.mp3", "سيف 3", "Thomas Deisz (rubberduck) - CC0")],
+ "spell": [_fxpv2("n_spell_1.mp3", "تعويذة 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_spell_2.mp3", "تعويذة 2", "Thomas Deisz (rubberduck) - CC0")],
+ "spellfire": [_fxpv2("n_spellfire_1.mp3", "نار سحرية 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_spellfire_2.mp3", "نار سحرية 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_spellfire_3.mp3", "نار سحرية 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_spellfire_4.mp3", "نار سحرية 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_spellfire_5.mp3", "نار سحرية 5", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_spellfire_6.mp3", "نار سحرية 6", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_spellfire_7.mp3", "نار سحرية 7", "Thomas Deisz (rubberduck) - CC0")],
+ "monster": [_fxpv2("n_monster_1.mp3", "وحش 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_monster_2.mp3", "وحش 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_monster_3.mp3", "وحش 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_monster_4.mp3", "وحش 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_monster_5.mp3", "وحش 5", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_monster_6.mp3", "وحش 6", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_monster_7.mp3", "وحش 7", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_monster_8.mp3", "وحش 8", "Ogrebane - CC0"), _fxpv2("n_monster_9.mp3", "وحش 9", "Ogrebane - CC0"), _fxpv2("n_monster_10.mp3", "وحش 10", "Ogrebane - CC0")],
+ "roar": [_fxpv2("n_roar_1.mp3", "زئير 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_roar_2.mp3", "زئير 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_roar_3.mp3", "زئير 3", "Thomas Deisz (rubberduck) - CC0")],
+ "grunt": [_fxpv2("n_grunt_1.mp3", "زمجرة 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_grunt_2.mp3", "زمجرة 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_grunt_3.mp3", "زمجرة 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_grunt_4.mp3", "زمجرة 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_grunt_5.mp3", "زمجرة 5", "Thomas Deisz (rubberduck) - CC0")],
+ "alien": [_fxpv2("n_alien_1.mp3", "فضائي 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_alien_2.mp3", "فضائي 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_alien_3.mp3", "فضائي 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_alien_4.mp3", "فضائي 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_alien_5.mp3", "فضائي 5", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_alien_6.mp3", "فضائي 6", "Thomas Deisz (rubberduck) - CC0")],
+ "troll": [_fxpv2("n_troll_1.mp3", "غول 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_troll_2.mp3", "غول 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_troll_3.mp3", "غول 3", "Thomas Deisz (rubberduck) - CC0")],
+ "hurt": [_fxpv2("n_hurt_1.mp3", "تأوه 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_hurt_2.mp3", "تأوه 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_hurt_3.mp3", "تأوه 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_hurt_4.mp3", "تأوه 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_hurt_5.mp3", "تأوه 5", "Thomas Deisz (rubberduck) - CC0")],
+ "cough": [_fxpv2("n_cough_1.mp3", "كحة 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_cough_2.mp3", "كحة 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_cough_3.mp3", "كحة 3", "Thomas Deisz (rubberduck) - CC0")],
+ "burp": [_fxpv2("n_burp_1.mp3", "تكريعة 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_burp_2.mp3", "تكريعة 2", "Thomas Deisz (rubberduck) - CC0")],
+ "eating": [_fxpv2("n_eating_1.mp3", "أكل 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_eating_2.mp3", "أكل 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_eating_3.mp3", "أكل 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_eating_4.mp3", "أكل 4", "Thomas Deisz (rubberduck) - CC0")],
+ "weird": [_fxpv2("n_weird_1.mp3", "صوت غريب 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_weird_2.mp3", "صوت غريب 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_weird_3.mp3", "صوت غريب 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_weird_4.mp3", "صوت غريب 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_weird_5.mp3", "صوت غريب 5", "Thomas Deisz (rubberduck) - CC0")],
+ "bug": [_fxpv2("n_bug_1.mp3", "حشرات 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_bug_2.mp3", "حشرات 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_bug_3.mp3", "حشرات 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_bug_4.mp3", "حشرات 4", "Thomas Deisz (rubberduck) - CC0")],
+ "cute": [_fxpv2("n_cute_1.mp3", "صوت لطيف 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_cute_2.mp3", "صوت لطيف 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_cute_3.mp3", "صوت لطيف 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_cute_4.mp3", "صوت لطيف 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_cute_5.mp3", "صوت لطيف 5", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_cute_6.mp3", "صوت لطيف 6", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_cute_7.mp3", "صوت لطيف 7", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_cute_8.mp3", "صوت لطيف 8", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_cute_9.mp3", "صوت لطيف 9", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_cute_10.mp3", "صوت لطيف 10", "Thomas Deisz (rubberduck) - CC0")],
+ "creature": [_fxpv2("n_creature_1.mp3", "كائن 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_creature_2.mp3", "كائن 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_creature_3.mp3", "كائن 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_creature_4.mp3", "كائن 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_creature_5.mp3", "كائن 5", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_creature_6.mp3", "كائن 6", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_creature_7.mp3", "كائن 7", "Thomas Deisz (rubberduck) - CC0")],
+ "creaturedie": [_fxpv2("n_creaturedie_1.mp3", "موت كائن 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_creaturedie_2.mp3", "موت كائن 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_creaturedie_3.mp3", "موت كائن 3", "Thomas Deisz (rubberduck) - CC0")],
+ "scififx": [_fxpv2("n_scififx_1.mp3", "مؤثر خيال علمي 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_scififx_2.mp3", "مؤثر خيال علمي 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_scififx_3.mp3", "مؤثر خيال علمي 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_scififx_4.mp3", "مؤثر خيال علمي 4", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_scififx_5.mp3", "مؤثر خيال علمي 5", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_scififx_6.mp3", "مؤثر خيال علمي 6", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_scififx_7.mp3", "مؤثر خيال علمي 7", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_scififx_8.mp3", "مؤثر خيال علمي 8", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_scififx_9.mp3", "مؤثر خيال علمي 9", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_scififx_10.mp3", "مؤثر خيال علمي 10", "Thomas Deisz (rubberduck) - CC0")],
+ "amb_forest": [_fxpv2("n_amb_forest_1.mp3", "خلفية غابة 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_amb_forest_2.mp3", "خلفية غابة 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_amb_forest_3.mp3", "خلفية غابة 3", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_amb_forest_4.mp3", "خلفية غابة 4", "Thomas Deisz (rubberduck) - CC0")],
+ "amb_machine": [_fxpv2("n_amb_machine_1.mp3", "خلفية ماكينات 1", "? - CC0"), _fxpv2("n_amb_machine_2.mp3", "خلفية ماكينات 2", "? - CC0"), _fxpv2("n_amb_machine_3.mp3", "خلفية ماكينات 3", "? - CC0"), _fxpv2("n_amb_machine_4.mp3", "خلفية ماكينات 4", "? - CC0"), _fxpv2("n_amb_machine_5.mp3", "خلفية ماكينات 5", "? - CC0"), _fxpv2("n_amb_machine_6.mp3", "خلفية ماكينات 6", "? - CC0"), _fxpv2("n_amb_machine_7.mp3", "خلفية ماكينات 7", "? - CC0"), _fxpv2("n_amb_machine_8.mp3", "خلفية ماكينات 8", "? - CC0"), _fxpv2("n_amb_machine_9.mp3", "خلفية ماكينات 9", "? - CC0"), _fxpv2("n_amb_machine_10.mp3", "خلفية ماكينات 10", "? - CC0")],
+ "amb_ambient": [_fxpv2("n_amb_ambient_1.mp3", "خلفية عامة 1", "? - CC0"), _fxpv2("n_amb_ambient_2.mp3", "خلفية عامة 2", "? - CC0"), _fxpv2("n_amb_ambient_3.mp3", "خلفية عامة 3", "? - CC0")],
+ "amb_noise": [_fxpv2("n_amb_noise_1.mp3", "تشويش خلفية 1", "? - CC0"), _fxpv2("n_amb_noise_2.mp3", "تشويش خلفية 2", "? - CC0"), _fxpv2("n_amb_noise_3.mp3", "تشويش خلفية 3", "? - CC0")],
+ "amb_weird": [_fxpv2("n_amb_weird_1.mp3", "خلفية غريبة 1", "? - CC0"), _fxpv2("n_amb_weird_2.mp3", "خلفية غريبة 2", "? - CC0"), _fxpv2("n_amb_weird_3.mp3", "خلفية غريبة 3", "? - CC0")],
+ "amb_water": [_fxpv2("n_amb_water_1.mp3", "خلفية مياه 1", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_amb_water_2.mp3", "خلفية مياه 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_amb_water_3.mp3", "خلفية مياه 3", "Thomas Deisz (rubberduck) - CC0")],
+ "stairs": [_fxpv2("n_stairs_1.mp3", "صرير سلم 1", "Department64 (upload: AntumDeluge) - CC0"), _fxpv2("n_stairs_2.mp3", "صرير سلم 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_stairs_3.mp3", "صرير سلم 3", "Thomas Deisz (rubberduck) - CC0")],
+}
+for _k, _vv in _FX48V.items(): FX_VARIANTS[_k] = _vv
+# ================= end v48 =================
+
+
+FXALIAS = {}
+for _k, _v in FX.items():
+    for _a in _v[1]: FXALIAS[_a.lower()] = _k
+FXTAG = _re.compile(r"\[([^\]\n]{1,20})\]")
+for _k, _v in {"steps":1.3,"water":0.9,"fire":0.9,"clock":1.5,"gun":1.5,"ding":1.5,"thunder":1.1,"typing":0.9,"crickets":0.7}.items():
+    if _k in FX: FX[_k][5] = _v
+
+def _dl(url):
+    return urllib.request.urlopen(urllib.request.Request(url.replace(" ", "%20"), headers={"User-Agent": "futuretts/1.0"}), timeout=60).read()
+def _fetch(url, raw):
+    data = _dl(url)
+    if url.lower().split("?")[0].endswith(".zip"):
+        import io as _io, zipfile as _zf
+        z = _zf.ZipFile(_io.BytesIO(data))
+        names = sorted(n for n in z.namelist() if n.lower().endswith((".ogg", ".mp3", ".wav", ".flac")))
+        if not names: raise RuntimeError("zip")
+        data = z.read(names[0]); raw = raw + os.path.splitext(names[0])[1]
+    open(raw, "wb").write(data); return raw
+_last_fx = {}
+def _pick_fx(k):
+    n = len(FX_VARIANTS.get(k) or [])
+    if n <= 1: return 0
+    prev = _last_fx.get(k); i = _random.randrange(n)
+    if prev is not None and i == prev: i = (i + 1) % n
+    _last_fx[k] = i; return i
+_last_track = {}
+def _pick_track(k):
+    n = len(TRACKS.get(k) or [])
+    if n <= 1: return 0
+    prev = _last_track.get(k); i = _random.randrange(n)
+    if prev is not None and i == prev: i = (i + 1) % n
+    _last_track[k] = i; return i
+_KM = "https://incompetech.com/music/royalty-free/mp3-royaltyfree/"
+_KP = "https://incompetech.com/music/royalty-free/music.html"
+_KC = "Kevin MacLeod (incompetech.com) - CC BY 4.0"
+import urllib.parse as _up
+_KM_SET = {'funny': ['Sneaky Snitch', 'Monkeys Spinning Monkeys', 'Fluffing a Duck', 'Scheming Weasel faster', 'Wallpaper', 'Fig Leaf Times Two'], 'epic': ['Heroic Age', 'Crusade', 'Rynos Theme', 'Five Armies', 'Curse of the Scarab', 'Impact Prelude', 'Long Road Ahead'], 'battle': ['Volatile Reaction', 'Killers', 'Five Armies', 'Impact Prelude'], 'jazz': ['Smooth Lovin', 'Bossa Antigua', 'Local Forecast - Elevator', 'AcidJazz', 'Backbay Lounge', 'Cool Vibes', 'Hard Boiled', 'Sidewalk Shade', 'Apero Hour'], 'horror': ['Ossuary 1 - A Beginning', 'Anguish', 'Crypto', 'Anxiety', 'Darkest Child', 'The House of Leaves', 'Long Note One'], 'calm': ['Easy Lemon', 'Carefree', 'Meditation Impromptu 01', 'Windswept', 'Almost in F', 'Deliberate Thought'], 'energetic': ['Hot Pursuit', 'Faster Does It', 'Take the Lead', 'Pump', 'Rocket Power', 'Voltaic'], 'adventure': ['Pamgaea', 'Achaidh Cheide', 'Master of the Feast', 'Folk Round'], 'romantic': ['Air Prelude'], 'sad': ['Heartbreaking', 'Sad Trio'], 'kids': ['Life of Riley', 'Happy Happy Game Show'], 'scifi': ['Space Fighter Loop', 'Floating Cities'], 'suspense': ['Investigations', 'Spy Glass', 'Dark Fog', 'Deadly Roulette'], 'detective': ['Investigations', 'Spy Glass'], 'drama': ['Curse of the Scarab'], 'victory': ['Fanfare for Space']}
+for k, ns in _KM_SET.items():
+    TRACKS[k] = TRACKS.get(k, []) + [[_KM + _up.quote(n) + '.mp3', _KP, n, _KC] for n in ns]
+def asset(kind, key, idx=0):
+    os.makedirs(MC, exist_ok=True)
+    out = f"{MC}/{kind}_{key}_{idx}.mp3"
+    if os.path.exists(out) and os.path.getsize(out) > 1000: return out
+    with _mlock:
+        if os.path.exists(out) and os.path.getsize(out) > 1000: return out
+        raw = f"{MC}/{kind}_{key}_{idx}.src"
+        if kind == "m":
+            open(raw, "wb").write(_dl(TRACKS[key][idx][0]))
+            args = ["ffmpeg","-v","error","-y","-i",raw,"-t","150","-ac","2","-ar","44100","-b:a","64k",out]
+        else:
+            _vv = FX_VARIANTS.get(key)
+            _src = _vv[idx % len(_vv)][0] if _vv else FX[key][2]
+            if str(_src).startswith("fxp:"):
+                _fn = _src[4:]
+                raw = _fxp_file(_fn)
+                _g = _FXP_GAIN.get(_fn, 1.0)
+                _sk = _FXP_SEEK.get(_fn, 0)
+                args = ["ffmpeg","-v","error","-y"] + (["-ss", str(_sk)] if _sk else []) + ["-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB,volume=%.3f" % _g,"-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","96k",out]
+            else:
+                raw = _fetch(_src, raw)
+                if key == "steps":
+                    args = ["ffmpeg","-v","error","-y","-i",raw,"-filter_complex","[0:a]asplit=4[a][b][c][d];[b]adelay=450|450[b1];[c]adelay=900|900[c1];[d]adelay=1350|1350[d1];[a][b1][c1][d1]amix=inputs=4:normalize=0","-ac","2","-ar","44100","-b:a","96k",out]
+                else:
+                    args = ["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB","-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","96k",out]
+        subprocess.run(args, check=True, capture_output=True, timeout=180)
+        if not str(raw).startswith(_fxp_dir()):
+            try: os.remove(raw)
+            except Exception: pass
+    return out
+_AN = str.maketrans({"أ":"ا","إ":"ا","آ":"ا","ى":"ي","ة":"ه"})
+def _anorm(s): return _re.sub("[\u064B-\u0652\u0640]", "", s).translate(_AN).lower()
+_AFX_STEMS = [
+ ("thunder", ["رعد", "برق", "thunder"]),
+ ("evil", ["ضحكه شريره", "ضحكة شريرة"]),
+ ("laugh", ["ضحك", "ضحكه", "يضحك", "laugh", "giggle"]),
+ ("scream", ["صرخه", "صرخ", "scream"]),
+ ("clock", ["ساعه", "تكتكه", "clock"]),
+ ("explosion", ["انفجار", "انفجر", "explosion"]),
+ ("gun", ["طلقه", "رصاص", "رصاصه", "gunshot"]),
+ ("cat", ["قطه", "قطط", "مواء", "meow"]),
+ ("phone", ["جرس الباب", "doorbell", "door bell"]),
+ ("bell", ["جرس", "اجراس", "bell"]),
+ ("door", ["باب", "ابواب", "خبط", "طرق الباب", "door", "knock"]),
+ ("steps", ["خطوات", "خطوه", "خطوة", "footstep", "footsteps", "steps"]),
+ ("wind", ["ريح", "رياح", "هبه هوا", "wind", "breeze"]),
+ ("applause", ["تصفيق", "صفق", "applause", "clapping"]),
+ ("rain", ["مطر", "امطار", "شتا", "تمطر", "rain"]),
+ ("birds", ["عصافير", "عصفور", "طيور", "طير", "طائر", "زقزقه", "bird", "birds"]),
+ ("car", ["سياره", "سيارات", "عربيه", "عربية", "car"]),
+ ("water", ["قطرات", "مياه", "ميه", "ماء", "نهر", "water", "drip"]),
+ ("fire", ["نار", "نيران", "حريق", "لهب", "fire"]),
+ ("heartbeat", ["نبض", "دقات القلب", "heartbeat"]),
+ ("typing", ["كتابه", "كيبورد", "typing", "keyboard"]),
  ("siren", ["سارينه", "صافره انذار", "siren"]),
  ("alarm", ["منبه", "انذار", "alarm"]),
  ("cheer", ["هتاف", "تشجيع", "cheer", "cheering"]),
@@ -1040,6 +2129,47 @@ _AFX_STEMS += [
  ("animals", ["حيوانات", "حيوان", "animals"]),
  ("engage", ["تفاعل", "engage"]),
 ]
+_AFX_STEMS += [
+ ("sing", ["بيغني", "يغني", "غناء", "اغنيه", "حد بيغني"]),
+ ("chant", ["ترتيل", "تمتمه", "طلاسم", "chanting"]),
+ ("ghostvoice", ["همس", "اشباح", "أشباح", "ارواح", "اصوات غريبه"]),
+ ("stairs", ["صرير سلم", "السلم", "سلم", "درج", "تزييق"]),
+ ("chains", ["سلسله", "سلاسل", "chains"]),
+ ("monster", ["وحش", "وحوش", "monster"]),
+ ("roar", ["زئير", "زئر", "roar"]),
+ ("howl", ["عواء", "يعوي", "howl"]),
+ ("grunt", ["زمجره", "زمجرة", "grunt"]),
+ ("hurt", ["تأوه", "اه", "hurt"]),
+ ("coins", ["عملات", "فلوس", "جنيهات", "coins"]),
+ ("keys", ["مفاتيح", "مفتاح", "keys"]),
+ ("paper", ["ورق", "صفحه", "paper"]),
+ ("dishes", ["اطباق", "صحون", "مواعين", "dishes"]),
+ ("slam", ["باب بيتقفل", "slam"]),
+ ("hit", ["ضربه", "ضربة", "خبطه", "hit"]),
+ ("sword", ["سيف", "سيوف", "sword"]),
+ ("spell", ["تعويذة", "تعويذه", "spell"]),
+ ("stones", ["حجاره", "حجارة", "طوب", "stones"]),
+ ("breaking", ["تكسير", "انكسار", "breaking"]),
+ ("fall", ["سقوط", "وقع", "falling"]),
+ ("cough", ["كحه", "كحة", "cough"]),
+ ("breath", ["نفس", "لهاث", "breath"]),
+ ("snore", ["شخير", "snore"]),
+ ("alien", ["فضائي", "alien"]),
+ ("book", ["كتاب", "book"]),
+ ("lock", ["قفل", "lock"]),
+ ("switch", ["مفتاح النور", "switch"]),
+ ("tools", ["عده", "عدة", "tools"]),
+ ("hammer", ["شاكوش", "مطرقه", "hammer"]),
+ ("metal", ["معدن", "حديد", "metal"]),
+ ("wood", ["خشب", "wood"]),
+]
+
+FXALIAS = {}
+for _k, _v in FX.items():
+    for _a in _v[1]:
+        FXALIAS[_a.lower()] = _k
+        FXALIAS[_anorm(_a).lower()] = _k
+
 _AFX_RE = []
 for _k, _ws in _AFX_STEMS:
     _alts = "|".join(sorted({_re.escape(_anorm(w)) for w in _ws}, key=len, reverse=True))
@@ -1576,11 +2706,13 @@ def vlabel(eng, vid):
         try: return GROQ_VOICES["ar"][1].get(vid[2:].split("-", 1)[1], vid)
         except Exception: return vid
     if eng == "x": return ELEVEN_VOICES.get(vid[2:], vid)
-    if eng == "g": n = vid[2:]; return n + " - " + VOICES.get(n, "")
+    if eng == "g": n = vid[2:]; return n + " - " + VOICES.get(n, "") + " (" + gwho(n) + ")"
     if eng == "e":
         try:
             _, cc, nm = vid.split("-", 2)
-            return nm.replace("Neural", "") + " (" + ARC.get(cc, cc) + ") " + ("ولد" if vid in MV else "بنت")
+            gd = (EDGE.get(vid) or {}).get("Gender")
+            who = "ولد" if gd == "Male" else ("بنت" if gd == "Female" else ("ولد" if vid in MV else "بنت"))
+            return nm.replace("Neural", "") + " (" + ARC.get(cc, cc) + ") " + who
         except Exception: return vid
     return disp(vid)
 def run_picked(uid, p):
@@ -1769,7 +2901,13 @@ def on_message(m):
         cur = st(uid).get("music")
         tg("sendMessage", chat_id=chat_id, text="🎵 الموسيقى الخلفية: " + (("شغالة (" + MUSIC[cur][0] + ")") if cur in MUSIC else "مقفولة") + "\nاختار نوع الموسيقى اللي تحبها تحت الصوت. بتتقص على طول الكلام وبتنزل لما حد يتكلم.\nأو اكتب كلمة المود في أول النص (رعب، حماسي، هادي، رومانسي، اخباري، سحري، مغامرة) والموسيقى بتتحط لوحدها، والكلمة مش بتتقري.", reply_markup=music_kb())
     elif cmd in ("/effects","/sfx"):
-        tg("sendMessage", chat_id=chat_id, text=EFFECTS_TEXT + "\n\nالمؤثرات التلقائية: " + ("شغالة" if st(uid).get("autofx") else "مقفولة") + ". لما تشغلها البوت يقرا النص ويحط المؤثر المناسب لوحده (عصافير، باب، مطر، وغيرهم).", reply_markup=autofx_kb(uid))
+        _et = EFFECTS_TEXT + "\n\nالمؤثرات التلقائية: " + ("شغالة" if st(uid).get("autofx") else "مقفولة") + ". لما تشغلها البوت يقرا النص ويحط المؤثر المناسب لوحده (عصافير، باب، مطر، وغيرهم)."
+        _b = ""
+        for _l in _et.split("\n"):
+            if len(_b) + len(_l) > 3300:
+                tg("sendMessage", chat_id=chat_id, text=_b, disable_web_page_preview=True); _b = ""
+            _b += _l + "\n"
+        if _b: tg("sendMessage", chat_id=chat_id, text=_b, reply_markup=autofx_kb(uid), disable_web_page_preview=True)
     elif cmd == "/credits":
         _b = ""
         for _l in CREDITS_TEXT.split("\n"):

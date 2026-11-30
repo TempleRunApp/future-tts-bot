@@ -1189,7 +1189,7 @@ _BEDS = {
   ('Gymnopedie No 2.mp3', 'Gymnopedie No. 2'),
   ('Cattails.mp3', 'Cattails')
  ],
- 'action': [
+ 'battle': [
   ('Movement Proposition.mp3', 'Movement Proposition'),
   ('Cut and Run.mp3', 'Cut and Run'),
   ('Militaire Electronic.mp3', 'Militaire Electronic'),

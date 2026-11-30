@@ -1815,12 +1815,6 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
             _fxp.append(("x", _random.choice(["scream", "creak", "ghost", "heartbeat", "thunder"])))
         for kind, v in _fxp:
             segs.append(("t", nm, v) if kind == "t" else ("x", v))
-    _pf = PROF_NOW.get(uid)
-    if _pf:
-        _before = len([x for x in segs if x[0] == "x"])
-        segs = [x for x in segs if not (x[0] == "x" and not prof_ok(_pf, x[1]))]
-        _dropped = _before - len([x for x in segs if x[0] == "x"])
-        if _dropped: note += "\nمؤثرات اتشالت لأنها مش مناسبة لملف " + _pf + "."
     speech = [x for x in segs if x[0] == "t"]
     if not speech:
         tg("sendMessage", chat_id=chat_id, text="مفيش كلام أحوله، في مؤثرات بس.", reply_to_message_id=mid); return
@@ -1829,6 +1823,12 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         if x[1] not in names: names.append(x[1])
     total = sum(len(x[2]) for x in speech)
     note = ""
+    _pf = PROF_NOW.get(uid)
+    if _pf:
+        _before = len([x for x in segs if x[0] == "x"])
+        segs = [x for x in segs if not (x[0] == "x" and not prof_ok(_pf, x[1]))]
+        _dropped = _before - len([x for x in segs if x[0] == "x"])
+        if _dropped: note += "\nمؤثرات اتشالت لأنها مش مناسبة لملف " + _pf + "."
     if solo:
         vid0 = s["voice"]; eng = vid0[0] if vid0[:2] in ("e:","g:","q:","x:","v:","o:") else "e"
     else:

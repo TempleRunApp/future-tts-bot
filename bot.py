@@ -2784,7 +2784,7 @@ def on_message(m):
     elif cmd == "/vsample":
         if is_owner(uid):
             def _vs():
-                _sent = "في ليلة هادئة، جلس الرجل العجوز يحكي حكايته القديمة للأطفال."
+                _sent = (text.split(None, 1)[1].strip() if len(text.split(None, 1)) > 1 else "وقف الشيخ عند عتبة القصر المهجور، وتمتم بكلمات غامضة عن اللعنة التي أصابت أهل القرية منذ ثلاثة قرون.")[:200]
                 _vl = [("adrian","ولد"),("amr","ولد"),("egyptianm","ولد، مصري"),("yemenm","ولد، يمني"),("ads","بدون تحديد")]
                 tg("sendMessage", chat_id=chat_id, text="هبعت 5 مقاطع قصيرة لأصوات ViSCO، الواحد ورا التاني. استنى.")
                 for _i, (_v, _t) in enumerate(_vl, 1):

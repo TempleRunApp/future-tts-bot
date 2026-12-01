@@ -3807,7 +3807,7 @@ def cr_vision(keys, raw, mime):
     prompt = ("This image is a certificate template. Find the exact place where the recipient's name should be written: a blank line, dotted or underscore line, "
               "a placeholder such as 'name' / 'اسم الطالب' / 'اسم المتدرب', or the empty space right after a phrase like 'this certifies that' / 'تشهد بأن' / 'يمنح'. "
               "Return ONLY JSON: {\"found\": true|false, \"box\": [ymin, xmin, ymax, xmax], \"color\": \"#rrggbb\", \"cover\": true|false}. "
-              "box is normalized 0-1000 and must tightly cover the area where the name text will sit (the line/placeholder area, wide enough for a full name, height about the height of the surrounding text). "
+              "box is normalized 0-1000. Its horizontal range is the full width of the blank line or placeholder (wide enough for a full name). Its bottom edge ymax is the y position of the writing line itself (the underline or dotted line), or the baseline of the placeholder text. Its top edge ymin is ymax minus roughly twice the height of the certificate's normal body text, so the box is the empty space just ABOVE the line where the name will be written, not centered on the line. "
               "color is the hex color best matching the main body text of the certificate (dark, readable on its background). "
               "cover is true only if there is placeholder text or dots that must be painted over before writing the name.")
     b64 = base64.b64encode(raw).decode()
@@ -3864,7 +3864,7 @@ def cr_render(raw, info, name):
     ar = bool(re.search(r"[\u0600-\u06FF]", name))
     shown = get_display(arabic_reshaper.reshape(name)) if ar else name
     bw = max(10, bx1 - bx0); bh = max(10, by1 - by0)
-    size = max(12, int(bh * 0.8))
+    size = max(12, int(max(bh * 0.6, H * 0.05)))
     d = ImageDraw.Draw(im)
     while True:
         f = ImageFont.truetype(CR_FONT, size, layout_engine=ImageFont.Layout.BASIC)
@@ -3883,7 +3883,7 @@ def cr_render(raw, info, name):
         bgc = im.getpixel((sx, sy)); lum = lambda c: 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
         if abs(lum(col) - lum(bgc)) < 90: col = (20, 20, 20) if lum(bgc) > 128 else (245, 245, 245)
     except Exception: pass
-    d.text((cx, by1 - bh * 0.22), shown, font=f, fill=col, anchor='ms')
+    d.text((cx, by1 - max(6, bh * 0.12, H * 0.008)), shown, font=f, fill=col, anchor='ms')
     o1 = _io.BytesIO(); im.save(o1, "JPEG", quality=95)
     o2 = _io.BytesIO(); im.save(o2, "PNG")
     return o1.getvalue(), o2.getvalue()

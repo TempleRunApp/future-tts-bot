@@ -716,7 +716,7 @@ FX.update({
  "dog": ["كلب", ["كلب", "نباح", "dog", "bark"], "https://files.catbox.moe/grsspn.mp3", "https://soundbible.com/2215-Labrador-Barking-Dog.html", 3.5, 1.25, "Labrador Barking Dog", "Daniel Simion - CC BY 3.0"],
  "dogs": ["كلاب", ["كلاب", "نباح كلاب", "dogs"], "https://files.catbox.moe/x57aav.mp3", "https://bigsoundbank.com/2-dogs-barking-s0868.html", 3.5, 1.25, "2 dogs barking", "Joseph SARDIN (BigSoundBank) - CC0"],
  "horse": ["حصان", ["حصان", "خيل", "horse"], "https://opengameart.org/sites/default/files/Trot.ogg", "https://opengameart.org/content/horse-trotting", 5.0, 0.5, "Horse Trotting", "EZduzziteh"],
- "glass": ["زجاج", ["زجاج", "تكسير", "glass"], "https://opengameart.org/sites/default/files/glass_breaking.wav", "https://opengameart.org/content/glass-break", 1.4, 0.6, "Glass Break", "Till Behrend"],
+ "glass": ["زجاج", ["زجاج", "تكسير", "glass", "اتكسر", "انكسر", "تحطم"], "https://opengameart.org/sites/default/files/glass_breaking.wav", "https://opengameart.org/content/glass-break", 1.4, 0.6, "Glass Break", "Till Behrend"],
  "crickets": ["صراصير", ["صراصير", "صرصور", "crickets"], "https://opengameart.org/sites/default/files/crickets_1.mp3", "https://opengameart.org/content/crickets-ambient-noise-loopable", 6.0, 0.35, "Crickets Ambient Noise - loopable", "Wolfgang_"],
  "wolf": ["ذئب", ["ذئب", "عواء", "wolf"], "https://opengameart.org/sites/default/files/wolf_monster_6.mp3", "https://opengameart.org/content/wolf-monster-sound", 1.6, 0.6, "Wolf Monster Sound", "CaveboyTup"],
  "camera": ["كاميرا", ["كاميرا", "صورة", "camera"], "https://opengameart.org/sites/default/files/photo.ogg", "https://opengameart.org/content/camera", 1.0, 0.7, "Camera", "themightyglider"],
@@ -1747,9 +1747,7 @@ FX_PACK = {
 def _v70_names(mood):
     return {FX[k][0] for k in FX_PACK.get(mood, ()) if k in FX}
 _MXP = {
- "news": {"notify": "عاجل|تنبيه", "ding": "اعلن|اعلنت|بيان|تصريح|تصريحات", "typing": "مراسل|مراسلتنا|نشره|تقرير|مصادر|مسؤول",
-          "camera": "تغطيه|صوره|صور", "static": "بث|مباشر|اتصال", "whoosh": "انتقال|ننتقل|نعود", "msg": "برقيه|رساله",
-          "paper": "وثيقه|وثائق|اوراق", "gong": "مؤتمر|افتتاح", "win": "ارتفاع|ارباح|نجاح"},
+ # v75: news mood cues removed - they played ding/typing/gong on words that never named a sound
  "drama": {"breath": "تنهد|تنهيده|انفاس|لهاث", "hurt": "انين|تاوه|عويل", "glass": "تحطم|تكسر|انكسر", "slam": "صفق|اقفل",
            "paper": "خطاب|رساله|ورقه", "keys": "مفاتيح|مفتاح"},
  "horror": {"weird": "غريب|غريبه|عجيب", "night": "ظلام|ظلمه|ليله", "breath": "انفاس|لهاث", "scratch": "خدش|خربشه",
@@ -2147,7 +2145,8 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
     for li, (nm, tx) in enumerate(lines):
         if _scene_meta and li < len(_scene_meta): segs.append(("b", _scene_meta[li]))
         _lmood = (_scene_meta[li]["mood"] if (_scene_meta and li < len(_scene_meta)) else _gmood)
-        _fxp = split_fx(tx, True, _lmood)  # v70: each section uses only its own sound pack
+        _tx2 = _re.sub(r"^\s*\[[^\]\n]{1,20}\]\s*", "", tx) if _scene_meta else tx  # v75: section tag is a music marker, not a sound
+        _fxp = split_fx(_tx2, True, _lmood)
         for kind, v in _fxp:
             segs.append(("t", nm, v) if kind == "t" else ("x", v))
     speech = [x for x in segs if x[0] == "t"]
@@ -2218,7 +2217,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         try:
             tg("editMessageText", chat_id=chat_id, message_id=_pid, text=_head_txt + ("\n\u062e\u0644\u0635\u062a %d \u0645\u0646 %d \u0633\u0637\u0631." % (min(_pg["n"], _pg["tot"]), _pg["tot"])))
         except Exception: pass
-    pieces = []; budget = MAXTOTAL; state = {}; allitems = []
+    pieces = []; budget = MAXTOTAL; state = {}; allitems = []; _t_tts = time.time(); _t_mix = _t_tts
     if eng == "g":
         _flat = [("run", [(x[1], x[2])]) if x[0] == "t" else ("x", x[1]) if x[0] == "x" else ("b", x[1]) for x in segs]
         for kind, v in (gem_runs(segs) if not (_news_solo or _scene_meta) else _flat):
@@ -2245,11 +2244,12 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         it = multi_line(uid, eng, cast[nm][1], cast[nm][2], t, s.get("style","normal"), state)
         pieces.append(("s", it)); allitems += it; _tick()
         if budget <= 0: break
-    print("MULTI_REQS eng=%s gemini_requests=%s segs=%d" % (eng, state.get("greq", 0), len(segs)))
+    print("MULTI_REQS eng=%s gemini_requests=%s segs=%d tts_secs=%.1f lines=%d" % (eng, state.get("greq", 0), len(segs), time.time() - _t_tts, len(speech)))
     if state.get("used"):
         {"g": gem_add, "q": groq_add, "x": eleven_add, "v": voxa_add, "o": oss_add}[eng](uid, state["used"]) if not (eng in ("g","q","x") and ukey(uid, eng)) else None
     if state.get("lat") and not state.get("fb"): tg("sendMessage", chat_id=chat_id, text="الأسطر الإنجليزي اتقرت بصوت بديل (ViSCO-Ai أو Edge) لأن أصوات Groq عربي بس.")
     if state.get("fb"): tg("sendMessage", chat_id=chat_id, text="بعض الأسطر ما اشتغلتش على " + ENG_NAMES[eng] + (" فحولتها بصوت ViSCO-Ai بنفس النوع ولد/بنت." if state.get("fbv") else " فحولتها بصوت Edge."))
+    _t_mix = time.time()
     try:
         data, notes = assemble(pieces, (("%s|%d" % (mk, mi)) + ("|n" if mk == "news" else "") + ("|s" if (_news_solo and mk == "news") else "")) if mk in MUSIC else None)
         if "music" in notes: tg("sendMessage", chat_id=chat_id, text="الموسيقى مش متاحة دلوقتي، بعتّ الصوت من غيرها.")
@@ -2261,6 +2261,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         data = b"".join(r for r, m in allitems) if ok else merge_ogg([to_ogg(r, m) for r, m in allitems])
         ext, ct = ("mp3", "audio/mpeg") if ok else ("ogg", "audio/ogg")
         tg("sendMessage", chat_id=chat_id, text="ما قدرتش أضبط الصوت والموسيقى، بعتّ الصوت عادي.")
+    print("MIX_DONE secs=%.1f bytes=%d fx_mixed=%d" % (time.time() - _t_mix, len(data), len(FXLOG)))
     tg_voice(chat_id, data, f"{BRAND} | " + ("حوار متعدد الأصوات | " + ENG_NAMES[eng] if not solo else "مؤثرات وموسيقى | " + ENG_NAMES[eng]), mid, ext, ct)
 def autofx_kb(uid):
     on = bool(st(uid).get("autofx"))

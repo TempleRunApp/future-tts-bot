@@ -1897,6 +1897,10 @@ def _fxboost(f, dur, target=-19.0):
     g = 0.0
     if mm: g = max(0.0, min(20.0, target - float(mm.group(1))))
     _FXB[key] = g; return g
+
+def _fx_len(path):
+    r = subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",path], capture_output=True, timeout=20)
+    return float(r.stdout.decode().strip())
 def assemble(pieces, music):
     """pieces: ('s', [(raw,mime)]) / ('x', key) / ('b', scene) . Returns (ogg_bytes, notes)."""
     d = tempfile.mkdtemp(); notes = []
@@ -1963,7 +1967,14 @@ def assemble(pieces, music):
         else:
             _au = isinstance(p[1], _Auto)
             _at = max(0.0, t - (0.0 if _au else 0.15))
-            fxs.append((p[1], _at))
+            _fp = None
+            try: _fp = asset("x", p[1], _pick_fx(p[1]))
+            except Exception: notes.append("fx")
+            fxs.append((p[1], _at, _fp))
+            if _au and _fp:  # v78: narration waits until the effect has really finished, so nothing is masked
+                try:
+                    _rd = min(_fx_len(_fp), min(float(FX[p[1]][4]), 5.0)); frames.append(sil(_rd)); t += _rd
+                except Exception: pass
             try: _fxend = max(_fxend, _at + (min(float(FX[p[1]][4]), 5.0) if _au else float(FX[p[1]][4])))
             except Exception: pass
             if not _au: frames.append(sil(0.4)); t += 0.4
@@ -1976,9 +1987,8 @@ def assemble(pieces, music):
     tot = t
     if _fxend > tot: tot = _fxend + 0.15
     inputs = ["-i", sp]; fl = []; idx = 1; fxl = []
-    for k, at in fxs:
-        try: f = asset("x", k, _pick_fx(k))
-        except Exception: notes.append("fx"); continue
+    for k, at, f in fxs:
+        if not f: continue
         dur = FX[k][4]; vol = FX[k][5]
         _lv = ""
         if isinstance(k, _Auto):

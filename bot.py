@@ -3864,7 +3864,7 @@ def cr_render(raw, info, name):
     ar = bool(re.search(r"[\u0600-\u06FF]", name))
     shown = get_display(arabic_reshaper.reshape(name)) if ar else name
     bw = max(10, bx1 - bx0); bh = max(10, by1 - by0)
-    size = max(12, int(max(bh * 0.6, H * 0.05)))
+    size = max(12, int(max(bh * 0.6, H * 0.055)))
     d = ImageDraw.Draw(im)
     while True:
         f = ImageFont.truetype(CR_FONT, size, layout_engine=ImageFont.Layout.BASIC)
@@ -3883,7 +3883,7 @@ def cr_render(raw, info, name):
         bgc = im.getpixel((sx, sy)); lum = lambda c: 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
         if abs(lum(col) - lum(bgc)) < 90: col = (20, 20, 20) if lum(bgc) > 128 else (245, 245, 245)
     except Exception: pass
-    d.text((cx, by1 - max(6, bh * 0.12, H * 0.008)), shown, font=f, fill=col, anchor='ms')
+    d.text((cx, by1 - max(6, size * 0.34)), shown, font=f, fill=col, anchor='ms')
     o1 = _io.BytesIO(); im.save(o1, "JPEG", quality=95)
     o2 = _io.BytesIO(); im.save(o2, "PNG")
     return o1.getvalue(), o2.getvalue()

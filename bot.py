@@ -2788,6 +2788,92 @@ def ai_say(chat_id, uid, mid, reply):
         pass
     tg("sendMessage", chat_id=chat_id, text="ViSCO-Ai كمان مش متاح دلوقتي، دي إجابة جيمناي مكتوبة:\\n\\n" + reply, reply_to_message_id=mid)
 
+
+def _ws_music_probe(key, secs=10):
+    import socket, ssl, struct, os as _o
+    host = "generativelanguage.googleapis.com"
+    path = "/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateMusic?key=" + key
+    ctx = ssl.create_default_context()
+    raw = socket.create_connection((host, 443), timeout=20)
+    sk = ctx.wrap_socket(raw, server_hostname=host); sk.settimeout(25)
+    wk = base64.b64encode(_o.urandom(16)).decode()
+    sk.sendall(("GET %s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\n\r\n" % (path, host, wk)).encode())
+    hdr = b""
+    while b"\r\n\r\n" not in hdr:
+        c = sk.recv(4096)
+        if not c: break
+        hdr += c
+    head, _, rest = hdr.partition(b"\r\n\r\n")
+    first = head.split(b"\r\n")[0].decode("latin1")
+    if " 101 " not in first:
+        return "WS handshake: " + first + " " + rest[:200].decode("utf-8", "replace")
+    buf = [rest]
+    def send(obj):
+        d = json.dumps(obj).encode(); m = _o.urandom(4); n = len(d)
+        h = bytes([0x81]) + (bytes([0x80 | n]) if n < 126 else bytes([0x80 | 126]) + struct.pack(">H", n)) + m
+        sk.sendall(h + bytes(b ^ m[i % 4] for i, b in enumerate(d)))
+    def recvn(n):
+        while sum(len(x) for x in buf) < n:
+            c = sk.recv(65536)
+            if not c: raise RuntimeError("closed")
+            buf.append(c)
+        d = b"".join(buf); buf[:] = [d[n:]]; return d[:n]
+    def recv_msg():
+        data = b""
+        while True:
+            b0, b1 = recvn(2); ln = b1 & 0x7f
+            if ln == 126: ln = struct.unpack(">H", recvn(2))[0]
+            elif ln == 127: ln = struct.unpack(">Q", recvn(8))[0]
+            p = recvn(ln); op = b0 & 0x0f
+            if op == 8: return "CLOSE", p[2:200].decode("utf-8", "replace") + " code=" + str(struct.unpack(">H", p[:2])[0] if len(p) >= 2 else 0)
+            data += p
+            if b0 & 0x80: return "MSG", data
+    send({"setup": {"model": "models/lyria-realtime-exp"}})
+    k, m = recv_msg()
+    if k == "CLOSE": return "WS closed after setup: " + m
+    if b"setupComplete" not in m: return "WS setup reply: " + m[:200].decode("utf-8", "replace")
+    send({"clientContent": {"weightedPrompts": [{"text": "calm soft piano melody", "weight": 1.0}]}})
+    send({"musicGenerationConfig": {"bpm": 90}})
+    send({"playbackControl": "PLAY"})
+    pcm = 0; t0 = time.time(); note = ""
+    while time.time() - t0 < 25 and pcm < 48000 * 4 * secs:
+        k, m = recv_msg()
+        if k == "CLOSE": note = " closed: " + m; break
+        try: j = json.loads(m)
+        except Exception: continue
+        for ch in ((j.get("serverContent") or {}).get("audioChunks") or []):
+            pcm += len(base64.b64decode(ch.get("data", "")))
+    return "WS audio bytes=%d (about %.1f s stereo 48k)%s" % (pcm, pcm / 192000.0, note)
+
+def music_probe_text(uid):
+    keys = ukey(uid, "g"); out = []
+    if not keys: return "no gemini key"
+    key = keys[0]
+    out.append("keys=%d, probing key #1 only" % len(keys))
+    try:
+        j = json.load(urllib.request.urlopen(urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", headers={"x-goog-api-key": key}), timeout=25))
+        ls = [m.get("name") for m in j.get("models", []) if "lyria" in (m.get("name") or "").lower()]
+        out.append("models.list lyria: %s" % (ls or "none"))
+    except Exception as e:
+        out.append("models.list failed: %s" % str(e)[:80])
+    for model in ("lyria-3-clip-preview", "lyria-3.5", "lyria-3-pro-preview"):
+        body = {"contents": [{"parts": [{"text": "A calm 10 second soft piano melody."}]}], "generationConfig": {"responseModalities": ["AUDIO", "TEXT"]}}
+        try:
+            r = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % model, json.dumps(body).encode(), {"Content-Type": "application/json", "x-goog-api-key": key})
+            j = json.load(urllib.request.urlopen(r, timeout=90)); n = 0
+            for p in j["candidates"][0]["content"]["parts"]:
+                if "inlineData" in p: n += len(p["inlineData"].get("data", "")) * 3 // 4
+            out.append("%s: HTTP 200 audio bytes=%d" % (model, n))
+        except urllib.error.HTTPError as e:
+            try: b = e.read().decode("utf-8", "replace")
+            except Exception: b = ""
+            out.append("%s: HTTP %s %s" % (model, e.code, key and b.replace(key, "***")[:220].replace("\n", " ")))
+        except Exception as e:
+            out.append("%s: error %s" % (model, str(e)[:100].replace(key, "***")))
+    try: out.append(_ws_music_probe(key).replace(key, "***"))
+    except Exception as e: out.append("WS error: " + str(e)[:150].replace(key, "***"))
+    return "\n".join(out)
+
 def ai_menu_kb():
     return {"inline_keyboard":[[{"text":"دردشة مع جيمناي","callback_data":"aic"}],[{"text":"توليد صور","callback_data":"aii"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
 def ai_stop_kb():
@@ -3116,6 +3202,10 @@ def on_message(m):
                 if len(_buf) + len(_l) > 3500: tg("sendMessage", chat_id=chat_id, text=_buf); _buf = ""
                 _buf += _l + "\n"
             if _buf: tg("sendMessage", chat_id=chat_id, text=_buf)
+    elif cmd == "/musicprobe":
+        if is_owner(uid):
+            tg("sendMessage", chat_id=chat_id, text="بجرب موسيقى بمفتاحك...")
+            tg("sendMessage", chat_id=chat_id, text=music_probe_text(uid)[:3900])
     elif cmd == "/gproj":
         if is_owner(uid): tg("sendMessage", chat_id=chat_id, text="بقارن مشاريع المفاتيح..."); tg("sendMessage", chat_id=chat_id, text=gproj_text(uid)[:3900])
     elif cmd == "/stats":

@@ -447,7 +447,7 @@ def disp(vid):
     if vid.startswith("g:"): return "Gemini "+vid[2:]
     if vid.startswith("v:"):
         _v = vid[2:]; return "ViSCO-Ai " + _v + " (" + (VOXA_G.get(_v) or "غير محدد") + ")"
-    if vid.startswith("r:"): return "OpenAI " + RLY_VOICES.get(vid[2:], vid[2:]) + " (تجريبي) (" + RLY_G.get(vid[2:], "غير محدد") + ")"
+    if vid.startswith("r:"): return "OpenAI " + RLY_VOICES.get(vid[2:], vid[2:]) + " (" + RLY_G.get(vid[2:], "غير محدد") + ")"
     if vid.startswith("o:"):
         _o = vid[2:]; return OSS_VOICES[_o][0].split(" (")[0] + (" - Meta MMS (CC BY-NC 4.0)" if _o == "mms" else " - Aether Voices") + " (" + OSS_G.get(_o, "غير محدد") + ")"
     if vid.startswith("x:"): return "ElevenLabs " + ELEVEN_VOICES.get(vid[2:], "").split(" ")[0]
@@ -476,7 +476,7 @@ def edge_label(k,v):
 def voice_kb(lang, uid=None):
     its=[{"text":"أصوات Gemini الطبيعية","callback_data":"G:"+lang}]
     its.append({"text":"Aether Voices (4 أصوات)","callback_data":"O:"+lang})
-    if time.time() >= rbrk["until"]: its.append({"text":"أصوات OpenAI (تجريبي، غير رسمي)","callback_data":"R:"+lang})
+    if time.time() >= rbrk["until"]: its.append({"text":"OpenAI","callback_data":"R:"+lang})
     if VOXA_KEY: its.append({"text":"ViSCO-Ai (10 أصوات)","callback_data":"V:"+lang})
     if lang in GROQ_VOICES: its.append({"text":"أصوات Groq" + (" (لهجة سعودية)" if lang=="ar" else ""),"callback_data":"Q:"+lang})
     if True: its.append({"text":"أصوات ElevenLabs (إنجليزي أساسًا)","callback_data":"X:"+lang})
@@ -612,8 +612,8 @@ OSS_CREDITS = "المصادر:\n" + "\n".join("• "+v[3] for v in OSS_VOICES.va
 
 # ---- v109: experimental unofficial OpenAI-voice relay (gptrealtime2.ai). Remove this whole block + hooks if the relay dies. ----
 RLY_URL = "https://gptrealtime2.ai/api/generate"
-RLY_VOICES = {"coral": "Coral", "onyx": "Onyx"}
-RLY_G = {"coral": "بنت", "onyx": "ولد"}
+RLY_VOICES = {k: k.capitalize() for k in ("alloy","ash","ballad","coral","echo","fable","nova","onyx","sage","shimmer","verse","marin","cedar")}
+RLY_G = {"alloy":"بنت","ash":"ولد","ballad":"ولد","coral":"بنت","echo":"ولد","fable":"ولد","nova":"بنت","onyx":"ولد","sage":"بنت","shimmer":"بنت","verse":"ولد","marin":"بنت","cedar":"ولد"}
 RLY_USER_Q = int(os.environ.get("RLY_USER_DAILY_CHARS", "1500"))
 RLY_GLOBAL_Q = int(os.environ.get("RLY_GLOBAL_DAILY_CHARS", "30000"))
 rusage = {"day": "", "u": {}, "g": 0}
@@ -652,7 +652,7 @@ def rly_tts(text, voice):
 def rly_kb(lang):
     its = [{"text": RLY_VOICES[k] + " (" + RLY_G[k] + ")", "callback_data": "v:r:" + k} for k in RLY_VOICES]
     return {"inline_keyboard": kb_rows(its, 2) + [[{"text": "رجوع لأصوات اللغة", "callback_data": "L:" + lang}]]}
-RLY_NOTE = "أصوات OpenAI، تجريبية وغير رسمية. بتشتغل عن طريق خدمة مجانية تانية ممكن تقف في أي وقت، ولو وقفت بحول تلقائي لصوت Edge المجاني. فيه حد يومي صغير لكل مستخدم."
+RLY_NOTE = "أصوات OpenAI (13 صوت، بتشتغل بكل اللغات). لو الخدمة وقفت بحول تلقائي لصوت Edge المجاني. فيه حد يومي لكل مستخدم."
 vsem = threading.Semaphore(2)
 def voxa_ok(uid, n):
     d = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7200))
@@ -2195,9 +2195,9 @@ POOLS = {
  "x": (["x:CwhRBWXzGAHq8TQ4Fs17","x:JBFqnCBsd6RMkjVDRZzb","x:nPczCjzI2devNBz1zQrb","x:onwK4e9ZLuTAKqWW03F9"], ["x:EXAVITQu4vr4xnSDxMaL","x:XrExE9yKIg1WjnnlVkGX","x:pFZP5JQG7iQjIQuC4Bku","x:Xb7hH8MSUJpSbSDYk0k2"]),
  "v": (["v:egyptianm","v:adrian","v:amr","v:issam"], ["v:sarah","v:huda"]),
  "o": (["o:kareem","o:clartts"], ["o:emirati","o:mms"]),
- "r": (["r:onyx"], ["r:coral"]),
+ "r": (["r:onyx","r:ash","r:echo"], ["r:coral","r:nova","r:shimmer"]),
 }
-ENG_NAMES = {"auto":"تلقائي","e":"Microsoft Edge","g":"Gemini","q":"Groq","x":"ElevenLabs","v":"ViSCO-Ai","o":"Aether Voices","r":"OpenAI (تجريبي)"}
+ENG_NAMES = {"auto":"تلقائي","e":"Microsoft Edge","g":"Gemini","q":"Groq","x":"ElevenLabs","v":"ViSCO-Ai","o":"Aether Voices","r":"OpenAI"}
 def multi_engines(uid):
     out = ["auto", "e", "g"]
     if GROQ_KEYS or ukey(uid, "q"): out.append("q")
@@ -2731,7 +2731,7 @@ def _speak_impl(chat_id, uid, text, mid):
         why = rly_ok(uid, total)
         if why:
             vid = edge_fallback(s)
-            tg("sendMessage", chat_id=chat_id, text=("خلص رصيدك اليومي من أصوات OpenAI التجريبية، فهحول بصوت Edge المجاني. الرصيد بيتجدد بكرة." if why == "user" else "أصوات OpenAI التجريبية مش متاحة دلوقتي، هحول بصوت Edge المجاني."))
+            tg("sendMessage", chat_id=chat_id, text=("خلص رصيدك اليومي من أصوات OpenAI، فهحول بصوت Edge المجاني. الرصيد بيتجدد بكرة." if why == "user" else "أصوات OpenAI مش متاحة دلوقتي، هحول بصوت Edge المجاني."))
             cs = chunks(text[:MAXTOTAL])
         else:
             try:
@@ -2741,7 +2741,7 @@ def _speak_impl(chat_id, uid, text, mid):
                 rly_add(uid, total)
             except Exception:
                 items = []; vid = edge_fallback(s); cs = chunks(text[:MAXTOTAL])
-                tg("sendMessage", chat_id=chat_id, text="أصوات OpenAI التجريبية مش متاحة دلوقتي (خدمة مجانية خارجية)، حولت بصوت Edge.")
+                tg("sendMessage", chat_id=chat_id, text="أصوات OpenAI مش متاحة دلوقتي، حولت بصوت Edge.")
     elif vid.startswith("o:") and vid[2:] in OSS_VOICES:
         why = oss_ok(uid, total)
         if why:

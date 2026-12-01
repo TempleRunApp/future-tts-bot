@@ -375,7 +375,7 @@ def lang_kb(page=0):
     if page == 0:
         its=[{"text":LANGNAMES[c],"callback_data":"L:"+c} for c in main]
         if rest: its.append({"text":"لغات أخرى","callback_data":"lp:1"})
-        return {"inline_keyboard":kb_rows(its)+[[{"text":"قسم الذكاء الاصطناعي","callback_data":"ai"}],[{"text":"مفاتيحي (API keys)","callback_data":"mk"},{"text":"تواصل","callback_data":"ct"}]]}
+        return {"inline_keyboard":kb_rows(its)+[[{"text":"قسم الذكاء الاصطناعي AI","callback_data":"ai"}],[{"text":"مفاتيحي (API keys)","callback_data":"mk"},{"text":"تواصل","callback_data":"ct"}]]}
     its=[{"text":c,"callback_data":"L:"+c} for c in rest]
     return {"inline_keyboard":kb_rows(its,3)+[[{"text":"رجوع للغات الأساسية","callback_data":"lp:0"}]]}
 def edge_label(k,v):
@@ -404,7 +404,7 @@ def cur_lang(uid):
     return s.get("lang") or "ar"
 def after_kb():
     return {"inline_keyboard":[[{"text":"تغيير الصوت","callback_data":"chv"},{"text":"تغيير اللغة","callback_data":"lp:0"}],
-                               [{"text":"قسم الذكاء الاصطناعي","callback_data":"ai"}],
+                               [{"text":"قسم الذكاء الاصطناعي AI","callback_data":"ai"}],
                                [{"text":"مفاتيحي (API keys)","callback_data":"mk"},{"text":"تواصل","callback_data":"ct"}]]}
 def show(q_or_chat, text, kb, q=None):
     if q:
@@ -2623,8 +2623,8 @@ AI_SYS = ("انت مساعد صوتي ودود جوه بوت تقنيات الم
           "بنفس لغة ولهجة المستخدم (لو بيتكلم مصري رد بالمصري). من غير رموز ولا ماركداون ولا ايموجي ولا قوايم ولا أقواس. اكتب الأرقام بشكل يتقري بسهولة. "
           "لو في قسم 'أخبار حديثة' تحت، اعتمد عليها في أي سؤال عن حاجة جديدة أو أخبار، وصيغها بكلامك من غير ما تنقل العنوان حرفيا ومن غير ذكر اسم أي موقع أو قناة أو وكالة. "
           "لو الأخبار دي مفيهاش اللي اتسأل عنه قول بصراحة إنك ملقيتش خبر عن ده، وجاوب من معلوماتك وقول إنها ممكن تكون قديمة.")
-AI_MENU_TEXT = "قسم الذكاء الاصطناعي\n\nاختار:"
-AI_INTRO = ("دردشة مع جيمناي شغالة. تقدر تغير صوتها من الزر تحت. الأخبار الحديثة بتتجاب من مصادر مجانية، وغير الأخبار من معلومات جيمناي وممكن تكون قديمة.\nابعت رسالة صوتية أو نص، وهرد عليك برسالة صوتية بالصوت اللي اخترته، وبفتكر كلامنا اللي فات.\n"
+AI_MENU_TEXT = "قسم الذكاء الاصطناعي AI\n\nاختار:"
+AI_INTRO = ("دردشة مع جيمناي شغالة. تقدر تغير صوتها من الزر تحت. الأخبار الحديثة بتتجاب من مصادر مجانية، وغير الأخبار من معلومات جيمناي وممكن تكون قديمة.\nلو بعتلي نص هرد عليك بنص، ولو بعتلي رسالة صوتية هرد عليك برسالة صوتية بالصوت اللي اخترته، وبفتكر كلامنا اللي فات.\n"
             "بستخدم مفتاح Gemini المجاني بتاعك من /keys.\nلإنهاء الدردشة اضغط الزر تحت أو ابعت /stop.")
 AI_NOKEY = ("دردشة جيمناي بتحتاج مفتاح Gemini المجاني بتاعك.\nاضغط مفاتيحي أو ابعت /keys وضيف مفتاح (مجاني من Google AI Studio)، وبعدها افتح الدردشة تاني.")
 AI_QUOTA = ("الحد المجاني بتاع مفتاح Gemini بتاعك خلص دلوقتي (الرسائل في الدقيقة أو في اليوم). استنى شوية وجرب تاني، أو ضيف مفتاح تاني من /keys.")
@@ -2752,7 +2752,7 @@ def ai_say(chat_id, uid, mid, reply):
     tg("sendMessage", chat_id=chat_id, text="ViSCO-Ai كمان مش متاح دلوقتي، دي إجابة جيمناي مكتوبة:\\n\\n" + reply, reply_to_message_id=mid)
 
 def ai_menu_kb():
-    return {"inline_keyboard":[[{"text":"دردشة مع جيمناي","callback_data":"aic"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
+    return {"inline_keyboard":[[{"text":"دردشة مع جيمناي","callback_data":"aic"}],[{"text":"توليد صور","callback_data":"aii"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
 def ai_stop_kb():
     return {"inline_keyboard":[[{"text":"تغيير صوت الدردشة","callback_data":"avm"}],[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}
 def ai_on(uid):
@@ -2765,7 +2765,166 @@ def ai_start(uid):
     threading.Thread(target=news_context, daemon=True).start()
     s = st(uid); s["aichat"] = True; s["aichat_at"] = time.time(); s["aihist"] = []; save()
 def ai_stop(uid):
-    s = st(uid); s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
+    s = st(uid); s["aiimg"] = False; s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
+
+# ---- AI image generation (Pollinations, free, no key). One global queue, 45 s spacing. ----
+import queue as _queue
+IMG_TTL = 1800
+IMG_GAP = 46
+IMG_MAXQ = 8
+IMG_INTRO = ("توليد صور جاهز. ابعت وصف الصورة بنص أو برسالة صوتية، بالعربي أو بالإنجليزي، وهرجعلك صورة.\n"
+             "الخدمة مجانية من Pollinations وبتولد صورة واحدة كل 45 ثانية لكل المستخدمين مع بعض، فلو في دور هقولك قد إيه تستنى. الصورة الواحدة بتاخد حوالي 10 ثواني لما يجيلها دورها.\n"
+             "الصور مقاسها 768 بكسل وعليها علامة pollinations.ai، وده من الخدمة المجانية.\n"
+             "الخدمة بتفهم الإنجليزي أحسن، فالوصف العربي بيتترجم الأول بمفتاح Gemini بتاعك (طلب صغير من حدك المجاني).\n"
+             "الوصف المفصل بيدي نتيجة أحسن. لإنهاء الوضع اضغط الزر تحت أو ابعت /stop.")
+IMG_DOWN = "خدمة توليد الصور المجانية مش متاحة دلوقتي. جرب تاني بعد شوية."
+IMG_Q = _queue.Queue()
+IMG_LOCK = threading.Lock()
+IMG_STATE = {"next_ok": 0.0, "pending": {}, "n": 0}
+def img_kb():
+    return {"inline_keyboard":[[{"text":"إنهاء توليد الصور","callback_data":"aixi"}]]}
+def img_on(uid):
+    s = st(uid)
+    if not s.get("aiimg"): return False
+    if time.time() - float(s.get("aiimg_at") or 0) > IMG_TTL:
+        s["aiimg"] = False; save(); return False
+    return True
+def img_start(uid):
+    s = st(uid); s["aiimg"] = True; s["aiimg_at"] = time.time(); s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
+def img_stop(uid):
+    s = st(uid); s["aiimg"] = False; s.pop("aiimg_at", None); save()
+def tg_photo(chat_id, jpg, caption, reply_to):
+    b = uuid.uuid4().hex
+    parts = []
+    def f(n, v): parts.append(f'--{b}\r\nContent-Disposition: form-data; name="{n}"\r\n\r\n{v}\r\n'.encode())
+    f("chat_id", chat_id); f("caption", caption[:900]); f("reply_to_message_id", reply_to); f("allow_sending_without_reply", "true")
+    parts.append((f'--{b}\r\nContent-Disposition: form-data; name="photo"; filename="image.jpg"\r\nContent-Type: image/jpeg\r\n\r\n').encode() + jpg + b"\r\n")
+    parts.append(f"--{b}--\r\n".encode())
+    r = urllib.request.Request(API + "sendPhoto", b"".join(parts), {"Content-Type": f"multipart/form-data; boundary={b}"})
+    try: return json.load(urllib.request.urlopen(r, timeout=120))
+    except urllib.error.HTTPError as e:
+        try: return json.load(e)
+        except Exception: return {"ok": False}
+    except Exception:
+        return {"ok": False}
+def pollinations(prompt):
+    """returns (jpg_bytes, None) or (None, reason). reason: 'limit'|'down'|'blocked'"""
+    import urllib.parse as _up, random as _rnd
+    url = "https://image.pollinations.ai/prompt/" + _up.quote(prompt[:600], safe="") + "?width=1024&height=1024&nologo=true&seed=%d" % _rnd.randint(1, 10**9)
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 FutureTechBot"})
+    try:
+        r = urllib.request.urlopen(req, timeout=100)
+        data = r.read()
+        if data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n": return data, None
+        return None, "down"
+    except urllib.error.HTTPError as e:
+        try: body = e.read().decode("utf-8", "replace")[:300]
+        except Exception: body = ""
+        print("IMG_ERR", e.code, body.replace("\n", " "))
+        if e.code == 402 or "FREE_LIMIT" in body: return None, "limit"
+        if e.code in (400, 422) : return None, "blocked"
+        return None, "down"
+    except Exception as e:
+        print("IMG_ERR", str(e)[:200]); return None, "down"
+def img_worker():
+    while True:
+        job = IMG_Q.get()
+        try:
+            chat_id, uid, mid, prompt = job
+            data = None; why = None
+            for attempt in range(3):
+                wait = IMG_STATE["next_ok"] - time.time()
+                if wait > 0: time.sleep(wait)
+                t0 = time.time()
+                data, why = pollinations(prompt)
+                IMG_STATE["next_ok"] = time.time() + IMG_GAP if (why in (None, "limit")) else IMG_STATE["next_ok"]
+                print("IMGTIME %.1fs ok=%s why=%s attempt=%d" % (time.time() - t0, bool(data), why, attempt + 1))
+                if data or why != "limit": break
+            with IMG_LOCK:
+                IMG_STATE["pending"].pop(uid, None)
+            if data:
+                r = tg_photo(chat_id, data, "الصورة اتولدت بـ Pollinations (مجاني). مقاسها 768 بكسل وعليها علامة pollinations.ai.", mid)
+                if not r.get("ok"): tg("sendMessage", chat_id=chat_id, text="الصورة اتولدت بس ما قدرتش أبعتها، جرب تاني.", reply_to_message_id=mid)
+            elif why == "blocked":
+                tg("sendMessage", chat_id=chat_id, text="الخدمة رفضت الوصف ده. جرب وصف تاني.", reply_to_message_id=mid)
+            elif why == "limit":
+                tg("sendMessage", chat_id=chat_id, text="الدور على توليد الصور زحمة دلوقتي ومقدرتش أخلص طلبك. جرب تاني كمان دقيقة.", reply_to_message_id=mid)
+            else:
+                tg("sendMessage", chat_id=chat_id, text=IMG_DOWN, reply_to_message_id=mid)
+        except Exception:
+            import traceback as _tb; _tb.print_exc()
+            try:
+                with IMG_LOCK: IMG_STATE["pending"].pop(job[1], None)
+                tg("sendMessage", chat_id=job[0], text=IMG_DOWN, reply_to_message_id=job[2])
+            except Exception: pass
+threading.Thread(target=img_worker, daemon=True).start()
+def img_translate(keys, prompt):
+    """Arabic prompt -> short English image prompt using the user's own Gemini key. returns text or None."""
+    body = {"contents":[{"role":"user","parts":[{"text":"Translate this image description into one clear, vivid English image-generation prompt. Keep every detail and the meaning exactly. Output only the English prompt, no quotes, no extra words.\n\n" + prompt}]}],
+            "generationConfig":{"thinkingConfig":{"thinkingLevel":"minimal"}}}
+    for k in keys:
+        for model in AI_MODELS:
+            for tc in (True, False):
+                if not tc: body["generationConfig"].pop("thinkingConfig", None)
+                try:
+                    r = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", json.dumps(body).encode(), {"Content-Type":"application/json","x-goog-api-key":k})
+                    j = json.load(urllib.request.urlopen(r, timeout=30))
+                    o = "".join(p.get("text","") for p in j["candidates"][0]["content"]["parts"] if "text" in p).strip().strip('"')
+                    if o: return o[:600]
+                    break
+                except urllib.error.HTTPError as e:
+                    if e.code == 400 and tc: continue
+                    break
+                except Exception:
+                    break
+    return None
+def img_handle(chat_id, uid, mid, text=None, voice=None):
+    s = st(uid)
+    prompt = text
+    if voice is not None:
+        keys = ukey(uid, "g")
+        if not keys:
+            tg("sendMessage", chat_id=chat_id, text="الرسالة الصوتية بتحتاج مفتاح Gemini المجاني بتاعك من /keys. أو اكتب وصف الصورة نص.", reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}, reply_to_message_id=mid); return
+        if voice.get("duration", 0) > 90:
+            tg("sendMessage", chat_id=chat_id, text="الرسالة الصوتية طويلة، ابعت وصف أقل من دقيقة ونص.", reply_to_message_id=mid); return
+        try:
+            r = tg("getFile", file_id=voice["file_id"])
+            audio = urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/" + r["result"]["file_path"], timeout=40).read()
+            mime = voice.get("mime_type") or "audio/ogg"
+            if mime in ("audio/x-opus+ogg", "audio/opus"): mime = "audio/ogg"
+        except Exception:
+            tg("sendMessage", chat_id=chat_id, text="ما قدرتش أنزل الرسالة الصوتية، ابعتها تاني.", reply_to_message_id=mid); return
+        tg("sendChatAction", chat_id=chat_id, action="typing")
+        try:
+            prompt, _r = ai_call(keys, [], audio=audio, mime=mime)
+        except RuntimeError as e:
+            if str(e) == "quota": tg("sendMessage", chat_id=chat_id, text=AI_QUOTA, reply_to_message_id=mid)
+            else: tg("sendMessage", chat_id=chat_id, text="ما قدرتش أفهم الرسالة الصوتية، جرب تاني أو اكتب الوصف.", reply_to_message_id=mid)
+            return
+    prompt = (prompt or "").strip()
+    if not prompt:
+        tg("sendMessage", chat_id=chat_id, text="ما فهمتش وصف الصورة، جرب تاني.", reply_to_message_id=mid); return
+    with IMG_LOCK:
+        if uid in IMG_STATE["pending"]:
+            tg("sendMessage", chat_id=chat_id, text="لسه بولد صورتك اللي فاتت، استنى لما تخلص وبعدها ابعت التانية.", reply_to_message_id=mid); return
+        ahead = len(IMG_STATE["pending"])
+        if IMG_Q.qsize() >= IMG_MAXQ:
+            tg("sendMessage", chat_id=chat_id, text="الدور على توليد الصور زحمة دلوقتي، جرب تاني بعد دقيقة.", reply_to_message_id=mid); return
+        IMG_STATE["pending"][uid] = True
+        eta = max(0, IMG_STATE["next_ok"] - time.time()) + ahead * IMG_GAP
+    s["aiimg_at"] = time.time(); save()
+    shown = prompt
+    if any("\u0600" <= c <= "\u06ff" for c in prompt):
+        _k = ukey(uid, "g"); _en = img_translate(_k, prompt) if _k else None
+        print("IMGTR ok=%s" % bool(_en))
+        if _en: shown = _en
+        else: tg("sendMessage", chat_id=chat_id, text="ملحوظة: الخدمة بتفهم الإنجليزي أحسن، وما قدرتش أترجم الوصف (محتاج مفتاح Gemini من /keys)، فالنتيجة ممكن تكون أضعف.", reply_to_message_id=mid)
+    IMG_Q.put((chat_id, uid, mid, shown))
+    if eta > 8:
+        tg("sendMessage", chat_id=chat_id, text="استلمت الوصف. في %d طلب قبلك، فالصورة هتتأخر حوالي %d ثانية بسبب حد الخدمة المجانية." % (ahead, int(eta) + 10), reply_to_message_id=mid)
+    else:
+        tg("sendMessage", chat_id=chat_id, text="استلمت الوصف، بولد الصورة (حوالي 10 ثواني).", reply_to_message_id=mid)
+
 def ai_call(keys, hist, text=None, audio=None, mime="audio/ogg", news=""):
     """returns (transcript, reply). raises RuntimeError('quota'|'badkey'|'fail')."""
     contents = []
@@ -2852,7 +3011,10 @@ def ai_handle(chat_id, uid, mid, text=None, voice=None):
     umsg = (text if audio is None else tr) or "(رسالة صوتية)"
     h = (s.get("aihist") or []) + [{"u": umsg[:600], "m": reply[:600]}]
     s["aihist"] = h[-AI_TURNS:]; s["aichat_at"] = time.time(); save()
-    ai_say(chat_id, uid, mid, reply)
+    if voice is None:
+        tg("sendMessage", chat_id=chat_id, text=reply, reply_to_message_id=mid)
+    else:
+        ai_say(chat_id, uid, mid, reply)
 
 pend = {}
 plock = threading.Lock()
@@ -2885,8 +3047,11 @@ def on_message(m):
             ok = is_member(uid)
             if ok is False: gate_msg(chat_id); return
             if ok is None: tg("sendMessage", chat_id=chat_id, text="البوت تحت الصيانة لحظات، جرب بعد شوية."); return
+        if img_on(uid) and not ai_on(uid):
+            if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
+            img_handle(chat_id, uid, mid, voice=_vo); return
         if not ai_on(uid):
-            tg("sendMessage", chat_id=chat_id, text="الرسائل الصوتية بتتستخدم في الدردشة مع جيمناي. افتح قسم الذكاء الاصطناعي من الزر أو ابعت /ai.", reply_markup={"inline_keyboard":[[{"text":"قسم الذكاء الاصطناعي","callback_data":"ai"}]]}); return
+            tg("sendMessage", chat_id=chat_id, text="الرسائل الصوتية بتتستخدم في الدردشة مع جيمناي. افتح قسم الذكاء الاصطناعي AI من الزر أو ابعت /ai.", reply_markup={"inline_keyboard":[[{"text":"قسم الذكاء الاصطناعي AI","callback_data":"ai"}]]}); return
         if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
         if not st(uid).get("chosen"):
             tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
@@ -3014,6 +3179,8 @@ def on_message(m):
         if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
         if not st(uid).get("chosen"):
             tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
+        if text != "\x00DOC" and img_on(uid) and not ai_on(uid):
+            img_handle(chat_id, uid, mid, text=text); return
         if text != "\x00DOC" and ai_on(uid):
             ai_handle(chat_id, uid, mid, text=text); return
         if text == "\x00DOC":
@@ -3039,12 +3206,18 @@ def on_cb(q):
     tg("answerCallbackQuery", callback_query_id=q["id"])
     if d == "ai":
         tg("sendMessage", chat_id=chat_id, text=AI_MENU_TEXT, reply_markup=ai_menu_kb()); return
+    if d == "aii":
+        if not st(uid).get("chosen"):
+            tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
+        img_start(uid); tg("sendMessage", chat_id=chat_id, text=IMG_INTRO, reply_markup=img_kb()); return
+    if d == "aixi":
+        img_stop(uid); tg("sendMessage", chat_id=chat_id, text="تمام، قفلت توليد الصور. أي نص هبعتهولك دلوقتي هحوله لصوت عادي."); return
     if d == "aic":
         if not ukey(uid, "g"):
             tg("sendMessage", chat_id=chat_id, text=AI_NOKEY, reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
         if not st(uid).get("chosen"):
             tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
-        ai_start(uid); tg("sendMessage", chat_id=chat_id, text=AI_INTRO, reply_markup=ai_stop_kb()); return
+        img_stop(uid); ai_start(uid); tg("sendMessage", chat_id=chat_id, text=AI_INTRO, reply_markup=ai_stop_kb()); return
     if d == "avm":
         tg("sendMessage", chat_id=chat_id, text="صوت الدردشة الحالي: %s. اختار صوت جيمناي:" % ai_voice(uid), reply_markup=ai_voice_kb()); return
     if d.startswith("av:") and d[3:] in VOICES:
@@ -3197,7 +3370,7 @@ if __name__ == "__main__":
             {"command":"multi","description":"وضع الحوار: كل شخصية بصوت (اختياري)"},
             {"command":"music","description":"موسيقى خلفية تحت الصوت (اختياري)"},
             {"command":"effects","description":"مؤثرات صوتية بالوسوم مثل [باب]"},
-            {"command":"ai","description":"قسم الذكاء الاصطناعي: دردشة صوتية مع جيمناي"},
+            {"command":"ai","description":"قسم الذكاء الاصطناعي AI"},
             {"command":"keys","description":"مفاتيحي: أضف مفتاحك الخاص (اختياري)"},
             {"command":"contact","description":"تواصل معنا"},
             {"command":"quota","description":"رصيدي المتبقي النهارده"},

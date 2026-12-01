@@ -2653,7 +2653,7 @@ NEWS_CATWORDS = {
  "sports": "كورة|كرة|رياض|مباراة|ماتش|دوري|كأس|هدف|اهلي|الأهلي|زمالك|الزمالك|ليفربول|برشلونة|ريال|صلاح|منتخب|بطولة|فوز|هزيمة|تعادل|football|soccer|match|league|cup|score",
  "politics": "سياس|رئيس|حكوم|وزير|انتخاب|برلمان|حرب|غزة|اسرائيل|إسرائيل|ايران|إيران|امريكا|أمريكا|ترامب|روسيا|اوكرانيا|أوكرانيا|سودان|عسكري|politic|president|war|election|minister",
  "economy": "اقتصاد|دولار|جنيه|ذهب|سعر|اسعار|أسعار|بورصة|تضخم|فايدة|فائدة|بنك|استثمار|economy|dollar|gold|price|stock|inflation|market",
- "tech": "تكنولوج|ذكاء اصطناعي|الذكاء|موبايل|ايفون|آيفون|سامسونج|اندرويد|أندرويد|ابل|أبل|جوجل|مايكروسوفت|شات|اوبن|تطبيق|AI|tech|iphone|android|apple|google|openai|chatgpt|gemini",
+ "tech": "تكنولوج|ذكاء|اصطناعي|شريحة|انفيديا|إنفيديا|موبايل|ايفون|آيفون|سامسونج|اندرويد|أندرويد|ابل|أبل|جوجل|مايكروسوفت|شات|اوبن|تطبيق|AI|tech|iphone|android|apple|google|openai|chatgpt|gemini",
  "health": "صحة|مرض|دواء|علاج|طبيب|فيروس|وباء|مستشفى|health|disease|virus|medical",
  "science": "علم|علماء|فضاء|ناسا|كوكب|اكتشاف|بحث علمي|مناخ|science|space|nasa|planet|climate",
  "entertainment": "فن|فنان|فيلم|مسلسل|سينما|مهرجان|ممثل|مغني|اغنية|أغنية|حفل|entertainment|movie|film|series|singer|actor|celebrity",

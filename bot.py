@@ -213,25 +213,43 @@ def clean_load():
     global CLEAN
     try: CLEAN = json.load(open(SF + ".clean"))
     except Exception: CLEAN = {}
+    if SB_URL and SB_KEY:
+        try:
+            r = sb_req("GET", "/rest/v1/kv?k=eq.clean&select=v")
+            j = json.load(r)
+            if j: CLEAN = json.loads(j[0]["v"])
+        except Exception: pass
 def clean_save():
     try: json.dump(CLEAN, open(SF + ".clean", "w"))
     except Exception: pass
+    if SB_URL and SB_KEY:
+        try: sb_req("POST", "/rest/v1/kv", {"k": "clean", "v": json.dumps(CLEAN)}, prefer="resolution=merge-duplicates,return=minimal")
+        except Exception: pass
+CLEAN_AGE = int(os.environ.get("CLEAN_AGE_S", "3600") or 3600)
+CLEAN_LAST = [0.0]
+def clean_sweep():
+    now = time.time()
+    CLEAN_LAST[0] = now
+    with CLEAN_LOCK:
+        items = [(cid, mid) for cid, arr in CLEAN.items() for mid, ts in arr if now - ts >= CLEAN_AGE]
+    for cid, mid in items:
+        try:
+            _r = tg("deleteMessage", chat_id=int(cid), message_id=mid)
+            if not _r.get("ok"): print("CLEAN_DEL_FAIL", cid, mid, str(_r)[:120])
+        except Exception: pass
+        time.sleep(0.3)
+    with CLEAN_LOCK:
+        for cid in list(CLEAN.keys()):
+            CLEAN[cid] = [[m, t] for m, t in CLEAN[cid] if now - t < CLEAN_AGE]
+            if not CLEAN[cid]: CLEAN.pop(cid)
+    clean_save()
+def clean_tick():
+    if time.time() - CLEAN_LAST[0] > CLEAN_AGE:
+        threading.Thread(target=clean_sweep, daemon=True).start()
 def clean_loop():
     while True:
-        time.sleep(3600)
-        try:
-            now = time.time()
-            with CLEAN_LOCK:
-                items = [(cid, mid) for cid, arr in CLEAN.items() for mid, ts in arr if now - ts >= 3600]
-            for cid, mid in items:
-                try: tg("deleteMessage", chat_id=int(cid), message_id=mid)
-                except Exception: pass
-                time.sleep(0.3)
-            with CLEAN_LOCK:
-                for cid in list(CLEAN.keys()):
-                    CLEAN[cid] = [[m, t] for m, t in CLEAN[cid] if now - t < 3600]
-                    if not CLEAN[cid]: CLEAN.pop(cid)
-            clean_save()
+        time.sleep(min(3600, CLEAN_AGE))
+        try: clean_sweep()
         except Exception as e:
             print("CLEAN_ERR", str(e)[:200])
 
@@ -4551,6 +4569,8 @@ class H(BaseHTTPRequestHandler):
             return
         self.send_response(200); self.end_headers(); self.wfile.write(b"ok")
         if self.path != "/"+SECRET: return
+        try: clean_tick()
+        except Exception: pass
         try: u = json.loads(body)
         except Exception: return
         def run():
@@ -4562,7 +4582,7 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     load_edge()
-    clean_load(); threading.Thread(target=clean_loop, daemon=True).start()
+    clean_load(); CLEAN_LAST[0] = time.time(); threading.Thread(target=clean_loop, daemon=True).start()
     pub = os.environ.get("PUBLIC_URL") or os.environ.get("RENDER_EXTERNAL_URL")
     if pub: tg("setWebhook", url=pub.rstrip("/")+"/"+SECRET, allowed_updates=["message","callback_query"], drop_pending_updates=False)
     try:

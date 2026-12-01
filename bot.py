@@ -375,7 +375,7 @@ def lang_kb(page=0):
     if page == 0:
         its=[{"text":LANGNAMES[c],"callback_data":"L:"+c} for c in main]
         if rest: its.append({"text":"لغات أخرى","callback_data":"lp:1"})
-        return {"inline_keyboard":kb_rows(its)+[[{"text":"مفاتيحي (API keys)","callback_data":"mk"},{"text":"تواصل","callback_data":"ct"}]]}
+        return {"inline_keyboard":kb_rows(its)+[[{"text":"قسم الذكاء الاصطناعي","callback_data":"ai"}],[{"text":"مفاتيحي (API keys)","callback_data":"mk"},{"text":"تواصل","callback_data":"ct"}]]}
     its=[{"text":c,"callback_data":"L:"+c} for c in rest]
     return {"inline_keyboard":kb_rows(its,3)+[[{"text":"رجوع للغات الأساسية","callback_data":"lp:0"}]]}
 def edge_label(k,v):
@@ -404,6 +404,7 @@ def cur_lang(uid):
     return s.get("lang") or "ar"
 def after_kb():
     return {"inline_keyboard":[[{"text":"تغيير الصوت","callback_data":"chv"},{"text":"تغيير اللغة","callback_data":"lp:0"}],
+                               [{"text":"قسم الذكاء الاصطناعي","callback_data":"ai"}],
                                [{"text":"مفاتيحي (API keys)","callback_data":"mk"},{"text":"تواصل","callback_data":"ct"}]]}
 def show(q_or_chat, text, kb, q=None):
     if q:
@@ -2478,6 +2479,7 @@ def run_picked(uid, p):
             tg("sendMessage", chat_id=p["chat"], text="حصلت مشكلة في التحويل، جرب تاني.")
         finally: MOOD_NOW.pop(uid, None)
 HEAVY = threading.Semaphore(2)
+PLAIN = {}
 def speak(chat_id, uid, text, mid):
     with HEAVY:
         prof = profile_of(text)
@@ -2497,14 +2499,15 @@ def _speak_impl(chat_id, uid, text, mid):
     text = text.replace('\\n', '\n').replace('\\r', '').strip()
     if s.get('multi') and time.time() - float(s.get('multi_at') or 0) > 1800:  # v69: dialogue mode is never sticky; it expires unless switched on in the last 30 min
         s['multi'] = False; s.pop('multi_at', None); save()
-    if s.get('multi'):
+    _pl = PLAIN.get(uid)
+    if s.get('multi') and not _pl:
         _ln = parse_multi(text)
         if len({n for n,_ in _ln}) >= 2:
             try: multi_speak(chat_id, uid, text, mid, _ln); return
             except Exception:
                 import traceback as _tb; _tb.print_exc()
                 tg('sendMessage', chat_id=chat_id, text='حصلت مشكلة في وضع الحوار، هحول النص عادي.')
-    if FXTAG.search(text) or s.get('music') in MUSIC or MOOD_NOW.get(uid) or s.get('music') == 'auto' or (s.get('autofx') and auto_has(text)):
+    if not _pl and (FXTAG.search(text) or s.get('music') in MUSIC or MOOD_NOW.get(uid) or s.get('music') == 'auto' or (s.get('autofx') and auto_has(text))):
         try: multi_speak(chat_id, uid, text, mid, [("*", text)], solo=True); return
         except Exception:
             import traceback as _tb; _tb.print_exc()
@@ -2608,6 +2611,110 @@ def _speak_impl(chat_id, uid, text, mid):
         tg("sendMessage", chat_id=chat_id, text="حصلت مشكلة وقت التحويل، جرب تاني بعد شوية.", reply_to_message_id=mid); return
     tg_voice(chat_id, data, f"{BRAND} | {disp(vid)}", mid, ext, ct)
 
+
+# ---- AI section: chat with Gemini (v80) ----
+AI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
+AI_TTL = 1800
+AI_TURNS = 8
+AI_SYS = ("انت مساعد صوتي ودود جوه بوت تقنيات المستقبل. ردك هيتحول لصوت، فخليه قصير وطبيعي (من جملة لأربع جمل)، "
+          "بنفس لغة ولهجة المستخدم (لو بيتكلم مصري رد بالمصري). من غير رموز ولا ماركداون ولا ايموجي ولا قوايم ولا أقواس مربعة. "
+          "اكتب الأرقام والاختصارات بشكل يتقري بسهولة.")
+AI_MENU_TEXT = "قسم الذكاء الاصطناعي\n\nاختار:"
+AI_INTRO = ("دردشة مع جيمناي شغالة.\nابعت رسالة صوتية أو نص، وهرد عليك برسالة صوتية بالصوت اللي اخترته، وبفتكر كلامنا اللي فات.\n"
+            "بستخدم مفتاح Gemini المجاني بتاعك من /keys.\nلإنهاء الدردشة اضغط الزر تحت أو ابعت /stop.")
+AI_NOKEY = ("دردشة جيمناي بتحتاج مفتاح Gemini المجاني بتاعك.\nاضغط مفاتيحي أو ابعت /keys وضيف مفتاح (مجاني من Google AI Studio)، وبعدها افتح الدردشة تاني.")
+AI_QUOTA = ("الحد المجاني بتاع مفتاح Gemini بتاعك خلص دلوقتي (الرسائل في الدقيقة أو في اليوم). استنى شوية وجرب تاني، أو ضيف مفتاح تاني من /keys.")
+def ai_menu_kb():
+    return {"inline_keyboard":[[{"text":"دردشة مع جيمناي","callback_data":"aic"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
+def ai_stop_kb():
+    return {"inline_keyboard":[[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}
+def ai_on(uid):
+    s = st(uid)
+    if not s.get("aichat"): return False
+    if time.time() - float(s.get("aichat_at") or 0) > AI_TTL:
+        s["aichat"] = False; save(); return False
+    return True
+def ai_start(uid):
+    s = st(uid); s["aichat"] = True; s["aichat_at"] = time.time(); s["aihist"] = []; save()
+def ai_stop(uid):
+    s = st(uid); s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
+def ai_call(keys, hist, text=None, audio=None, mime="audio/ogg"):
+    """returns (transcript, reply). raises RuntimeError('quota'|'badkey'|'fail')."""
+    contents = []
+    for h in hist:
+        contents.append({"role":"user","parts":[{"text":h["u"]}]})
+        contents.append({"role":"model","parts":[{"text":h["m"]}]})
+    if audio is not None:
+        cur = [{"inlineData":{"mimeType":mime,"data":base64.b64encode(audio).decode()}},
+               {"text":"دي رسالة صوتية من المستخدم. اكتب ما قاله في transcript ثم رد عليه في reply."}]
+    else:
+        cur = [{"text":text}]
+    contents.append({"role":"user","parts":cur})
+    body = {"systemInstruction":{"parts":[{"text":AI_SYS}]},
+            "contents":contents,
+            "generationConfig":{"responseMimeType":"application/json",
+                "responseSchema":{"type":"OBJECT","properties":{"transcript":{"type":"STRING"},"reply":{"type":"STRING"}},"required":["transcript","reply"]}}}
+    seen = set(); quota = 0; bad = 0; n = 0
+    for k in keys:
+        for model in AI_MODELS:
+            n += 1
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            r = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type":"application/json","x-goog-api-key":k})
+            try:
+                j = json.load(urllib.request.urlopen(r, timeout=90))
+                t = "".join(p.get("text","") for p in j["candidates"][0]["content"]["parts"] if "text" in p)
+                o = json.loads(t)
+                rep_ = (o.get("reply") or "").strip()
+                if rep_: return (o.get("transcript") or "").strip(), rep_
+            except urllib.error.HTTPError as e:
+                try: _b = e.read().decode("utf-8","replace")[:300]
+                except Exception: _b = ""
+                print("AICHAT_ERR", model, e.code, _b.replace("\n"," "))
+                if e.code == 429: quota += 1
+                elif e.code in (400, 401, 403) and ("API key" in _b or "PERMISSION" in _b or "API_KEY" in _b): bad += 1; break
+            except Exception as e:
+                print("AICHAT_ERR", model, str(e)[:200])
+    if quota: raise RuntimeError("quota")
+    if bad and bad >= len(keys): raise RuntimeError("badkey")
+    raise RuntimeError("fail")
+def ai_clean(t):
+    t = _re_em.sub(r"[\*\#`_\[\]]+", "", t or "")
+    return t.strip()[:1500]
+def ai_handle(chat_id, uid, mid, text=None, voice=None):
+    s = st(uid)
+    keys = ukey(uid, "g")
+    if not keys:
+        tg("sendMessage", chat_id=chat_id, text=AI_NOKEY, reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
+    audio = None; mime = "audio/ogg"
+    if voice is not None:
+        if voice.get("duration", 0) > 180:
+            tg("sendMessage", chat_id=chat_id, text="الرسالة الصوتية طويلة، ابعت رسالة أقل من 3 دقايق.", reply_to_message_id=mid); return
+        try:
+            r = tg("getFile", file_id=voice["file_id"])
+            audio = urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/"+r["result"]["file_path"], timeout=40).read()
+            mime = voice.get("mime_type") or "audio/ogg"
+            if mime in ("audio/x-opus+ogg", "audio/opus"): mime = "audio/ogg"
+        except Exception:
+            tg("sendMessage", chat_id=chat_id, text="ما قدرتش أنزل الرسالة الصوتية، ابعتها تاني.", reply_to_message_id=mid); return
+    tg("sendChatAction", chat_id=chat_id, action="typing")
+    try:
+        tr, reply = ai_call(keys, s.get("aihist") or [], text=text, audio=audio, mime=mime)
+    except RuntimeError as e:
+        w = str(e)
+        if w == "quota": tg("sendMessage", chat_id=chat_id, text=AI_QUOTA, reply_to_message_id=mid)
+        elif w == "badkey": tg("sendMessage", chat_id=chat_id, text="مفتاح Gemini بتاعك مش شغال، راجعه من /keys.", reply_to_message_id=mid)
+        else: tg("sendMessage", chat_id=chat_id, text="جيمناي مردش دلوقتي، جرب تاني بعد شوية.", reply_to_message_id=mid)
+        return
+    reply = ai_clean(reply)
+    umsg = (text if audio is None else tr) or "(رسالة صوتية)"
+    h = (s.get("aihist") or []) + [{"u": umsg[:600], "m": reply[:600]}]
+    s["aihist"] = h[-AI_TURNS:]; s["aichat_at"] = time.time(); save()
+    PLAIN[uid] = True
+    try:
+        with HEAVY: _speak_impl(chat_id, uid, reply, mid)
+    finally:
+        PLAIN.pop(uid, None)
+
 pend = {}
 plock = threading.Lock()
 def queue_text(chat_id, uid, text, mid):
@@ -2633,6 +2740,18 @@ def on_message(m):
     doc = m.get("document")
     if not text and doc and (doc.get("mime_type","").startswith("text/") or doc.get("file_name","").lower().endswith(".txt")) and doc.get("file_size",0) < 200000:
         text = "\x00DOC"
+    _vo = m.get("voice") or (m.get("audio") if (m.get("audio") or {}).get("duration", 0) else None)
+    if not text and _vo:
+        if CHANNELS:
+            ok = is_member(uid)
+            if ok is False: gate_msg(chat_id); return
+            if ok is None: tg("sendMessage", chat_id=chat_id, text="البوت تحت الصيانة لحظات، جرب بعد شوية."); return
+        if not ai_on(uid):
+            tg("sendMessage", chat_id=chat_id, text="الرسائل الصوتية بتتستخدم في الدردشة مع جيمناي. افتح قسم الذكاء الاصطناعي من الزر أو ابعت /ai.", reply_markup={"inline_keyboard":[[{"text":"قسم الذكاء الاصطناعي","callback_data":"ai"}]]}); return
+        if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
+        if not st(uid).get("chosen"):
+            tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
+        ai_handle(chat_id, uid, mid, voice=_vo); return
     if not text:
         tg("sendMessage", chat_id=chat_id, text="ابعت نص أو ملف txt عشان أحوله لصوت."); return
     if CHANNELS:
@@ -2662,6 +2781,8 @@ def on_message(m):
         if is_owner(uid): tg("sendMessage", chat_id=chat_id, text=stats_text())
     elif cmd in ("/contact","/support"): tg("sendMessage", chat_id=chat_id, text=CONTACT_TEXT, reply_markup=contact_kb())
     elif cmd in ("/keys","/key","/mykeys"): tg("sendMessage", chat_id=chat_id, text=keys_text(uid), reply_markup=keys_kb(uid))
+    elif cmd == "/ai": tg("sendMessage", chat_id=chat_id, text=AI_MENU_TEXT, reply_markup=ai_menu_kb())
+    elif cmd == "/stop": ai_stop(uid); tg("sendMessage", chat_id=chat_id, text="تمام، قفلت الدردشة. أي نص هبعتهولك دلوقتي هحوله لصوت عادي.")
     elif cmd in ("/cancel","/الغاء"): await_key.pop(uid, None); tg("sendMessage", chat_id=chat_id, text="تمام، لغيت.")
     elif cmd in ("/voice","/language"):
         st(uid)["multi"] = False; save(); tg("sendMessage", chat_id=chat_id, text=LANG_PROMPT, reply_markup=lang_kb())
@@ -2753,6 +2874,8 @@ def on_message(m):
         if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
         if not st(uid).get("chosen"):
             tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
+        if text != "\x00DOC" and ai_on(uid):
+            ai_handle(chat_id, uid, mid, text=text); return
         if text == "\x00DOC":
             r = tg("getFile", file_id=doc["file_id"])
             try:
@@ -2774,6 +2897,16 @@ def on_cb(q):
     if CHANNELS and not is_member(uid):
         tg("answerCallbackQuery", callback_query_id=q["id"], text="اشترك في القناة الأول", show_alert=True); return
     tg("answerCallbackQuery", callback_query_id=q["id"])
+    if d == "ai":
+        tg("sendMessage", chat_id=chat_id, text=AI_MENU_TEXT, reply_markup=ai_menu_kb()); return
+    if d == "aic":
+        if not ukey(uid, "g"):
+            tg("sendMessage", chat_id=chat_id, text=AI_NOKEY, reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
+        if not st(uid).get("chosen"):
+            tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
+        ai_start(uid); tg("sendMessage", chat_id=chat_id, text=AI_INTRO, reply_markup=ai_stop_kb()); return
+    if d == "aix":
+        ai_stop(uid); tg("sendMessage", chat_id=chat_id, text="تمام، قفلت الدردشة. أي نص هبعتهولك دلوقتي هحوله لصوت عادي."); return
     if d == "mk":
         tg("sendMessage", chat_id=chat_id, text=keys_text(uid), reply_markup=keys_kb(uid)); return
     if d == "ct":
@@ -2920,6 +3053,7 @@ if __name__ == "__main__":
             {"command":"multi","description":"وضع الحوار: كل شخصية بصوت (اختياري)"},
             {"command":"music","description":"موسيقى خلفية تحت الصوت (اختياري)"},
             {"command":"effects","description":"مؤثرات صوتية بالوسوم مثل [باب]"},
+            {"command":"ai","description":"قسم الذكاء الاصطناعي: دردشة صوتية مع جيمناي"},
             {"command":"keys","description":"مفاتيحي: أضف مفتاحك الخاص (اختياري)"},
             {"command":"contact","description":"تواصل معنا"},
             {"command":"quota","description":"رصيدي المتبقي النهارده"},

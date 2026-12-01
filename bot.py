@@ -538,8 +538,18 @@ def voxa_tts(text, voice):
                         try: j = json.loads(line[5:].strip())
                         except Exception: continue
                         if j.get("audio_base64"): out += base64.b64decode(j["audio_base64"])
-                if len(out) > 500 and out[:4] == b"OggS": return out, "audio/ogg"
-                last = "empty"
+                if len(out) > 500 and out[:4] == b"OggS":
+                    # v76: a clip far shorter than its text means the host cut the speech off; retry instead of keeping the gap
+                    try:
+                        _tf = tempfile.mktemp(suffix=".ogg"); open(_tf, "wb").write(out)
+                        _pr = subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",_tf], capture_output=True, timeout=20)
+                        try: os.remove(_tf)
+                        except Exception: pass
+                        _du = float(_pr.stdout.decode().strip())
+                    except Exception: _du = 99.0
+                    if _du >= 0.045 * len(text) or a == 2: return out, "audio/ogg"
+                    last = "short %.1fs for %d chars" % (_du, len(text))
+                else: last = "empty"
             except Exception as e: last = str(e)
             time.sleep(1.5)
     raise RuntimeError(last)
@@ -871,7 +881,7 @@ FX_VARIANTS.update({
  "rain": [_v0("rain")] + [_fxpv("rain_%d.mp3" % i, "rain %d" % i) for i in (1, 2)],
  "birds": [_v0("birds")] + [_fxpv("birds_%d.mp3" % i, "birds %d" % i) for i in (1, 2)],
  "wind": [_v0("wind"), _fxpv("wind_1.mp3", "wind 1")],
- "steps": [_v0("steps")] + [_fxpv("steps_%d.mp3" % i, "steps %d" % i) for i in (1, 2)],
+ "steps": [_v0("steps"), _fxpv("steps_1.mp3", "steps 1")],  # v76: steps_2 (cartoonish walk) removed for good
  "door": [_v0("door")] + [_fxpv("door_%d.mp3" % i, "door %d" % i) for i in (1, 2)],
  "glass": [_v0("glass")] + [_fxpv("glass_%d.mp3" % i, "glass %d" % i) for i in (1, 2, 3)],
  "typing": [_v0("typing")] + [_fxpv("typing_%d.mp3" % i, "typing %d" % i) for i in (1, 2)],
@@ -1707,10 +1717,10 @@ def auto_fx_parts(text, maxn=400, mood=None):
         for s, e, k in _v68_hits(ns, mood):
             if used >= 12 or n >= maxn: break
             if cnt.get(k, 0) >= 12 or (k in lastpos and base + s - lastpos[k] < 40): continue
-            cut = idx[s] if s < len(idx) else len(sent)
+            cut = idx[e] if e < len(idx) else len(sent)  # v76: cut AFTER the named word, so the sound lands with/after the mention
             before = sent[pos:cut]
             a = _Auto(k)
-            if before.strip() and len(before.strip()) >= 3:
+            if before:
                 addt(before); a.mid = True; pos = cut
             else:
                 a.mid = False

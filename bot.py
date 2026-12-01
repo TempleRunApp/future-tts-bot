@@ -447,6 +447,8 @@ def disp(vid):
     if vid.startswith("g:"): return "Gemini "+vid[2:]
     if vid.startswith("v:"):
         _v = vid[2:]; return "ViSCO-Ai " + _v + " (" + (VOXA_G.get(_v) or "غير محدد") + ")"
+    if vid.startswith("i:"):
+        _i = ICE_V.get(vid[2:]); return ("ICE-012 " + _i[1] + " (" + _i[3] + ")") if _i else vid
     if vid.startswith("r:"): return "OpenAI " + RLY_VOICES.get(vid[2:], vid[2:]) + " (" + RLY_G.get(vid[2:], "غير محدد") + ")"
     if vid.startswith("o:"):
         _o = vid[2:]; return OSS_VOICES[_o][0].split(" (")[0] + (" - Meta MMS (CC BY-NC 4.0)" if _o == "mms" else " - Aether Voices") + " (" + OSS_G.get(_o, "غير محدد") + ")"
@@ -477,6 +479,7 @@ def voice_kb(lang, uid=None):
     its=[{"text":"أصوات Gemini الطبيعية","callback_data":"G:"+lang}]
     its.append({"text":"Aether Voices (4 أصوات)","callback_data":"O:"+lang})
     if time.time() >= rbrk["until"]: its.append({"text":"OpenAI","callback_data":"R:"+lang})
+    if lang == "ar" and ice_on(): its.append({"text":"ICE-012 (13 \u0644\u0647\u062c\u0629 \u0639\u0631\u0628\u064a\u0629)","callback_data":"I:ar"})
     if VOXA_KEY: its.append({"text":"ViSCO-Ai (10 أصوات)","callback_data":"V:"+lang})
     if lang in GROQ_VOICES: its.append({"text":"أصوات Groq" + (" (لهجة سعودية)" if lang=="ar" else ""),"callback_data":"Q:"+lang})
     if True: its.append({"text":"أصوات ElevenLabs (إنجليزي أساسًا)","callback_data":"X:"+lang})
@@ -653,6 +656,78 @@ def rly_kb(lang):
     its = [{"text": RLY_VOICES[k] + " (" + RLY_G[k] + ")", "callback_data": "v:r:" + k} for k in RLY_VOICES]
     return {"inline_keyboard": kb_rows(its, 2) + [[{"text": "رجوع لأصوات اللغة", "callback_data": "L:" + lang}]]}
 RLY_NOTE = "أصوات OpenAI (13 صوت، بتشتغل بكل اللغات). لو الخدمة وقفت بحول تلقائي لصوت Edge المجاني. فيه حد يومي لكل مستخدم."
+
+# ---- v111: experimental ICE-012 Arabic dialect voices (free routes: HF ZeroGPU with a free token, then a free Modal CPU endpoint). Remove this whole block + hooks if it dies. ----
+ICE_URL = os.environ.get("ICE_URL", "https://templerunapp--ice-tts-ice-tts.us-east.modal.run")
+ICE_KEY = os.environ.get("ICE_KEY", "")
+ICE_HFTOK = os.environ.get("ICE_HF_TOKEN", "")
+ICE_STEPS = int(os.environ.get("ICE_STEPS", "12"))
+ICE_USER_Q = int(os.environ.get("ICE_USER_DAILY", "3"))
+ICE_GLOBAL_Q = int(os.environ.get("ICE_GLOBAL_DAILY", "12"))
+ICE_MAX = 250
+ICE_DIAL = [("eg","egyptian lahgtna","\u0645\u0635\u0631\u064a"),("sa","saudi lahgtna","\u0633\u0639\u0648\u062f\u064a"),("ma","moroccan lahgtna","\u0645\u063a\u0631\u0628\u064a"),("bh","bahraini lahgtna","\u0628\u062d\u0631\u064a\u0646\u064a"),("sd","sudanese lahgtna","\u0633\u0648\u062f\u0627\u0646\u064a"),("iq","iraqi lahgtna","\u0639\u0631\u0627\u0642\u064a"),("lb","lebanese lahgtna","\u0644\u0628\u0646\u0627\u0646\u064a"),("sy","syrian lahgtna","\u0633\u0648\u0631\u064a"),("ly","libyan lahgtna","\u0644\u064a\u0628\u064a"),("ps","palestinian lahgtna","\u0641\u0644\u0633\u0637\u064a\u0646\u064a"),("tn","tunisian lahgtna","\u062a\u0648\u0646\u0633\u064a"),("dz","algerian lahgtna","\u062c\u0632\u0627\u0626\u0631\u064a"),("ye","yemeni lahgtna","\u064a\u0645\u0646\u064a")]
+ICE_V = {}
+for _c, _n, _a in ICE_DIAL:
+    ICE_V[_c + "-f"] = (_n, _a, "female", "\u0628\u0646\u062a")
+    ICE_V[_c + "-m"] = (_n, _a, "male", "\u0648\u0644\u062f")
+iusage = {"day": "", "u": {}, "g": 0}
+isem = threading.Semaphore(1)
+ibrk = {"fails": 0, "until": 0.0}
+ihf = {"until": 0.0}
+def ice_on(): return bool(ICE_HFTOK or ICE_KEY) and time.time() >= ibrk["until"]
+def ice_ok(uid, n):
+    d = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7200))
+    if iusage["day"] != d: iusage.update(day=d, u={}, g=0)
+    if not ice_on(): return "off"
+    if ICE_GLOBAL_Q and iusage["g"] >= ICE_GLOBAL_Q: return "off"
+    if ICE_USER_Q and iusage["u"].get(uid, 0) >= ICE_USER_Q: return "user"
+    return None
+def ice_add(uid): iusage["u"][uid] = iusage["u"].get(uid, 0) + 1; iusage["g"] += 1
+def _ice_chk(raw, text):
+    if raw[:4] != b"RIFF" or len(raw) < 8000: raise RuntimeError("ice empty")
+    if (len(raw) - 44) / 48000.0 < 0.02 * len(text): raise RuntimeError("ice too short")
+    return raw
+def _ice_hf(text, lang, gender):
+    base = "https://hugging-apps-ice-012-audio-tts.hf.space/gradio_api"
+    h = {"Authorization": "Bearer " + ICE_HFTOK, "Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
+    body = json.dumps({"data": [text, lang, gender, "young adult", "none", False, "none", 1.0, None, "", 32, 2.0, 7, False]}).encode()
+    eid = json.loads(urllib.request.urlopen(urllib.request.Request(base + "/call/synthesize", body, h), timeout=20).read())["event_id"]
+    sse = urllib.request.urlopen(urllib.request.Request(base + "/call/synthesize/" + eid, headers=h), timeout=60).read().decode("utf-8", "replace")
+    m = _re.search(r'"url": ?"([^"]+)"', sse)
+    if not m:
+        if "ZeroGPU" in sse or "quota" in sse.lower() or "limit" in sse.lower(): ihf["until"] = time.time() + 4 * 3600
+        raise RuntimeError("hf none")
+    return urllib.request.urlopen(urllib.request.Request(m.group(1), headers=h), timeout=30).read()
+def _ice_modal(text, lang, gender):
+    body = json.dumps({"key": ICE_KEY, "text": text, "language": lang, "gender": gender, "num_step": ICE_STEPS}).encode()
+    r = urllib.request.Request(ICE_URL, body, {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
+    return urllib.request.urlopen(r, timeout=115).read()
+def ice_tts(text, vkey):
+    n, a, gen, ga = ICE_V[vkey]
+    text = text.strip()
+    if len(text) > ICE_MAX: raise RuntimeError("long")
+    try:
+        if ICE_HFTOK and time.time() >= ihf["until"]:
+            try: return _ice_chk(_ice_hf(text, n, gen), text), "audio/wav"
+            except Exception: pass
+        if not ICE_KEY: raise RuntimeError("no backend")
+        if not isem.acquire(timeout=60): raise RuntimeError("busy")
+        try: raw = _ice_modal(text, n, gen)
+        finally: isem.release()
+        raw = _ice_chk(raw, text)
+        ibrk["fails"] = 0
+        return raw, "audio/wav"
+    except Exception:
+        ibrk["fails"] += 1
+        if ibrk["fails"] >= 3: ibrk["until"] = time.time() + 900; ibrk["fails"] = 0
+        raise
+def ice_kb(lang):
+    its = []
+    for c, n, a in ICE_DIAL:
+        its.append({"text": a + " (" + "\u0628\u0646\u062a" + ")", "callback_data": "v:i:" + c + "-f"})
+        its.append({"text": a + " (" + "\u0648\u0644\u062f" + ")", "callback_data": "v:i:" + c + "-m"})
+    return {"inline_keyboard": kb_rows(its, 2) + [[{"text": "\u0631\u062c\u0648\u0639 \u0644\u0623\u0635\u0648\u0627\u062a \u0627\u0644\u0644\u063a\u0629", "callback_data": "L:" + lang}]]}
+ICE_NOTE = "ICE-012: \u0661\u0663 \u0644\u0647\u062c\u0629 \u0639\u0631\u0628\u064a\u0629 \u0628\u0635\u0648\u062a \u0648\u0644\u062f \u0648\u0628\u0646\u062a. \u062a\u062c\u0631\u064a\u0628\u064a\u0629 \u0648\u0628\u062a\u0634\u062a\u063a\u0644 \u0639\u0644\u0649 \u062e\u062f\u0645\u0627\u062a \u0645\u062c\u0627\u0646\u064a\u0629 \u0635\u063a\u064a\u0631\u0629: \u0627\u0644\u0646\u0635 \u062d\u062a\u0649 %d \u062d\u0631\u0641\u060c \u0648\u0627\u0644\u062a\u062d\u0648\u064a\u0644 \u0645\u0645\u0643\u0646 \u064a\u0627\u062e\u062f \u0645\u0646 \u062b\u0648\u0627\u0646\u064a \u0644\u062d\u062f \u062f\u0642\u064a\u0642\u0629 \u0648\u0646\u0635\u060c \u0648\u0641\u064a\u0647 \u062d\u062f \u064a\u0648\u0645\u064a %d \u0645\u0642\u0627\u0637\u0639 \u0644\u0643\u0644 \u0645\u0633\u062a\u062e\u062f\u0645. \u0644\u0648 \u0648\u0642\u0641\u062a \u0623\u0648 \u062e\u0644\u0635 \u0627\u0644\u062d\u062f \u0628\u062d\u0648\u0644 \u062a\u0644\u0642\u0627\u0626\u064a \u0644\u0635\u0648\u062a Edge \u0627\u0644\u0645\u062c\u0627\u0646\u064a." % (ICE_MAX, ICE_USER_Q)
 vsem = threading.Semaphore(2)
 def voxa_ok(uid, n):
     d = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7200))
@@ -2727,6 +2802,22 @@ def _speak_impl(chat_id, uid, text, mid):
             except Exception:
                 items = []; vid = edge_fallback(s); cs = chunks(text[:MAXTOTAL])
                 tg("sendMessage", chat_id=chat_id, text="ViSCO-Ai مش متاحة دلوقتي (السيرفر بتاعها مجاني وممكن يقف)، حولت بصوت Edge.")
+    elif vid.startswith("i:") and vid[2:] in ICE_V:
+        _tx = text.strip()
+        why = "long" if len(_tx) > ICE_MAX else ice_ok(uid, total)
+        if why:
+            vid = edge_fallback(s)
+            tg("sendMessage", chat_id=chat_id, text=("\u0644\u0647\u062c\u0627\u062a ICE-012 \u0644\u0644\u0646\u0635\u0648\u0635 \u0627\u0644\u0642\u0635\u064a\u0631\u0629 (\u062d\u062a\u0649 %d \u062d\u0631\u0641)\u060c \u0641\u0647\u062d\u0648\u0644 \u0628\u0635\u0648\u062a Edge \u0627\u0644\u0645\u062c\u0627\u0646\u064a." % ICE_MAX if why == "long" else "\u062e\u0644\u0635 \u0631\u0635\u064a\u062f\u0643 \u0627\u0644\u064a\u0648\u0645\u064a \u0645\u0646 \u0644\u0647\u062c\u0627\u062a ICE-012\u060c \u0641\u0647\u062d\u0648\u0644 \u0628\u0635\u0648\u062a Edge \u0627\u0644\u0645\u062c\u0627\u0646\u064a. \u0627\u0644\u0631\u0635\u064a\u062f \u0628\u064a\u062a\u062c\u062f\u062f \u0628\u0643\u0631\u0629." if why == "user" else "\u0644\u0647\u062c\u0627\u062a ICE-012 \u0645\u0634 \u0645\u062a\u0627\u062d\u0629 \u062f\u0644\u0648\u0642\u062a\u064a\u060c \u0647\u062d\u0648\u0644 \u0628\u0635\u0648\u062a Edge \u0627\u0644\u0645\u062c\u0627\u0646\u064a."))
+            cs = chunks(text[:MAXTOTAL])
+        else:
+            try:
+                tg("sendMessage", chat_id=chat_id, text="\u0644\u0647\u062c\u0627\u062a ICE-012 \u062a\u062c\u0631\u064a\u0628\u064a\u0629\u060c \u0627\u0644\u062a\u062d\u0648\u064a\u0644 \u0645\u0645\u0643\u0646 \u064a\u0627\u062e\u062f \u0645\u0646 \u062b\u0648\u0627\u0646\u064a \u0644\u062d\u062f \u062f\u0642\u064a\u0642\u0629 \u0648\u0646\u0635. \u0627\u0633\u062a\u0646\u0649 \u0634\u0648\u064a\u0629.")
+                tg("sendChatAction", chat_id=chat_id, action="record_voice")
+                items.append(ice_tts(_tx, vid[2:]))
+                ice_add(uid)
+            except Exception:
+                items = []; vid = edge_fallback(s); cs = chunks(text[:MAXTOTAL])
+                tg("sendMessage", chat_id=chat_id, text="\u0644\u0647\u062c\u0627\u062a ICE-012 \u0645\u0634 \u0645\u062a\u0627\u062d\u0629 \u062f\u0644\u0648\u0642\u062a\u064a (\u062e\u062f\u0645\u0629 \u0645\u062c\u0627\u0646\u064a\u0629 \u062e\u0627\u0631\u062c\u064a\u0629)\u060c \u062d\u0648\u0644\u062a \u0628\u0635\u0648\u062a Edge.")
     elif vid.startswith("r:") and vid[2:] in RLY_VOICES:
         why = rly_ok(uid, total)
         if why:
@@ -4620,6 +4711,8 @@ def on_cb(q):
         show(chat_id, ("أصوات Groq بمفتاحك الخاص (من غير رصيد يومي من البوت، ولو المفتاح وقف بحول بصوت Edge):" if ukey(uid,"q") else "أصوات Groq (رصيدها اليومي صغير، ولما يخلص بحول بصوت Edge):"), groq_kb(d[2:]), q)
     elif d.startswith("V:") and VOXA_KEY:
         show(chat_id, "ViSCO-Ai. الأصوات سارة وأدريان لكل اللغات، والباقي عربي، ومصري ويمني. لو الخدمة وقفت بحول بصوت Edge:", vox_kb(d[2:]), q)
+    elif d.startswith("I:") and ice_on():
+        show(chat_id, ICE_NOTE, ice_kb(d[2:]), q)
     elif d.startswith("R:") and time.time() >= rbrk["until"]:
         show(chat_id, RLY_NOTE, rly_kb(d[2:]), q)
     elif d.startswith("O:"):
@@ -4629,7 +4722,7 @@ def on_cb(q):
     elif d == "chv":
         l = cur_lang(uid)
         show(chat_id, f"اختار الصوت للغة {LANGNAMES.get(l,l)}:", voice_kb(l, uid), q)
-    elif d.startswith("v:") and ((d[2:4]=="q:" and d[4:].split("-",1)[0] in GROQ_VOICES and d[4:].split("-",1)[-1] in GROQ_VOICES[d[4:].split("-",1)[0]][1]) or (d[2:4]=="x:" and d[4:] in ELEVEN_VOICES) or (d[2:4]=="g:" and d[4:] in VOICES) or (d[2:4]=="v:" and d[4:] in VOXA_VOICES and VOXA_KEY) or (d[2:4]=="o:" and d[4:] in OSS_VOICES) or (d[2:4]=="r:" and d[4:] in RLY_VOICES) or (d[2:4]=="e:" and d[4:] in EDGE)):
+    elif d.startswith("v:") and ((d[2:4]=="q:" and d[4:].split("-",1)[0] in GROQ_VOICES and d[4:].split("-",1)[-1] in GROQ_VOICES[d[4:].split("-",1)[0]][1]) or (d[2:4]=="x:" and d[4:] in ELEVEN_VOICES) or (d[2:4]=="g:" and d[4:] in VOICES) or (d[2:4]=="v:" and d[4:] in VOXA_VOICES and VOXA_KEY) or (d[2:4]=="o:" and d[4:] in OSS_VOICES) or (d[2:4]=="r:" and d[4:] in RLY_VOICES) or (d[2:4]=="i:" and d[4:] in ICE_V) or (d[2:4]=="e:" and d[4:] in EDGE)):
         s = st(uid); s["voice"] = d[2:]; s["chosen"] = True; s["multi"] = False; s.pop("multi_at", None); save()  # v69: picking one voice = single-voice mode
         show(chat_id, f"تم اختيار الصوت: {disp(d[2:])}\nدلوقتي ابعت النص اللي عايز تحوله لصوت. الاختيار ده هيفضل محفوظ للنصوص الجاية.", after_kb(), q)
     elif d.startswith("s:") and d[2:] in STYLES:

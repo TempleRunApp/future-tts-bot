@@ -2804,7 +2804,7 @@ def ai_say(chat_id, uid, mid, reply):
     tg("sendMessage", chat_id=chat_id, text="ViSCO-Ai كمان مش متاح دلوقتي، دي إجابة جيمناي مكتوبة:\\n\\n" + reply, reply_to_message_id=mid)
 
 def ai_menu_kb():
-    return {"inline_keyboard":[[{"text":"دردشة مع جيمناي","callback_data":"aic"}],[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
+    return {"inline_keyboard":[[{"text":"دردشة مع جيمناي","callback_data":"aic"}],[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
 def ai_stop_kb():
     return {"inline_keyboard":[[{"text":"تغيير صوت الدردشة","callback_data":"avm"}],[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}
 def ai_on(uid):
@@ -2815,9 +2815,9 @@ def ai_on(uid):
     return True
 def ai_start(uid):
     threading.Thread(target=news_context, daemon=True).start()
-    s = st(uid); s["aitr"] = False; s["aitl"] = False; s["aidesc"] = False; s["aimus"] = False; s["aichat"] = True; s["aichat_at"] = time.time(); s["aihist"] = []; save()
+    s = st(uid); s["aitr"] = False; s["aitl"] = False; s["aicr"] = False; s["aidesc"] = False; s["aimus"] = False; s["aichat"] = True; s["aichat_at"] = time.time(); s["aihist"] = []; save()
 def ai_stop(uid):
-    s = st(uid); s["aitr"] = False; s["aitl"] = False; s["aidesc"] = False; s["aimus"] = False; s["aiimg"] = False; s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
+    s = st(uid); s["aitr"] = False; s["aitl"] = False; s["aicr"] = False; s["aidesc"] = False; s["aimus"] = False; s["aiimg"] = False; s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
 
 # ---- AI image generation (Pollinations, free, no key). One global queue, 45 s spacing. ----
 import queue as _queue
@@ -2842,7 +2842,7 @@ def img_on(uid):
         s["aiimg"] = False; save(); return False
     return True
 def img_start(uid):
-    s = st(uid); s["aitr"] = False; s["aitl"] = False; s["aidesc"] = False; s["aimus"] = False; s["aiimg"] = True; s["aiimg_at"] = time.time(); s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
+    s = st(uid); s["aitr"] = False; s["aitl"] = False; s["aicr"] = False; s["aidesc"] = False; s["aimus"] = False; s["aiimg"] = True; s["aiimg_at"] = time.time(); s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
 def img_stop(uid):
     s = st(uid); s["aiimg"] = False; s.pop("aiimg_at", None); save()
 def tg_photo(chat_id, jpg, caption, reply_to):
@@ -2997,7 +2997,7 @@ def mus_on(uid):
         s["aimus"] = False; save(); return False
     return True
 def mus_start(uid):
-    s = st(uid); s["aitr"] = False; s["aitl"] = False; s["aidesc"] = False; s["aimus"] = True; s["aimus_at"] = time.time(); s["aiimg"] = False; s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
+    s = st(uid); s["aitr"] = False; s["aitl"] = False; s["aicr"] = False; s["aidesc"] = False; s["aimus"] = True; s["aimus_at"] = time.time(); s["aiimg"] = False; s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
 def mus_stop(uid):
     s = st(uid); s["aimus"] = False; s.pop("aimus_at", None); save()
 
@@ -3187,7 +3187,7 @@ def desc_on(uid):
 def desc_start(uid):
     s = st(uid); s["aitr"] = False; s["aidesc"] = True; s["aidesc_at"] = time.time(); s["aiimg"] = False; s["aimus"] = False; s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
 def desc_stop(uid):
-    s = st(uid); s["aitr"] = False; s["aitl"] = False; s["aidesc"] = False; s.pop("aidesc_at", None); save(); DESC_CTX.pop(uid, None)
+    s = st(uid); s["aitr"] = False; s["aitl"] = False; s["aicr"] = False; s["aidesc"] = False; s.pop("aidesc_at", None); save(); DESC_CTX.pop(uid, None)
 
 def gem_upload(key, data, mime):
     """Gemini Files API (free). returns file uri once ACTIVE."""
@@ -3378,7 +3378,7 @@ def tr_on(uid):
         s["aitr"] = False; save(); return False
     return True
 def tr_start(uid):
-    s = st(uid); s["aitr"] = True; s["aitl"] = False; s["aitr_at"] = time.time(); s["aidesc"] = False; s["aiimg"] = False; s["aimus"] = False; s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
+    s = st(uid); s["aitr"] = True; s["aitl"] = False; s["aicr"] = False; s["aitr_at"] = time.time(); s["aidesc"] = False; s["aiimg"] = False; s["aimus"] = False; s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
 def tr_stop(uid):
     s = st(uid); s["aitr"] = False; s.pop("aitr_at", None); save()
 
@@ -3561,12 +3561,12 @@ def tl_on(uid):
     s = st(uid)
     if not s.get("aitl"): return False
     if time.time() - float(s.get("aitl_at") or 0) > TL_TTL:
-        s["aitl"] = False; save(); return False
+        s["aitl"] = False; s["aicr"] = False; save(); return False
     return True
 def tl_start(uid):
-    s = st(uid); s["aitl"] = True; s["aitl_at"] = time.time(); s["aitr"] = False; s["aidesc"] = False; s["aiimg"] = False; s["aimus"] = False; s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
+    s = st(uid); s["aitl"] = True; s["aitl_at"] = time.time(); s["aicr"] = False; s["aitr"] = False; s["aidesc"] = False; s["aiimg"] = False; s["aimus"] = False; s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
 def tl_stop(uid):
-    s = st(uid); s["aitl"] = False; s.pop("aitl_at", None); save()
+    s = st(uid); s["aitl"] = False; s["aicr"] = False; s.pop("aitl_at", None); save()
 TL_INTRO = ("ترجمة فيديو جاهزة. ابعت فيديو أو ملف صوت أو رسالة صوتية (أو اكتب نص) وأنا أفرغ الكلام وأترجمه للغة اللي تختارها، وتحت الترجمة زر لو عايزها صوت وزر لملف ترجمة SRT.\n"
             "الملف لازم يكون أقل من 20 ميجا لأن تليجرام بيمنع البوتات تنزل ملفات أكبر من كده.\n"
             "بيشتغل بمفتاح Groq (التفريغ) ومفتاح Gemini (الترجمة) المجانيين بتوعك من /keys.\n"
@@ -3754,6 +3754,212 @@ def tl_handle(chat_id, uid, mid, m=None, text=None):
         _sm = _mid_of(tg("sendMessage", chat_id=chat_id, text="بترجم...", reply_to_message_id=mid))
         threading.Thread(target=tl_job, args=(chat_id, uid, mid, None, text.strip()[:6000], _sm), daemon=True).start()
 
+
+# ---------------- certificate name writer (v97) ----------------
+import re
+CR_TTL = 1800
+CR_CTX = {}
+CR_FONT = "/tmp/cr_font_bold.ttf"
+CR_FONT_URL = "https://github.com/google/fonts/raw/main/ofl/amiri/Amiri-Bold.ttf"
+CR_READY = {"ok": False, "err": ""}
+CR_LOCK = threading.Lock()
+
+def cr_ensure():
+    with CR_LOCK:
+        if CR_READY["ok"]: return True
+        try:
+            try:
+                import PIL, arabic_reshaper, bidi.algorithm
+            except Exception:
+                import subprocess, sys as _sys
+                subprocess.run([_sys.executable, "-m", "pip", "install", "--no-cache-dir", "-q", "pillow", "arabic-reshaper", "python-bidi"], check=True, timeout=240)
+            if not (os.path.exists(CR_FONT) and os.path.getsize(CR_FONT) > 100000):
+                data = urllib.request.urlopen(CR_FONT_URL, timeout=60).read()
+                open(CR_FONT, "wb").write(data)
+            CR_READY["ok"] = True; return True
+        except Exception as e:
+            CR_READY["err"] = str(e)[:200]; print("CR_ENSURE_ERR", CR_READY["err"]); return False
+
+def cr_on(uid):
+    s = st(uid)
+    if not s.get("aicr"): return False
+    if time.time() - float(s.get("aicr_at") or 0) > CR_TTL:
+        s["aicr"] = False; save(); return False
+    return True
+
+def cr_start(uid):
+    s = st(uid); s["aicr"] = True; s["aicr_at"] = time.time(); s["aitl"] = False; s["aitr"] = False; s["aidesc"] = False; s["aiimg"] = False; s["aimus"] = False; s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
+    CR_CTX.pop(uid, None)
+    threading.Thread(target=cr_ensure, daemon=True).start()
+
+def cr_stop(uid):
+    s = st(uid); s["aicr"] = False; s.pop("aicr_at", None); save(); CR_CTX.pop(uid, None)
+
+def cr_kb():
+    return {"inline_keyboard": [[{"text": "شهادة جديدة", "callback_data": "crn"}], [{"text": "إنهاء كتابة الشهادة", "callback_data": "aixc"}]]}
+
+CR_INTRO = ("كتابة اسم على شهادة جاهزة. ابعت صورة الشهادة (فاضية من الاسم)، وبعدها ابعت الاسم اللي عايزه يتكتب عليها، أو ابعت الاسم الأول وبعده الصورة.\n"
+            "جيمناي بيدور لوحده على مكان الاسم في الشهادة، وأنا بكتب الاسم فيه بخط عربي واضح وبنفس لون كتابة الشهادة، والنتيجة بتيجيلك صورة وكمان ملف PNG بجودة كاملة.\n"
+            "بعد كده تقدر تبعت أسماء تانية على نفس الشهادة من غير ما تبعتها تاني.\n"
+            "بيشتغل بمفتاح Gemini المجاني بتاعك من /keys. الصورة لازم تكون أقل من 20 ميجا.")
+
+def cr_vision(keys, raw, mime):
+    prompt = ("This image is a certificate template. Find the exact place where the recipient's name should be written: a blank line, dotted or underscore line, "
+              "a placeholder such as 'name' / 'اسم الطالب' / 'اسم المتدرب', or the empty space right after a phrase like 'this certifies that' / 'تشهد بأن' / 'يمنح'. "
+              "Return ONLY JSON: {\"found\": true|false, \"box\": [ymin, xmin, ymax, xmax], \"color\": \"#rrggbb\", \"cover\": true|false}. "
+              "box is normalized 0-1000 and must tightly cover the area where the name text will sit (the line/placeholder area, wide enough for a full name, height about the height of the surrounding text). "
+              "color is the hex color best matching the main body text of the certificate (dark, readable on its background). "
+              "cover is true only if there is placeholder text or dots that must be painted over before writing the name.")
+    b64 = base64.b64encode(raw).decode()
+    body = {"contents": [{"role": "user", "parts": [{"inline_data": {"mime_type": mime, "data": b64}}, {"text": prompt}]}],
+            "generationConfig": {"maxOutputTokens": 800, "temperature": 0.1, "responseMimeType": "application/json"}}
+    quota = 0; bad = 0
+    for k in keys:
+        for model in list(AI_MODELS):
+            try:
+                r = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", json.dumps(body).encode(), {"Content-Type": "application/json", "x-goog-api-key": k})
+                j = json.load(urllib.request.urlopen(r, timeout=80))
+                t = "".join(p.get("text", "") for p in j["candidates"][0]["content"]["parts"] if "text" in p).strip()
+                t = re.sub(r"^```(?:json)?|```$", "", t.strip(), flags=re.M).strip()
+                d = json.loads(t)
+                if isinstance(d, list) and d: d = d[0]
+                bx = d.get("box")
+                if d.get("found") and isinstance(bx, list) and len(bx) == 4:
+                    bx = [max(0, min(1000, float(v))) for v in bx]
+                    if bx[2] > bx[0] and bx[3] > bx[1]:
+                        return {"box": bx, "color": str(d.get("color") or ""), "cover": bool(d.get("cover"))}
+                return None
+            except urllib.error.HTTPError as e:
+                try: _b = e.read().decode("utf-8", "replace")[:300]
+                except Exception: _b = ""
+                print("CR_VIS_ERR", model, e.code, _b.replace("\n", " "))
+                if e.code == 429: quota += 1
+                elif e.code in (400, 401, 403) and ("API key" in _b or "PERMISSION" in _b or "API_KEY" in _b): bad += 1; break
+            except Exception as e:
+                print("CR_VIS_ERR", model, str(e)[:200])
+    if quota: raise RuntimeError("quota")
+    if bad and bad >= len(keys): raise RuntimeError("badkey")
+    raise RuntimeError("fail")
+
+def cr_render(raw, info, name):
+    from PIL import Image, ImageDraw, ImageFont
+    import io as _io
+    import arabic_reshaper
+    from bidi.algorithm import get_display
+    im = Image.open(_io.BytesIO(raw)); im = im.convert("RGB")
+    W, H = im.size
+    y0, x0, y1, x1 = info["box"]
+    bx0, by0, bx1, by1 = int(x0 / 1000 * W), int(y0 / 1000 * H), int(x1 / 1000 * W), int(y1 / 1000 * H)
+    pad = max(2, int((by1 - by0) * 0.08))
+    if info.get("cover"):
+        ring = []
+        px = im.load()
+        for xx in range(max(0, bx0 - 6), min(W, bx1 + 6), max(1, (bx1 - bx0) // 40)):
+            for yy in (max(0, by0 - 6), min(H - 1, by1 + 6)): ring.append(px[xx, yy])
+        for yy in range(max(0, by0 - 6), min(H, by1 + 6), max(1, (by1 - by0) // 20)):
+            for xx in (max(0, bx0 - 6), min(W - 1, bx1 + 6)): ring.append(px[xx, yy])
+        if ring:
+            bg = tuple(sorted(c[i] for c in ring)[len(ring) // 2] for i in range(3))
+            ImageDraw.Draw(im).rectangle([bx0 - pad, by0 - pad, bx1 + pad, by1 + pad], fill=bg)
+    ar = bool(re.search(r"[\u0600-\u06FF]", name))
+    shown = get_display(arabic_reshaper.reshape(name)) if ar else name
+    bw = max(10, bx1 - bx0); bh = max(10, by1 - by0)
+    size = max(12, int(bh * 0.8))
+    d = ImageDraw.Draw(im)
+    while True:
+        f = ImageFont.truetype(CR_FONT, size, layout_engine=ImageFont.Layout.BASIC)
+        l, t, r, b = d.textbbox((0, 0), shown, font=f)
+        if (r - l) <= bw * 0.98 or size <= 12: break
+        size = int(size * 0.93)
+    tw, th = r - l, b - t
+    cx = (bx0 + bx1) / 2; cy = (by0 + by1) / 2
+    px_, py_ = cx - tw / 2 - l, cy - th / 2 - t
+    col = (26, 26, 26)
+    m = re.match(r"^#?([0-9a-fA-F]{6})$", (info.get("color") or "").strip())
+    if m:
+        h = m.group(1); col = (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+    try:
+        sx, sy = int(min(max(cx, 0), W - 1)), int(min(max(by1 + 4, 0), H - 1))
+        bgc = im.getpixel((sx, sy)); lum = lambda c: 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+        if abs(lum(col) - lum(bgc)) < 90: col = (20, 20, 20) if lum(bgc) > 128 else (245, 245, 245)
+    except Exception: pass
+    d.text((cx, by1 - bh * 0.22), shown, font=f, fill=col, anchor='ms')
+    o1 = _io.BytesIO(); im.save(o1, "JPEG", quality=95)
+    o2 = _io.BytesIO(); im.save(o2, "PNG")
+    return o1.getvalue(), o2.getvalue()
+
+def cr_post_doc(chat_id, fname, data, caption, reply_to, ctype="image/png"):
+    b = uuid.uuid4().hex; parts = []
+    def f(n, v): parts.append(f'--{b}\r\nContent-Disposition: form-data; name="{n}"\r\n\r\n{v}\r\n'.encode())
+    f("chat_id", chat_id); f("caption", caption); f("reply_to_message_id", reply_to); f("allow_sending_without_reply", "true")
+    parts.append((f'--{b}\r\nContent-Disposition: form-data; name="document"; filename="{fname}"\r\nContent-Type: {ctype}\r\n\r\n').encode() + data + b"\r\n")
+    parts.append(f"--{b}--\r\n".encode())
+    r = urllib.request.Request(API + "sendDocument", b"".join(parts), {"Content-Type": f"multipart/form-data; boundary={b}"})
+    try: return json.load(urllib.request.urlopen(r, timeout=120))
+    except Exception as e: return {"ok": False, "err": str(e)}
+
+CR_BUSY = set()
+
+def cr_job(chat_id, uid, mid, name):
+    try:
+        c = CR_CTX.get(uid) or {}
+        if not cr_ensure():
+            tg("sendMessage", chat_id=chat_id, text="ما قدرتش أجهز أدوات الرسم دلوقتي، جرب تاني بعد شوية.", reply_to_message_id=mid); return
+        if not c.get("raw"):
+            try:
+                r = tg("getFile", file_id=c["fid"])
+                c["raw"] = urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/" + r["result"]["file_path"], timeout=120).read()
+            except Exception:
+                tg("sendMessage", chat_id=chat_id, text="ما قدرتش أنزل صورة الشهادة، ابعتها تاني.", reply_to_message_id=mid); return
+        if not c.get("info"):
+            mime = c.get("mime") or "image/jpeg"
+            try: info = cr_vision(ukey(uid, "g"), c["raw"], mime)
+            except RuntimeError as e:
+                tg("sendMessage", chat_id=chat_id, text=(AI_QUOTA if str(e) == "quota" else "ما قدرتش أحلل الشهادة دلوقتي، جرب تاني بعد شوية."), reply_to_message_id=mid); return
+            if not info:
+                tg("sendMessage", chat_id=chat_id, text="ما لقيتش مكان واضح للاسم في الصورة دي. ابعت صورة شهادة أوضح أو من غير اسم مكتوب.", reply_to_message_id=mid, reply_markup=cr_kb()); return
+            c["info"] = info
+        try: jpg, png = cr_render(c["raw"], c["info"], name)
+        except Exception as e:
+            print("CR_RENDER_ERR", str(e)[:300])
+            tg("sendMessage", chat_id=chat_id, text="حصلت مشكلة وأنا بكتب الاسم، جرب تاني.", reply_to_message_id=mid); return
+        cap = "الشهادة باسم: " + name
+        pr = tg_photo(chat_id, jpg, cap, mid)
+        cr_post_doc(chat_id, "certificate.png", png, "نفس الشهادة بجودة كاملة (PNG)", mid)
+        tg("sendMessage", chat_id=chat_id, text="ابعت اسم تاني لنفس الشهادة، أو اضغط شهادة جديدة.", reply_markup=cr_kb())
+    finally:
+        CR_BUSY.discard(uid)
+
+def cr_handle(chat_id, uid, mid, m=None, text=None):
+    if not ukey(uid, "g"):
+        tg("sendMessage", chat_id=chat_id, text="كتابة الاسم على الشهادة بتحتاج مفتاح Gemini المجاني بتاعك من /keys.", reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
+    st(uid)["aicr_at"] = time.time()
+    c = CR_CTX.setdefault(uid, {})
+    if uid in CR_BUSY:
+        tg("sendMessage", chat_id=chat_id, text="لسه بكتب الاسم اللي فات، استنى لحظة.", reply_to_message_id=mid); return
+    if m is not None:
+        dm = desc_media_of(m)
+        if not dm or dm[0] != "image":
+            tg("sendMessage", chat_id=chat_id, text="ابعت صورة الشهادة (صورة مش فيديو).", reply_to_message_id=mid); return
+        kind, fid, mime, size = dm
+        if size and size > 20 * 1024 * 1024:
+            tg("sendMessage", chat_id=chat_id, text="الصورة أكبر من 20 ميجا، ابعت نسخة أصغر.", reply_to_message_id=mid); return
+        c.clear(); c.update({"fid": fid, "mime": mime, "name": c.get("name")})
+        nm = c.get("name")
+        if nm:
+            CR_BUSY.add(uid); tg("sendMessage", chat_id=chat_id, text="استلمت الشهادة، بكتب الاسم...", reply_to_message_id=mid)
+            threading.Thread(target=cr_job, args=(chat_id, uid, mid, nm), daemon=True).start(); return
+        tg("sendMessage", chat_id=chat_id, text="استلمت الشهادة. ابعت الاسم اللي عايز تكتبه عليها.", reply_to_message_id=mid, reply_markup=cr_kb()); return
+    if text and text.strip():
+        name = " ".join(text.strip().split())[:60]
+        if not c.get("fid"):
+            c["name"] = name
+            tg("sendMessage", chat_id=chat_id, text="تمام، الاسم: %s. ابعت صورة الشهادة." % name, reply_to_message_id=mid, reply_markup=cr_kb()); return
+        c["name"] = name
+        CR_BUSY.add(uid); tg("sendMessage", chat_id=chat_id, text="بكتب الاسم على الشهادة...", reply_to_message_id=mid)
+        threading.Thread(target=cr_job, args=(chat_id, uid, mid, name), daemon=True).start()
+# ---------------- end certificate ----------------
+
 def ai_call(keys, hist, text=None, audio=None, mime="audio/ogg", news=""):
     """returns (transcript, reply). raises RuntimeError('quota'|'badkey'|'fail')."""
     contents = []
@@ -3911,6 +4117,13 @@ def on_message(m):
             if ok is None: tg("sendMessage", chat_id=chat_id, text="البوت تحت الصيانة لحظات، جرب بعد شوية."); return
         if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
         tr_handle(chat_id, uid, mid, m=m); return
+    if not text and cr_on(uid) and desc_media_of(m):
+        if CHANNELS:
+            ok = is_member(uid)
+            if ok is False: gate_msg(chat_id); return
+            if ok is None: tg("sendMessage", chat_id=chat_id, text="البوت تحت الصيانة لحظات، جرب بعد شوية."); return
+        if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
+        cr_handle(chat_id, uid, mid, m=m); return
     if not text and desc_media_of(m):
         if CHANNELS:
             ok = is_member(uid)
@@ -4043,6 +4256,8 @@ def on_message(m):
         if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
         if not st(uid).get("chosen"):
             tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
+        if text != "\x00DOC" and cr_on(uid):
+            cr_handle(chat_id, uid, mid, text=text); return
         if text != "\x00DOC" and tl_on(uid):
             tl_handle(chat_id, uid, mid, text=text); return
         if text != "\x00DOC" and tr_on(uid):
@@ -4088,6 +4303,16 @@ def on_cb(q):
         if not st(uid).get("chosen"):
             tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
         desc_start(uid); tg("sendMessage", chat_id=chat_id, text=DESC_INTRO, reply_markup=desc_kb()); return
+    if d == "aicr":
+        if not ukey(uid, "g"):
+            tg("sendMessage", chat_id=chat_id, text="كتابة الاسم على الشهادة بتحتاج مفتاح Gemini المجاني بتاعك من /keys.", reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
+        cr_start(uid); tg("sendMessage", chat_id=chat_id, text=CR_INTRO, reply_markup=cr_kb()); return
+    if d == "crn":
+        CR_CTX.pop(uid, None)
+        if not cr_on(uid): cr_start(uid)
+        tg("sendMessage", chat_id=chat_id, text="تمام، ابعت صورة الشهادة الجديدة.", reply_markup=cr_kb()); return
+    if d == "aixc":
+        cr_stop(uid); tg("sendMessage", chat_id=chat_id, text="تمام، قفلت كتابة الشهادة. أي نص هبعتهولك دلوقتي هحوله لصوت عادي."); return
     if d == "aitl" or d == "tlc":
         if not ukey(uid, "g"):
             tg("sendMessage", chat_id=chat_id, text="ترجمة الفيديو بتحتاج مفتاح Gemini المجاني بتاعك (وGroq للتفريغ) من /keys.", reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return

@@ -4582,7 +4582,7 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     load_edge()
-    clean_load(); CLEAN_LAST[0] = time.time(); threading.Thread(target=clean_loop, daemon=True).start()
+    clean_load(); threading.Thread(target=clean_loop, daemon=True).start()
     pub = os.environ.get("PUBLIC_URL") or os.environ.get("RENDER_EXTERNAL_URL")
     if pub: tg("setWebhook", url=pub.rstrip("/")+"/"+SECRET, allowed_updates=["message","callback_query"], drop_pending_updates=False)
     try:

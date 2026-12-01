@@ -2789,7 +2789,7 @@ def ai_say(chat_id, uid, mid, reply):
     tg("sendMessage", chat_id=chat_id, text="ViSCO-Ai كمان مش متاح دلوقتي، دي إجابة جيمناي مكتوبة:\\n\\n" + reply, reply_to_message_id=mid)
 
 def ai_menu_kb():
-    return {"inline_keyboard":[[{"text":"دردشة مع جيمناي","callback_data":"aic"}],[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
+    return {"inline_keyboard":[[{"text":"دردشة مع جيمناي","callback_data":"aic"}],[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
 def ai_stop_kb():
     return {"inline_keyboard":[[{"text":"تغيير صوت الدردشة","callback_data":"avm"}],[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}
 def ai_on(uid):
@@ -2800,9 +2800,9 @@ def ai_on(uid):
     return True
 def ai_start(uid):
     threading.Thread(target=news_context, daemon=True).start()
-    s = st(uid); s["aimus"] = False; s["aichat"] = True; s["aichat_at"] = time.time(); s["aihist"] = []; save()
+    s = st(uid); s["aidesc"] = False; s["aimus"] = False; s["aichat"] = True; s["aichat_at"] = time.time(); s["aihist"] = []; save()
 def ai_stop(uid):
-    s = st(uid); s["aimus"] = False; s["aiimg"] = False; s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
+    s = st(uid); s["aidesc"] = False; s["aimus"] = False; s["aiimg"] = False; s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
 
 # ---- AI image generation (Pollinations, free, no key). One global queue, 45 s spacing. ----
 import queue as _queue
@@ -2827,7 +2827,7 @@ def img_on(uid):
         s["aiimg"] = False; save(); return False
     return True
 def img_start(uid):
-    s = st(uid); s["aimus"] = False; s["aiimg"] = True; s["aiimg_at"] = time.time(); s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
+    s = st(uid); s["aidesc"] = False; s["aimus"] = False; s["aiimg"] = True; s["aiimg_at"] = time.time(); s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
 def img_stop(uid):
     s = st(uid); s["aiimg"] = False; s.pop("aiimg_at", None); save()
 def tg_photo(chat_id, jpg, caption, reply_to):
@@ -2982,7 +2982,7 @@ def mus_on(uid):
         s["aimus"] = False; save(); return False
     return True
 def mus_start(uid):
-    s = st(uid); s["aimus"] = True; s["aimus_at"] = time.time(); s["aiimg"] = False; s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
+    s = st(uid); s["aidesc"] = False; s["aimus"] = True; s["aimus_at"] = time.time(); s["aiimg"] = False; s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
 def mus_stop(uid):
     s = st(uid); s["aimus"] = False; s.pop("aimus_at", None); save()
 
@@ -3135,6 +3135,205 @@ def mus_handle(chat_id, uid, mid, text=None, voice=None):
     tg("sendMessage", chat_id=chat_id, text="استلمت الوصف، بولد مقطع موسيقى حوالي 30 ثانية. هياخد من نص دقيقة لدقيقة.", reply_to_message_id=mid)
     threading.Thread(target=mus_job, args=(chat_id, uid, mid, prompt[:600]), daemon=True).start()
 
+
+# ---- AI image + video description (Gemini vision on the user's own key; free). ----
+DESC_TTL = 1800
+DESC_SYS = ("انت مساعد بيوصف الصور والفيديوهات لشخص كفيف، جوه بوت تقنيات المستقبل. اوصف اللي في الصورة او الفيديو بدقة وبالتفصيل، بالعربي المصري البسيط. "
+            "للصورة: المشهد العام، الناس (عددهم وملامحهم العامة وحركتهم وهدومهم) والحاجات والألوان والمكان والنص المكتوب فيها بالحرف زي ما هو. "
+            "للفيديو: قول إيه اللي بيحصل بالترتيب، والكلام المسموع (لغته وخلاصته) والنص اللي بيظهر والأصوات والموسيقى. "
+            "اكتب فقرات عادية من غير رموز ولا ماركداون ولا نجوم ولا قوايم. لو في سؤال محدد جاوب عليه مباشرة من الصورة او الفيديو. "
+            "أي اسم أو كلمة أجنبية اكتبها بالحروف اللاتينية الإنجليزية زي ما هي ومتكتبهاش بحروف عربية، والنص الإنجليزي المكتوب في الصورة سيبه بالإنجليزي. "
+            "ما تألفش حاجة مش ظاهرة، ولو حاجة مش واضحة قول إنها مش واضحة. ما تعرفش على أشخاص بأسمائهم من وشهم.")
+DESC_INTRO = ("وصف صورة وفيديو جاهز. ابعت صورة أو فيديو (أو رابط يوتيوب) وهوصفهولك بالتفصيل. تقدر تكتب في تعليق الصورة سؤال معين، وبعد الوصف تقدر تسأل عليها أسئلة تانية بنص أو برسالة صوتية.\n"
+              "الفيديو لازم يكون أقل من 20 ميجا لأن تليجرام بيمنع البوتات تنزل ملفات أكبر من كده، والفيديو الطويل بياخد وقت أكتر. الوصف بيجيلك نص، وتحته زر لو عايزه صوت.\n"
+              "بيشتغل بمفتاح Gemini المجاني بتاعك من /keys، والفيديو بيستهلك من الحد المجاني أكتر من الصورة.\n"
+              "لإنهاء الوضع اضغط الزر تحت أو ابعت /stop.")
+DESC_MAXMB = 20
+DESC_FILES_MIN = 900 * 1024
+DESC_CTX = {}
+DESC_LAST = {}
+DESC_PENDING = set()
+YT_RE = _re_em.compile(r"(https?://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?[^\s]*v=|shorts/|live/)|youtu\.be/)[\w\-]{6,}[^\s]*)")
+def desc_kb(mid=None):
+    rows = []
+    if mid: rows.append([{"text":"ابعت الوصف صوت","callback_data":"dsv:%s" % mid}])
+    rows.append([{"text":"إنهاء وصف صورة وفيديو","callback_data":"aixd"}])
+    return {"inline_keyboard": rows}
+def desc_on(uid):
+    s = st(uid)
+    if not s.get("aidesc"): return False
+    if time.time() - float(s.get("aidesc_at") or 0) > DESC_TTL:
+        s["aidesc"] = False; save(); return False
+    return True
+def desc_start(uid):
+    s = st(uid); s["aidesc"] = True; s["aidesc_at"] = time.time(); s["aiimg"] = False; s["aimus"] = False; s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
+def desc_stop(uid):
+    s = st(uid); s["aidesc"] = False; s.pop("aidesc_at", None); save(); DESC_CTX.pop(uid, None)
+
+def gem_upload(key, data, mime):
+    """Gemini Files API (free). returns file uri once ACTIVE."""
+    base = "https://generativelanguage.googleapis.com"
+    r = urllib.request.Request(base + "/upload/v1beta/files", json.dumps({"file": {"display_name": "tgmedia"}}).encode(),
+        {"x-goog-api-key": key, "X-Goog-Upload-Protocol": "resumable", "X-Goog-Upload-Command": "start",
+         "X-Goog-Upload-Header-Content-Length": str(len(data)), "X-Goog-Upload-Header-Content-Type": mime, "Content-Type": "application/json"})
+    resp = urllib.request.urlopen(r, timeout=40)
+    up = resp.headers.get("X-Goog-Upload-URL")
+    if not up: raise RuntimeError("fail")
+    r = urllib.request.Request(up, data, {"Content-Length": str(len(data)), "X-Goog-Upload-Offset": "0", "X-Goog-Upload-Command": "upload, finalize"})
+    j = json.load(urllib.request.urlopen(r, timeout=180))
+    f = j.get("file") or {}
+    name = f.get("name"); uri = f.get("uri"); state = f.get("state")
+    t0 = time.time()
+    while state != "ACTIVE" and time.time() - t0 < 120:
+        if state == "FAILED": raise RuntimeError("fail")
+        time.sleep(2)
+        g = json.load(urllib.request.urlopen(urllib.request.Request(base + "/v1beta/" + name, headers={"x-goog-api-key": key}), timeout=30))
+        state = g.get("state"); uri = g.get("uri") or uri
+    if state != "ACTIVE": raise RuntimeError("fail")
+    return uri
+
+def desc_call(keys, ctx, question, hist):
+    """ctx: {'mime','data'(bytes) or 'yt'}. returns description text. raises RuntimeError('quota'|'badkey'|'fail')."""
+    quota = 0; bad = 0
+    for k in keys:
+        try:
+            if ctx.get("yt"): media = {"fileData": {"fileUri": ctx["yt"]}}
+            elif ctx["mime"].startswith("video/") and len(ctx["data"]) >= DESC_FILES_MIN:
+                try: media = {"fileData": {"mimeType": ctx["mime"], "fileUri": gem_upload(k, ctx["data"], ctx["mime"])}}
+                except urllib.error.HTTPError as e:
+                    print("DESC upload err", e.code)
+                    if e.code == 429: quota += 1; continue
+                    if len(ctx["data"]) > 12 * 1024 * 1024: continue
+                    media = {"inlineData": {"mimeType": ctx["mime"], "data": base64.b64encode(ctx["data"]).decode()}}
+                except Exception as e:
+                    print("DESC upload fail", str(e)[:100])
+                    if len(ctx["data"]) > 12 * 1024 * 1024: continue
+                    media = {"inlineData": {"mimeType": ctx["mime"], "data": base64.b64encode(ctx["data"]).decode()}}
+            else:
+                media = {"inlineData": {"mimeType": ctx["mime"], "data": base64.b64encode(ctx["data"]).decode()}}
+        except Exception as e:
+            print("DESC media fail", str(e)[:100]); continue
+        contents = [{"role": "user", "parts": [media, {"text": (question or "اوصفلي ده بالتفصيل.")}]}] if not hist else None
+        if hist:
+            contents = [{"role": "user", "parts": [media, {"text": hist[0][0]}]}, {"role": "model", "parts": [{"text": hist[0][1]}]}]
+            for q_, a_ in hist[1:]:
+                contents.append({"role": "user", "parts": [{"text": q_}]}); contents.append({"role": "model", "parts": [{"text": a_}]})
+            contents.append({"role": "user", "parts": [{"text": question}]})
+        body = {"systemInstruction": {"parts": [{"text": DESC_SYS}]}, "contents": contents, "generationConfig": {"maxOutputTokens": 2000}}
+        for model in list(reversed(AI_MODELS)):
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            try:
+                r = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json", "x-goog-api-key": k})
+                j = json.load(urllib.request.urlopen(r, timeout=150))
+                t = "".join(p.get("text", "") for p in j["candidates"][0]["content"]["parts"] if "text" in p).strip()
+                if t: return t
+            except urllib.error.HTTPError as e:
+                try: _b = e.read().decode("utf-8", "replace")[:300]
+                except Exception: _b = ""
+                print("DESC_ERR", model, e.code, _b.replace("\n", " "))
+                if e.code == 429: quota += 1
+                elif e.code in (400, 401, 403) and ("API key" in _b or "PERMISSION" in _b or "API_KEY" in _b): bad += 1; break
+            except Exception as e:
+                print("DESC_ERR", model, str(e)[:200])
+    if quota: raise RuntimeError("quota")
+    if bad and bad >= len(keys): raise RuntimeError("badkey")
+    raise RuntimeError("fail")
+
+def desc_job(chat_id, uid, mid, ctx, question, first):
+    try:
+        keys = ukey(uid, "g")
+        tg("sendChatAction", chat_id=chat_id, action="typing")
+        if "fid" in ctx and "data" not in ctx:
+            r = tg("getFile", file_id=ctx["fid"])
+            ctx = dict(ctx); ctx["data"] = urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/" + r["result"]["file_path"], timeout=120).read()
+        c = DESC_CTX.get(uid) or {}
+        hist = [] if first else list(c.get("hist") or [])
+        t0 = time.time()
+        try:
+            out = desc_call(keys, ctx, question if (first or not hist) else question, hist)
+        except RuntimeError as e:
+            if str(e) == "quota": tg("sendMessage", chat_id=chat_id, text=AI_QUOTA, reply_to_message_id=mid)
+            elif str(e) == "badkey": tg("sendMessage", chat_id=chat_id, text="مفتاح Gemini بتاعك مش شغال. شوفه من /keys.", reply_to_message_id=mid)
+            else: tg("sendMessage", chat_id=chat_id, text="ما قدرتش أوصف الملف دلوقتي، جرب تاني بعد شوية أو ابعت ملف تاني.", reply_to_message_id=mid)
+            return
+        out = _re_em.sub(r"[\*\#`_\[\]]+", "", out).strip()[:3600]
+        print("DESCTIME %.1fs kind=%s" % (time.time() - t0, ctx.get("kind")))
+        keep = {k_: v_ for k_, v_ in ctx.items() if k_ != "data"}
+        c = {"ctx": keep, "hist": (hist + [((question or "اوصفلي ده بالتفصيل."), out)])[-6:], "t": time.time()}
+        DESC_CTX[uid] = c
+        r = tg("sendMessage", chat_id=chat_id, text=out, reply_to_message_id=mid)
+        try: rm = r["result"]["message_id"]
+        except Exception: rm = mid
+        DESC_LAST.setdefault(uid, {})[str(rm)] = out
+        if len(DESC_LAST[uid]) > 12:
+            for k_ in list(DESC_LAST[uid])[:-12]: DESC_LAST[uid].pop(k_, None)
+        tg("editMessageReplyMarkup", chat_id=chat_id, message_id=rm, reply_markup=desc_kb(rm))
+    except Exception:
+        import traceback as _tb; _tb.print_exc()
+        try: tg("sendMessage", chat_id=chat_id, text="حصلت مشكلة، جرب تاني.", reply_to_message_id=mid)
+        except Exception: pass
+    finally:
+        DESC_PENDING.discard(uid)
+
+def desc_media_of(m):
+    """returns (kind, file_id, mime, size) or None"""
+    if m.get("photo"):
+        p = m["photo"][-1]; return ("image", p["file_id"], "image/jpeg", p.get("file_size", 0))
+    for key_ in ("video", "animation", "video_note"):
+        v = m.get(key_)
+        if v: return ("video", v["file_id"], v.get("mime_type") or "video/mp4", v.get("file_size", 0))
+    d = m.get("document")
+    if d:
+        mt = (d.get("mime_type") or "").lower()
+        if mt.startswith("image/") and mt != "image/gif": return ("image", d["file_id"], mt, d.get("file_size", 0))
+        if mt.startswith("video/"): return ("video", d["file_id"], mt, d.get("file_size", 0))
+    return None
+
+def desc_handle(chat_id, uid, mid, m=None, text=None, voice=None):
+    keys = ukey(uid, "g")
+    if not keys:
+        tg("sendMessage", chat_id=chat_id, text="وصف الصور والفيديو بيحتاج مفتاح Gemini المجاني بتاعك من /keys.", reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
+    st(uid)["aidesc_at"] = time.time()
+    if uid in DESC_PENDING:
+        tg("sendMessage", chat_id=chat_id, text="لسه بوصفلك اللي فات، استنى لما يخلص.", reply_to_message_id=mid); return
+    if m is not None and desc_media_of(m):
+        kind, fid, mime, size = desc_media_of(m)
+        if size and size > DESC_MAXMB * 1024 * 1024:
+            tg("sendMessage", chat_id=chat_id, text="الملف ده أكبر من 20 ميجا، وتليجرام بيمنع البوتات تنزل ملفات أكبر من كده. ابعت مقطع أقصر أو مضغوط، أو ابعت رابط يوتيوب.", reply_to_message_id=mid); return
+        q = (m.get("caption") or "").strip() or None
+        ctx = {"kind": kind, "fid": fid, "mime": mime}
+        DESC_PENDING.add(uid)
+        tg("sendMessage", chat_id=chat_id, text=("استلمت الصورة، بوصفها..." if kind == "image" else "استلمت الفيديو، بوصفه. هياخد من نص دقيقة لدقيقة حسب طوله..."), reply_to_message_id=mid)
+        threading.Thread(target=desc_job, args=(chat_id, uid, mid, ctx, q, True), daemon=True).start(); return
+    question = text
+    if voice is not None:
+        if voice.get("duration", 0) > 90:
+            tg("sendMessage", chat_id=chat_id, text="الرسالة الصوتية طويلة، ابعت سؤال أقل من دقيقة ونص.", reply_to_message_id=mid); return
+        try:
+            r = tg("getFile", file_id=voice["file_id"])
+            audio = urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/" + r["result"]["file_path"], timeout=40).read()
+            mime = voice.get("mime_type") or "audio/ogg"
+            if mime in ("audio/x-opus+ogg", "audio/opus"): mime = "audio/ogg"
+            question, _r = ai_call(keys, [], audio=audio, mime=mime)
+        except RuntimeError as e:
+            tg("sendMessage", chat_id=chat_id, text=(AI_QUOTA if str(e) == "quota" else "ما قدرتش أفهم الرسالة الصوتية، جرب تاني أو اكتب السؤال."), reply_to_message_id=mid); return
+        except Exception:
+            tg("sendMessage", chat_id=chat_id, text="ما قدرتش أنزل الرسالة الصوتية، ابعتها تاني.", reply_to_message_id=mid); return
+    question = (question or "").strip()
+    if not question:
+        tg("sendMessage", chat_id=chat_id, text="ابعت صورة أو فيديو أو رابط يوتيوب.", reply_to_message_id=mid); return
+    ym = YT_RE.search(question)
+    if ym:
+        rest = question.replace(ym.group(1), "").strip() or None
+        DESC_PENDING.add(uid)
+        tg("sendMessage", chat_id=chat_id, text="استلمت الرابط، بوصف الفيديو. هياخد من نص دقيقة لدقيقة...", reply_to_message_id=mid)
+        threading.Thread(target=desc_job, args=(chat_id, uid, mid, {"kind": "video", "yt": ym.group(1)}, rest, True), daemon=True).start(); return
+    c = DESC_CTX.get(uid)
+    if not c or time.time() - c.get("t", 0) > 6 * 3600:
+        tg("sendMessage", chat_id=chat_id, text="ابعت الأول صورة أو فيديو أو رابط يوتيوب، وبعدها اسأل عليه.", reply_to_message_id=mid); return
+    DESC_PENDING.add(uid)
+    threading.Thread(target=desc_job, args=(chat_id, uid, mid, dict(c["ctx"]), question[:800], False), daemon=True).start()
+
 def ai_call(keys, hist, text=None, audio=None, mime="audio/ogg", news=""):
     """returns (transcript, reply). raises RuntimeError('quota'|'badkey'|'fail')."""
     contents = []
@@ -3257,6 +3456,9 @@ def on_message(m):
             ok = is_member(uid)
             if ok is False: gate_msg(chat_id); return
             if ok is None: tg("sendMessage", chat_id=chat_id, text="البوت تحت الصيانة لحظات، جرب بعد شوية."); return
+        if desc_on(uid):
+            if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
+            desc_handle(chat_id, uid, mid, voice=_vo); return
         if mus_on(uid):
             if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
             mus_handle(chat_id, uid, mid, voice=_vo); return
@@ -3269,6 +3471,15 @@ def on_message(m):
         if not st(uid).get("chosen"):
             tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
         ai_handle(chat_id, uid, mid, voice=_vo); return
+    if not text and desc_media_of(m):
+        if CHANNELS:
+            ok = is_member(uid)
+            if ok is False: gate_msg(chat_id); return
+            if ok is None: tg("sendMessage", chat_id=chat_id, text="البوت تحت الصيانة لحظات، جرب بعد شوية."); return
+        if desc_on(uid):
+            if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
+            desc_handle(chat_id, uid, mid, m=m); return
+        tg("sendMessage", chat_id=chat_id, text="لوصف صورة أو فيديو افتح قسم الذكاء الاصطناعي واضغط «وصف صورة وفيديو»، وبعدها ابعت الملف.", reply_markup={"inline_keyboard":[[{"text":"قسم الذكاء الاصطناعي","callback_data":"ai"}]]}); return
     if not text:
         tg("sendMessage", chat_id=chat_id, text="ابعت نص أو ملف txt عشان أحوله لصوت."); return
     if CHANNELS:
@@ -3392,6 +3603,8 @@ def on_message(m):
         if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
         if not st(uid).get("chosen"):
             tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
+        if text != "\x00DOC" and desc_on(uid):
+            desc_handle(chat_id, uid, mid, text=text); return
         if text != "\x00DOC" and mus_on(uid):
             mus_handle(chat_id, uid, mid, text=text); return
         if text != "\x00DOC" and img_on(uid) and not ai_on(uid):
@@ -3425,6 +3638,22 @@ def on_cb(q):
         if not st(uid).get("chosen"):
             tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
         img_start(uid); tg("sendMessage", chat_id=chat_id, text=IMG_INTRO, reply_markup=img_kb()); return
+    if d == "aid":
+        if not ukey(uid, "g"):
+            tg("sendMessage", chat_id=chat_id, text=AI_NOKEY, reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
+        if not st(uid).get("chosen"):
+            tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
+        desc_start(uid); tg("sendMessage", chat_id=chat_id, text=DESC_INTRO, reply_markup=desc_kb()); return
+    if d == "aixd":
+        desc_stop(uid); tg("sendMessage", chat_id=chat_id, text="تمام، قفلت وصف الصور والفيديو. أي نص هبعتهولك دلوقتي هحوله لصوت عادي."); return
+    if d.startswith("dsv:"):
+        _t = (DESC_LAST.get(uid) or {}).get(d[4:])
+        if not _t:
+            tg("sendMessage", chat_id=chat_id, text="الوصف ده قديم ومش فاكره. ابعت الملف تاني."); return
+        if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
+        if not ukey(uid, "g"):
+            tg("sendMessage", chat_id=chat_id, text=AI_NOKEY, reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
+        ai_say(chat_id, uid, q["message"]["message_id"], _t[:1500]); return
     if d == "aim":
         if not ukey(uid, "g"):
             tg("sendMessage", chat_id=chat_id, text=AI_NOKEY, reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return

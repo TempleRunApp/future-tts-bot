@@ -717,15 +717,32 @@ def gproj_text(uid):
     for (lab, k), r in zip(items, res): groups.setdefault(r, []).append(lab)
     out = ["%s: %s" % (r, "، ".join(v)) for r, v in groups.items()]
     return "\n".join(out)
+def _cairo_day():
+    return time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7200))
+def note_active(uid):
+    try:
+        a = state.get("__act")
+        d = _cairo_day()
+        if not isinstance(a, dict) or a.get("day") != d:
+            a = {"day": d, "u": []}; state["__act"] = a
+        u = str(uid)
+        if u not in a["u"]:
+            a["u"].append(u); save()
+    except Exception: pass
+def active_today():
+    a = state.get("__act")
+    return len(a["u"]) if isinstance(a, dict) and a.get("day") == _cairo_day() else 0
 def stats_text():
     uids = [k for k in state.keys() if not k.startswith("__")]
-    own = sum(1 for k in uids if (state.get(k) or {}).get("keys"))
-    return ("إحصائيات البوت\n\n"
+    def _has(k, e): return bool(((state.get(k) or {}).get("keys") or {}).get(e))
+    g = sum(1 for k in uids if _has(k, "g")); q = sum(1 for k in uids if _has(k, "q")); x = sum(1 for k in uids if _has(k, "x"))
+    any_own = sum(1 for k in uids if (state.get(k) or {}).get("keys"))
+    return ("إحصائيات البوت (ليك انت بس)\n\n"
       f"\u2022 المستخدمين المسجلين: {len(uids)}\n"
-      f"\u2022 استخدموا البوت النهارده: {len(usage['u'])}\n"
-      f"\u2022 حروف Gemini النهارده: {usage['g']}\n"
-      f"\u2022 عندهم مفاتيح خاصة: {own}\n"
-      f"\u2022 مفاتيح Gemini في السيرفر: {len(GKEYS)}\n\n"
+      f"\u2022 النشطين النهارده (بيتحسبوا من أول تشغيل النسخة دي): {active_today()}\n"
+      f"\u2022 عندهم مفاتيح خاصة: {any_own} (Gemini {g}، Groq {q}، ElevenLabs {x})\n"
+      f"\u2022 حروف Gemini النهارده من مفاتيح السيرفر: {usage['g']}\n"
+      f"\u2022 مفاتيح Gemini على السيرفر (للمالك بس): {len(set(GKEYS))}\n\n"
       + ("البيانات محفوظة بشكل دائم في قاعدة البيانات، ومش بتتمسح مع تحديث البوت." if (SB_URL and SB_KEY) else "تنبيه: التخزين الدائم مش متظبط، والعدد ده من آخر تشغيل بس."))
 def quota_text(uid):
     _day(); left = max(0, USER_Q - usage["u"].get(uid, 0)) if USER_Q else None
@@ -4149,6 +4166,7 @@ def queue_text(chat_id, uid, text, mid):
 def on_message(m):
     chat_id = m["chat"]["id"]; uid = m["from"]["id"]; mid = m["message_id"]
     if m["chat"].get("type") != "private": return
+    note_active(uid)
     text = m.get("text")
     doc = m.get("document")
     if not text and doc and (doc.get("mime_type","").startswith("text/") or doc.get("file_name","").lower().endswith(".txt")) and doc.get("file_size",0) < 200000:
@@ -4364,6 +4382,7 @@ def on_message(m):
 
 def on_cb(q):
     uid = q["from"]["id"]; chat_id = q["message"]["chat"]["id"]; d = q.get("data","")
+    note_active(uid)
     if d == "chk":
         ok = is_member(uid)
         if ok: tg("answerCallbackQuery", callback_query_id=q["id"], text="تم التحقق"); tg("sendMessage", chat_id=chat_id, text=HELP); tg("sendMessage", chat_id=chat_id, text=LANG_PROMPT, reply_markup=lang_kb())
@@ -4563,7 +4582,7 @@ class H(BaseHTTPRequestHandler):
                 if hashlib.sha256(tok.encode()).hexdigest() != "4acaef2d75949589e072e0ec2460580944f15dc4457ed25e5a7efc8b506dce13": raise ValueError("auth")
                 uids = [k for k in state.keys() if not k.startswith("__")]
                 own = sum(1 for k in uids if (state.get(k) or {}).get("keys"))
-                out = json.dumps({"users": len(uids), "active_today": len(usage["u"]), "chars_today": usage["g"], "own_keys": own, "gemini_keys": len(GKEYS), "day": usage["day"]}).encode()
+                out = json.dumps({"users": len(uids), "active_today": active_today(), "chars_today": usage["g"], "own_keys": own, "gemini_keys": len(GKEYS), "day": usage["day"]}).encode()
                 self.send_response(200); self.send_header("Content-Type","application/json"); self.end_headers(); self.wfile.write(out)
             except Exception as e:
                 self.send_response(403); self.end_headers(); self.wfile.write(str(e)[:100].encode())

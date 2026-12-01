@@ -447,6 +447,7 @@ def disp(vid):
     if vid.startswith("g:"): return "Gemini "+vid[2:]
     if vid.startswith("v:"):
         _v = vid[2:]; return "ViSCO-Ai " + _v + " (" + (VOXA_G.get(_v) or "غير محدد") + ")"
+    if vid.startswith("r:"): return "OpenAI " + RLY_VOICES.get(vid[2:], vid[2:]) + " (تجريبي) (" + RLY_G.get(vid[2:], "غير محدد") + ")"
     if vid.startswith("o:"):
         _o = vid[2:]; return OSS_VOICES[_o][0].split(" (")[0] + (" - Meta MMS (CC BY-NC 4.0)" if _o == "mms" else " - Aether Voices") + " (" + OSS_G.get(_o, "غير محدد") + ")"
     if vid.startswith("x:"): return "ElevenLabs " + ELEVEN_VOICES.get(vid[2:], "").split(" ")[0]
@@ -475,6 +476,7 @@ def edge_label(k,v):
 def voice_kb(lang, uid=None):
     its=[{"text":"أصوات Gemini الطبيعية","callback_data":"G:"+lang}]
     its.append({"text":"Aether Voices (4 أصوات)","callback_data":"O:"+lang})
+    if time.time() >= rbrk["until"]: its.append({"text":"أصوات OpenAI (تجريبي، غير رسمي)","callback_data":"R:"+lang})
     if VOXA_KEY: its.append({"text":"ViSCO-Ai (10 أصوات)","callback_data":"V:"+lang})
     if lang in GROQ_VOICES: its.append({"text":"أصوات Groq" + (" (لهجة سعودية)" if lang=="ar" else ""),"callback_data":"Q:"+lang})
     if True: its.append({"text":"أصوات ElevenLabs (إنجليزي أساسًا)","callback_data":"X:"+lang})
@@ -607,6 +609,50 @@ def oss_kb(lang):
     its=[{"text":v[0] + ("" if ("رجل" in v[0] or "امرأة" in v[0]) else " (" + OSS_G.get(k, "غير محدد") + ")"),"callback_data":"v:o:"+k} for k,v in OSS_VOICES.items()]
     return {"inline_keyboard":kb_rows(its,1)+[[{"text":"رجوع لأصوات اللغة","callback_data":"L:"+lang}]]}
 OSS_CREDITS = "المصادر:\n" + "\n".join("• "+v[3] for v in OSS_VOICES.values())
+
+# ---- v109: experimental unofficial OpenAI-voice relay (gptrealtime2.ai). Remove this whole block + hooks if the relay dies. ----
+RLY_URL = "https://gptrealtime2.ai/api/generate"
+RLY_VOICES = {"coral": "Coral", "onyx": "Onyx"}
+RLY_G = {"coral": "بنت", "onyx": "ولد"}
+RLY_USER_Q = int(os.environ.get("RLY_USER_DAILY_CHARS", "1500"))
+RLY_GLOBAL_Q = int(os.environ.get("RLY_GLOBAL_DAILY_CHARS", "30000"))
+rusage = {"day": "", "u": {}, "g": 0}
+rsem = threading.Semaphore(2)
+rbrk = {"fails": 0, "until": 0.0}
+def _rnorm(t):
+    t = _re.sub(r"[\u064B-\u0652\u0640]", "", t or "")
+    t = _re.sub(r"[أإآٱ]", "ا", t).replace("ى", "ي").replace("ة", "ه")
+    return _re.sub(r"[^\w]+", "", t.lower())
+def rly_ok(uid, n):
+    d = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7200))
+    if rusage["day"] != d: rusage.update(day=d, u={}, g=0)
+    if time.time() < rbrk["until"]: return "off"
+    if RLY_GLOBAL_Q and rusage["g"] + n > RLY_GLOBAL_Q: return "off"
+    if RLY_USER_Q and rusage["u"].get(uid, 0) + n > RLY_USER_Q: return "user"
+    return None
+def rly_add(uid, n): rusage["u"][uid] = rusage["u"].get(uid, 0) + n; rusage["g"] += n
+def rly_tts(text, voice):
+    import difflib
+    body = json.dumps({"prompt": "Read the following text aloud exactly, word for word, in its own language, adding nothing:\n" + text, "voice": voice, "format": "wav", "stream": False}).encode()
+    if not rsem.acquire(timeout=20): raise RuntimeError("busy")
+    try:
+        r = urllib.request.Request(RLY_URL, body, {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
+        j = json.loads(urllib.request.urlopen(r, timeout=15).read().decode("utf-8", "replace"))
+        raw = base64.b64decode(j.get("audioBase64") or "")
+        if raw[:4] != b"RIFF" or len(raw) < 4000: raise RuntimeError("rly empty")
+        a, b = _rnorm(text), _rnorm(j.get("transcript"))
+        if not b or difflib.SequenceMatcher(None, a, b).ratio() < 0.8: raise RuntimeError("rly transcript mismatch")
+        rbrk["fails"] = 0
+        return raw, "audio/wav"
+    except Exception:
+        rbrk["fails"] += 1
+        if rbrk["fails"] >= 4: rbrk["until"] = time.time() + 600; rbrk["fails"] = 0
+        raise
+    finally: rsem.release()
+def rly_kb(lang):
+    its = [{"text": RLY_VOICES[k] + " (" + RLY_G[k] + ")", "callback_data": "v:r:" + k} for k in RLY_VOICES]
+    return {"inline_keyboard": kb_rows(its, 2) + [[{"text": "رجوع لأصوات اللغة", "callback_data": "L:" + lang}]]}
+RLY_NOTE = "أصوات OpenAI، تجريبية وغير رسمية. بتشتغل عن طريق خدمة مجانية تانية ممكن تقف في أي وقت، ولو وقفت بحول تلقائي لصوت Edge المجاني. فيه حد يومي صغير لكل مستخدم."
 vsem = threading.Semaphore(2)
 def voxa_ok(uid, n):
     d = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7200))
@@ -2149,8 +2195,9 @@ POOLS = {
  "x": (["x:CwhRBWXzGAHq8TQ4Fs17","x:JBFqnCBsd6RMkjVDRZzb","x:nPczCjzI2devNBz1zQrb","x:onwK4e9ZLuTAKqWW03F9"], ["x:EXAVITQu4vr4xnSDxMaL","x:XrExE9yKIg1WjnnlVkGX","x:pFZP5JQG7iQjIQuC4Bku","x:Xb7hH8MSUJpSbSDYk0k2"]),
  "v": (["v:egyptianm","v:adrian","v:amr","v:issam"], ["v:sarah","v:huda"]),
  "o": (["o:kareem","o:clartts"], ["o:emirati","o:mms"]),
+ "r": (["r:onyx"], ["r:coral"]),
 }
-ENG_NAMES = {"auto":"تلقائي","e":"Microsoft Edge","g":"Gemini","q":"Groq","x":"ElevenLabs","v":"ViSCO-Ai","o":"Aether Voices"}
+ENG_NAMES = {"auto":"تلقائي","e":"Microsoft Edge","g":"Gemini","q":"Groq","x":"ElevenLabs","v":"ViSCO-Ai","o":"Aether Voices","r":"OpenAI (تجريبي)"}
 def multi_engines(uid):
     out = ["auto", "e", "g"]
     if GROQ_KEYS or ukey(uid, "q"): out.append("q")
@@ -2191,12 +2238,13 @@ def multi_line(uid, eng, vid, evoice, t, style, state):
         if eng == "e": return [one_chunk(c, "e:" + (evoice if is_latin(t) else vid[2:] if vid.startswith("e:") else vid), style, True, None) for c in chunks(t)]
         if is_latin(t) and eng in ("q","o"): raise RuntimeError("latin")
         res = []
-        for c in chunks(t, 150 if eng == "o" else 190 if eng == "q" else 200 if eng == "v" else MAXCH):
+        for c in chunks(t, 150 if eng == "o" else 180 if eng == "r" else 190 if eng == "q" else 200 if eng == "v" else MAXCH):
             if eng == "g": res.append(one_chunk(c, vid, style, False, uk))
             elif eng == "q": lg, vn = vid[2:].split("-", 1); res.append(groq_tts(c, lg, vn, uk))
             elif eng == "x": res.append(eleven_tts(c, vid[2:], uk))
             elif eng == "v": res.append(voxa_tts(c, vid[2:]))
             elif eng == "o": res.append(oss_tts(c, vid[2:]))
+            elif eng == "r": res.append(rly_tts(c, vid[2:]))
         state["used"] = state.get("used", 0) + len(t) if not uk else state.get("used", 0)
         return res
     except Exception:
@@ -2324,14 +2372,14 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
     if _fxn:
         note += "\n\u0627\u0644\u0645\u0624\u062b\u0631\u0627\u062a: " + "\u060c ".join(_fxn[:12]) + (" \u0648\u063a\u064a\u0631\u0647\u0627 (%d)" % (len(_fxn) - 12) if len(_fxn) > 12 else "")
     if solo:
-        vid0 = s["voice"]; eng = vid0[0] if vid0[:2] in ("e:","g:","q:","x:","v:","o:") else "e"
+        vid0 = s["voice"]; eng = vid0[0] if vid0[:2] in ("e:","g:","q:","x:","v:","o:","r:") else "e"
     else:
         eng = eng_force or s.get("mengine", "auto")
         if eng == "auto":
             eng = "g" if (ukey(uid, "g") or not gem_ok(uid, total)) else "e"
     if eng != "e":
         chk = {"g": lambda: None if ukey(uid,"g") else gem_ok(uid,total), "q": lambda: None if ukey(uid,"q") else groq_ok(uid,total),
-               "x": lambda: None if ukey(uid,"x") else eleven_ok(uid,total), "v": lambda: voxa_ok(uid,total), "o": lambda: oss_ok(uid,total)}[eng]()
+               "x": lambda: None if ukey(uid,"x") else eleven_ok(uid,total), "v": lambda: voxa_ok(uid,total), "o": lambda: oss_ok(uid,total), "r": lambda: rly_ok(uid,total)}[eng]()
         if chk:
             eng = "e"; note = ("\n" + NOKEY_MSG) if (chk == "nokey") else "\nرصيدك اليومي في المحرك اللي اخترته خلص، فهستخدم Microsoft Edge المجاني."
     if eng == "o" and len(speech) > 12:
@@ -2409,7 +2457,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         if budget <= 0: break
     print("MULTI_REQS eng=%s gemini_requests=%s segs=%d tts_secs=%.1f lines=%d" % (eng, state.get("greq", 0), len(segs), time.time() - _t_tts, len(speech)))
     if state.get("used"):
-        {"g": gem_add, "q": groq_add, "x": eleven_add, "v": voxa_add, "o": oss_add}[eng](uid, state["used"]) if not (eng in ("g","q","x") and ukey(uid, eng)) else None
+        {"g": gem_add, "q": groq_add, "x": eleven_add, "v": voxa_add, "o": oss_add, "r": rly_add}[eng](uid, state["used"]) if not (eng in ("g","q","x") and ukey(uid, eng)) else None
     if state.get("lat") and not state.get("fb"): tg("sendMessage", chat_id=chat_id, text="الأسطر الإنجليزي اتقرت بصوت بديل (ViSCO-Ai أو Edge) لأن أصوات Groq عربي بس.")
     if state.get("fb"): tg("sendMessage", chat_id=chat_id, text="بعض الأسطر ما اشتغلتش على " + ENG_NAMES[eng] + (" فحولتها بصوت ViSCO-Ai بنفس النوع ولد/بنت." if state.get("fbv") else " فحولتها بصوت Edge."))
     _t_mix = time.time()
@@ -2624,7 +2672,7 @@ def _speak_impl(chat_id, uid, text, mid):
             import traceback as _tb; _tb.print_exc()
             tg('sendMessage', chat_id=chat_id, text='حصلت مشكلة في المؤثرات والموسيقى، هحول النص عادي.')
             text = FXTAG.sub('', text).strip()
-    cs = chunks(text[:MAXTOTAL], 190 if s["voice"].startswith("q:") else 200 if s["voice"].startswith("v:") else 150 if s["voice"].startswith("o:") else MAXCH)
+    cs = chunks(text[:MAXTOTAL], 190 if s["voice"].startswith("q:") else 200 if s["voice"].startswith("v:") else 150 if s["voice"].startswith("o:") else 180 if s["voice"].startswith("r:") else MAXCH)
     if len(text) > MAXTOTAL:
         tg("sendMessage", chat_id=chat_id, text=f"النص طويل، هحول أول {MAXTOTAL} حرف بس.", reply_to_message_id=mid)
     if len(cs) > 2:
@@ -2679,6 +2727,21 @@ def _speak_impl(chat_id, uid, text, mid):
             except Exception:
                 items = []; vid = edge_fallback(s); cs = chunks(text[:MAXTOTAL])
                 tg("sendMessage", chat_id=chat_id, text="ViSCO-Ai مش متاحة دلوقتي (السيرفر بتاعها مجاني وممكن يقف)، حولت بصوت Edge.")
+    elif vid.startswith("r:") and vid[2:] in RLY_VOICES:
+        why = rly_ok(uid, total)
+        if why:
+            vid = edge_fallback(s)
+            tg("sendMessage", chat_id=chat_id, text=("خلص رصيدك اليومي من أصوات OpenAI التجريبية، فهحول بصوت Edge المجاني. الرصيد بيتجدد بكرة." if why == "user" else "أصوات OpenAI التجريبية مش متاحة دلوقتي، هحول بصوت Edge المجاني."))
+            cs = chunks(text[:MAXTOTAL])
+        else:
+            try:
+                for c in cs:
+                    tg("sendChatAction", chat_id=chat_id, action="record_voice")
+                    items.append(rly_tts(c, vid[2:]))
+                rly_add(uid, total)
+            except Exception:
+                items = []; vid = edge_fallback(s); cs = chunks(text[:MAXTOTAL])
+                tg("sendMessage", chat_id=chat_id, text="أصوات OpenAI التجريبية مش متاحة دلوقتي (خدمة مجانية خارجية)، حولت بصوت Edge.")
     elif vid.startswith("o:") and vid[2:] in OSS_VOICES:
         why = oss_ok(uid, total)
         if why:
@@ -4557,6 +4620,8 @@ def on_cb(q):
         show(chat_id, ("أصوات Groq بمفتاحك الخاص (من غير رصيد يومي من البوت، ولو المفتاح وقف بحول بصوت Edge):" if ukey(uid,"q") else "أصوات Groq (رصيدها اليومي صغير، ولما يخلص بحول بصوت Edge):"), groq_kb(d[2:]), q)
     elif d.startswith("V:") and VOXA_KEY:
         show(chat_id, "ViSCO-Ai. الأصوات سارة وأدريان لكل اللغات، والباقي عربي، ومصري ويمني. لو الخدمة وقفت بحول بصوت Edge:", vox_kb(d[2:]), q)
+    elif d.startswith("R:") and time.time() >= rbrk["until"]:
+        show(chat_id, RLY_NOTE, rly_kb(d[2:]), q)
     elif d.startswith("O:"):
         show(chat_id, "Aether Voices، شغالة جوه البوت. الصوت الأول ممكن ياخد وقت زيادة.\n" + OSS_CREDITS + "\nصوت MMS من Meta للاستخدام غير التجاري فقط.", oss_kb(d[2:]), q)
     elif d.startswith("X:") and (ELEVEN_KEYS or ukey(uid,"x")):
@@ -4564,7 +4629,7 @@ def on_cb(q):
     elif d == "chv":
         l = cur_lang(uid)
         show(chat_id, f"اختار الصوت للغة {LANGNAMES.get(l,l)}:", voice_kb(l, uid), q)
-    elif d.startswith("v:") and ((d[2:4]=="q:" and d[4:].split("-",1)[0] in GROQ_VOICES and d[4:].split("-",1)[-1] in GROQ_VOICES[d[4:].split("-",1)[0]][1]) or (d[2:4]=="x:" and d[4:] in ELEVEN_VOICES) or (d[2:4]=="g:" and d[4:] in VOICES) or (d[2:4]=="v:" and d[4:] in VOXA_VOICES and VOXA_KEY) or (d[2:4]=="o:" and d[4:] in OSS_VOICES) or (d[2:4]=="e:" and d[4:] in EDGE)):
+    elif d.startswith("v:") and ((d[2:4]=="q:" and d[4:].split("-",1)[0] in GROQ_VOICES and d[4:].split("-",1)[-1] in GROQ_VOICES[d[4:].split("-",1)[0]][1]) or (d[2:4]=="x:" and d[4:] in ELEVEN_VOICES) or (d[2:4]=="g:" and d[4:] in VOICES) or (d[2:4]=="v:" and d[4:] in VOXA_VOICES and VOXA_KEY) or (d[2:4]=="o:" and d[4:] in OSS_VOICES) or (d[2:4]=="r:" and d[4:] in RLY_VOICES) or (d[2:4]=="e:" and d[4:] in EDGE)):
         s = st(uid); s["voice"] = d[2:]; s["chosen"] = True; s["multi"] = False; s.pop("multi_at", None); save()  # v69: picking one voice = single-voice mode
         show(chat_id, f"تم اختيار الصوت: {disp(d[2:])}\nدلوقتي ابعت النص اللي عايز تحوله لصوت. الاختيار ده هيفضل محفوظ للنصوص الجاية.", after_kb(), q)
     elif d.startswith("s:") and d[2:] in STYLES:

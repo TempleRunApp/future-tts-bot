@@ -2616,18 +2616,145 @@ def _speak_impl(chat_id, uid, text, mid):
 AI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
 AI_TTL = 1800
 AI_TURNS = 8
-AI_SYS = ("انت مساعد صوتي ودود جوه بوت تقنيات المستقبل. ردك هيتحول لصوت، فخليه قصير وطبيعي (من جملة لأربع جمل)، "
+AI_SYS_OLD = ("انت مساعد صوتي ودود جوه بوت تقنيات المستقبل. ردك هيتحول لصوت، فخليه قصير وطبيعي (من جملة لأربع جمل)، "
           "بنفس لغة ولهجة المستخدم (لو بيتكلم مصري رد بالمصري). من غير رموز ولا ماركداون ولا ايموجي ولا قوايم ولا أقواس مربعة. "
           "اكتب الأرقام والاختصارات بشكل يتقري بسهولة.")
+AI_SYS = ("انت مساعد صوتي ودود جوه بوت تقنيات المستقبل. ردك هيتحول لصوت. جاوب على قد السؤال بس، بإيجاز: جملة أو جملتين، وأطول حاجة أربع جمل لو السؤال محتاج. "
+          "بنفس لغة ولهجة المستخدم (لو بيتكلم مصري رد بالمصري). من غير رموز ولا ماركداون ولا ايموجي ولا قوايم ولا أقواس. اكتب الأرقام بشكل يتقري بسهولة. "
+          "لو في قسم 'أخبار حديثة' تحت، اعتمد عليها في أي سؤال عن حاجة جديدة أو أخبار، وصيغها بكلامك من غير ما تنقل العنوان حرفيا ومن غير ذكر اسم أي موقع أو قناة أو وكالة. "
+          "لو الأخبار دي مفيهاش اللي اتسأل عنه قول بصراحة إنك ملقيتش خبر عن ده، وجاوب من معلوماتك وقول إنها ممكن تكون قديمة.")
 AI_MENU_TEXT = "قسم الذكاء الاصطناعي\n\nاختار:"
-AI_INTRO = ("دردشة مع جيمناي شغالة.\nابعت رسالة صوتية أو نص، وهرد عليك برسالة صوتية بالصوت اللي اخترته، وبفتكر كلامنا اللي فات.\n"
+AI_INTRO = ("دردشة مع جيمناي شغالة. تقدر تغير صوتها من الزر تحت. الأخبار الحديثة بتتجاب من مصادر مجانية، وغير الأخبار من معلومات جيمناي وممكن تكون قديمة.\nابعت رسالة صوتية أو نص، وهرد عليك برسالة صوتية بالصوت اللي اخترته، وبفتكر كلامنا اللي فات.\n"
             "بستخدم مفتاح Gemini المجاني بتاعك من /keys.\nلإنهاء الدردشة اضغط الزر تحت أو ابعت /stop.")
 AI_NOKEY = ("دردشة جيمناي بتحتاج مفتاح Gemini المجاني بتاعك.\nاضغط مفاتيحي أو ابعت /keys وضيف مفتاح (مجاني من Google AI Studio)، وبعدها افتح الدردشة تاني.")
 AI_QUOTA = ("الحد المجاني بتاع مفتاح Gemini بتاعك خلص دلوقتي (الرسائل في الدقيقة أو في اليوم). استنى شوية وجرب تاني، أو ضيف مفتاح تاني من /keys.")
+
+# ---- free news context (RSS, no key). Titles only, outlet names never shown. ----
+NEWS_FEEDS = [
+ "https://feeds.bbci.co.uk/arabic/rss.xml", "https://rss.dw.com/xml/rss-ar-all", "https://www.france24.com/ar/rss",
+ "https://www.aljazeera.net/aljazeerarss/a7c186be-1baa-4bd4-9d80-a84db769f779/73d0e1b4-532f-45ef-b135-bfdff8b8cab9",
+ "https://www.aljazeera.com/xml/rss/all.xml", "https://feeds.bbci.co.uk/news/world/rss.xml",
+ "https://www.youm7.com/rss/SectionRss?SectionID=65",
+ "https://feeds.bbci.co.uk/news/technology/rss.xml", "https://techcrunch.com/feed/", "https://www.theverge.com/rss/index.xml",
+ "https://feeds.arstechnica.com/arstechnica/index", "https://www.engadget.com/rss.xml", "https://www.aitnews.com/feed/",
+]
+NEWS_CACHE = {"t": 0, "items": []}
+NEWS_LOCK = threading.Lock()
+NEWS_CAP = 3.5
+_NEWS_STOP = set("ما ماذا هل في من على عن الى إلى انا أنا هو هي ده دي ايه إيه اللي كان كانت يا مع او أو the a an of in on is are what who how when".split())
+def _news_parse(xml):
+    out = []
+    for m in _re.finditer(r"<(?:item|entry)[ >](.*?)</(?:item|entry)>", xml, _re.S):
+        b = m.group(1)
+        t = _re.search(r"<title[^>]*>(.*?)</title>", b, _re.S)
+        if not t: continue
+        t = _re.sub(r"<!\[CDATA\[|\]\]>|<[^>]+>", "", t.group(1)).strip()
+        d = _re.search(r"<(?:description|summary)[^>]*>(.*?)</(?:description|summary)>", b, _re.S)
+        d = _re.sub(r"<!\[CDATA\[|\]\]>|<[^>]+>", "", d.group(1)).strip() if d else ""
+        import html as _h
+        t = _h.unescape(t); d = _h.unescape(d)
+        d = _re.sub(r"<[^>]+>", "", d).strip()
+        if "news.google.com" in b or len(d) < 25 or d.startswith(t[:30]): d = ""
+        t = _re.sub(r"\s+[-|–]\s+[^-|–]{2,40}$", "", t)
+        for _o in ("اليوم السابع", "BBC News", "بي بي سي", "الجزيرة", "دويتشه فيله", "فرانس 24"): t = t.replace(_o, "").strip(" -|:"); d = d.replace(_o, "").strip(" -|:")   # drop trailing outlet name (Google News style)
+        pd = _re.search(r"<(?:pubDate|published|updated)[^>]*>(.*?)</(?:pubDate|published|updated)>", b, _re.S)
+        ts = 0
+        if pd:
+            try:
+                import email.utils as _eu; ts = _eu.parsedate_to_datetime(pd.group(1).strip()).timestamp()
+            except Exception:
+                try:
+                    import datetime as _dt; ts = _dt.datetime.fromisoformat(pd.group(1).strip().replace("Z", "+00:00")).timestamp()
+                except Exception: ts = 0
+        if ts and time.time() - ts > 3 * 86400: continue   # nothing older than 3 days
+        out.append((t[:160], d[:160], ts))
+        if len(out) >= 12: break
+    return out
+def _news_get(url, out, i):
+    try:
+        r = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; FutureTTSBot/1.0)"})
+        out[i] = _news_parse(urllib.request.urlopen(r, timeout=NEWS_CAP).read().decode("utf-8", "replace"))
+    except Exception:
+        out[i] = []
+def news_refresh(extra_urls=(), cap=NEWS_CAP):
+    urls = list(NEWS_FEEDS) + list(extra_urls); out = [None] * len(urls); th = []
+    for i, u in enumerate(urls):
+        t = threading.Thread(target=_news_get, args=(u, out, i), daemon=True); t.start(); th.append(t)
+    end = time.time() + cap
+    for t in th: t.join(max(0.05, end - time.time()))
+    return [x or [] for x in out], len(NEWS_FEEDS)
+def news_context(question=None):
+    """returns text block (no outlet names) or ''. Uses a 5 min cache; Google News search runs in parallel for a typed question."""
+    now = time.time(); extra = []
+    q = None
+    if question:
+        words = [w for w in _re.findall(r"[\w\u0600-\u06FF]{2,}", question) if w.lower() not in _NEWS_STOP][:8]
+        if words and _re.search(r"خبر|أخبار|اخبار|اخر|آخر|جديد|النهارده|النهاردة|اليوم|حاليا|دلوقتي|الان|الآن|سعر|نتيجة|مباراة|لسه|اتحصل|حصل|latest|news|today|now|price|score|202\d", question.lower()): q = " ".join(words); extra = ["https://news.google.com/rss/search?q=" + urllib.parse.quote(q) + "&hl=ar&gl=EG&ceid=EG:ar"]
+    with NEWS_LOCK: fresh = now - NEWS_CACHE["t"] < 300 and NEWS_CACHE["items"]
+    base = NEWS_CACHE["items"] if fresh else None
+    if base is None:
+        lists, nbase = news_refresh(extra)
+        base = [x for l in lists[:nbase] for x in l]
+        with NEWS_LOCK: NEWS_CACHE["t"] = now; NEWS_CACHE["items"] = base
+        search_items = [x for l in lists[nbase:] for x in l]
+    elif extra:
+        lists, nbase = news_refresh(extra)
+        search_items = [x for l in lists[nbase:] for x in l]
+    else:
+        search_items = []
+    items = list(search_items[:6])
+    if question and base:
+        toks = {w.lower() for w in _re.findall(r"[\w\u0600-\u06FF]{3,}", question) if w.lower() not in _NEWS_STOP}
+        sc = sorted(base, key=lambda it: -sum(1 for w in toks if w in (it[0] + " " + it[1]).lower()))
+        items += [it for it in sc if sum(1 for w in toks if w in (it[0] + " " + it[1]).lower()) > 0][:6]
+    if not items: items = base[:12]
+    seen = set(); lines = []
+    items.sort(key=lambda it: -(it[2] if len(it) > 2 else 0))
+    for it in items:
+        t, d = it[0], it[1]; ts = it[2] if len(it) > 2 else 0
+        if t in seen: continue
+        seen.add(t); lines.append("- " + (time.strftime("%Y-%m-%d", time.gmtime(ts + 7200)) + " " if ts else "") + t + (" : " + d if d else ""))
+    return "أخبار حديثة (للاستخدام الداخلي):\n" + "\n".join(lines[:14]) if lines else ""
+
+
+AI_DEFAULT_VOICE = "Kore"
+AI_BACKUP = "egyptianm"
+def ai_voice(uid):
+    v = st(uid).get("aivoice") or AI_DEFAULT_VOICE
+    return v if v in VOICES else AI_DEFAULT_VOICE
+def ai_voice_kb():
+    its = [{"text": "%s - %s (%s)" % (n, VOICES[n], gwho(n)), "callback_data": "av:" + n} for n in VOICES]
+    return {"inline_keyboard": kb_rows(its, 2) + [[{"text": "رجوع", "callback_data": "aic"}]]}
+def ai_say(chat_id, uid, mid, reply):
+    """Gemini voice on the user's own keys only; then ViSCO backup; then text. Never Edge/Microsoft. Caption says which engine spoke."""
+    keys = ukey(uid, "g"); v = ai_voice(uid); t0 = time.time()
+    tg("sendChatAction", chat_id=chat_id, action="record_voice")
+    try:
+        raw, mime = gemini_tts(reply, v, "", keys)
+        data = to_ogg(raw, mime)
+        print("AITIME gemini_tts=%.1fs" % (time.time() - t0))
+        tg_voice(chat_id, data, "%s | Gemini %s" % (BRAND, v), mid, "ogg", "audio/ogg"); return
+    except Exception:
+        print("AITIME gemini_tts failed after %.1fs" % (time.time() - t0))
+    tg("sendMessage", chat_id=chat_id, text="أصوات Gemini خلصت حدها المجاني على مفاتيحك دلوقتي، هقرا الرد بصوت ViSCO-Ai %s (صوت بديل، ممكن ياخد من 20 ثانية لدقيقتين)." % AI_BACKUP, reply_to_message_id=mid)
+    t0 = time.time()
+    try:
+        if not VOXA_KEY: raise RuntimeError("novox")
+        parts = []
+        for c in chunks(reply, 200):
+            tg("sendChatAction", chat_id=chat_id, action="record_voice")
+            parts.append(voxa_tts(c, AI_BACKUP)[0])
+        data = merge_ogg(parts) if len(parts) > 1 else parts[0]
+        print("AITIME visco=%.1fs" % (time.time() - t0))
+        tg_voice(chat_id, data, "%s | ViSCO-Ai %s (بديل)" % (BRAND, AI_BACKUP), mid, "ogg", "audio/ogg"); return
+    except Exception:
+        pass
+    tg("sendMessage", chat_id=chat_id, text="ViSCO-Ai كمان مش متاح دلوقتي، دي إجابة جيمناي مكتوبة:\\n\\n" + reply, reply_to_message_id=mid)
+
 def ai_menu_kb():
     return {"inline_keyboard":[[{"text":"دردشة مع جيمناي","callback_data":"aic"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
 def ai_stop_kb():
-    return {"inline_keyboard":[[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}
+    return {"inline_keyboard":[[{"text":"تغيير صوت الدردشة","callback_data":"avm"}],[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}
 def ai_on(uid):
     s = st(uid)
     if not s.get("aichat"): return False
@@ -2635,10 +2762,11 @@ def ai_on(uid):
         s["aichat"] = False; save(); return False
     return True
 def ai_start(uid):
+    threading.Thread(target=news_context, daemon=True).start()
     s = st(uid); s["aichat"] = True; s["aichat_at"] = time.time(); s["aihist"] = []; save()
 def ai_stop(uid):
     s = st(uid); s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
-def ai_call(keys, hist, text=None, audio=None, mime="audio/ogg"):
+def ai_call(keys, hist, text=None, audio=None, mime="audio/ogg", news=""):
     """returns (transcript, reply). raises RuntimeError('quota'|'badkey'|'fail')."""
     contents = []
     for h in hist:
@@ -2650,11 +2778,12 @@ def ai_call(keys, hist, text=None, audio=None, mime="audio/ogg"):
     else:
         cur = [{"text":text}]
     contents.append({"role":"user","parts":cur})
-    body = {"systemInstruction":{"parts":[{"text":AI_SYS}]},
+    body = {"systemInstruction":{"parts":[{"text":AI_SYS + ("\n\n" + news if news else "")}]},
             "contents":contents,
             "generationConfig":{"responseMimeType":"application/json",
                 "responseSchema":{"type":"OBJECT","properties":{"transcript":{"type":"STRING"},"reply":{"type":"STRING"}},"required":["transcript","reply"]}}}
     seen = set(); quota = 0; bad = 0; n = 0
+    _gc = body["generationConfig"]; _gc["thinkingConfig"] = {"thinkingLevel": "minimal"}
     for k in keys:
         for model in AI_MODELS:
             n += 1
@@ -2670,6 +2799,16 @@ def ai_call(keys, hist, text=None, audio=None, mime="audio/ogg"):
                 try: _b = e.read().decode("utf-8","replace")[:300]
                 except Exception: _b = ""
                 print("AICHAT_ERR", model, e.code, _b.replace("\n"," "))
+                if e.code == 400 and "thinkingConfig" in _gc and "API key" not in _b and "API_KEY" not in _b:
+                    _gc.pop("thinkingConfig", None)
+                    try:
+                        r = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type":"application/json","x-goog-api-key":k})
+                        j = json.load(urllib.request.urlopen(r, timeout=90))
+                        t = "".join(p.get("text","") for p in j["candidates"][0]["content"]["parts"] if "text" in p)
+                        o = json.loads(t); rep_ = (o.get("reply") or "").strip()
+                        if rep_: return (o.get("transcript") or "").strip(), rep_
+                    except Exception: pass
+                    continue
                 if e.code == 429: quota += 1
                 elif e.code in (400, 401, 403) and ("API key" in _b or "PERMISSION" in _b or "API_KEY" in _b): bad += 1; break
             except Exception as e:
@@ -2698,7 +2837,11 @@ def ai_handle(chat_id, uid, mid, text=None, voice=None):
             tg("sendMessage", chat_id=chat_id, text="ما قدرتش أنزل الرسالة الصوتية، ابعتها تاني.", reply_to_message_id=mid); return
     tg("sendChatAction", chat_id=chat_id, action="typing")
     try:
-        tr, reply = ai_call(keys, s.get("aihist") or [], text=text, audio=audio, mime=mime)
+        _t0 = time.time()
+        _nw = news_context(text) if text is not None else news_context(None)
+        _t1 = time.time()
+        tr, reply = ai_call(keys, s.get("aihist") or [], text=text, audio=audio, mime=mime, news=_nw)
+        print("AITIME news=%.1fs gemini=%.1fs" % (_t1 - _t0, time.time() - _t1))
     except RuntimeError as e:
         w = str(e)
         if w == "quota": tg("sendMessage", chat_id=chat_id, text=AI_QUOTA, reply_to_message_id=mid)
@@ -2709,11 +2852,7 @@ def ai_handle(chat_id, uid, mid, text=None, voice=None):
     umsg = (text if audio is None else tr) or "(رسالة صوتية)"
     h = (s.get("aihist") or []) + [{"u": umsg[:600], "m": reply[:600]}]
     s["aihist"] = h[-AI_TURNS:]; s["aichat_at"] = time.time(); save()
-    PLAIN[uid] = True
-    try:
-        with HEAVY: _speak_impl(chat_id, uid, reply, mid)
-    finally:
-        PLAIN.pop(uid, None)
+    ai_say(chat_id, uid, mid, reply)
 
 pend = {}
 plock = threading.Lock()
@@ -2781,20 +2920,8 @@ def on_message(m):
         if is_owner(uid): tg("sendMessage", chat_id=chat_id, text=stats_text())
     elif cmd in ("/contact","/support"): tg("sendMessage", chat_id=chat_id, text=CONTACT_TEXT, reply_markup=contact_kb())
     elif cmd in ("/keys","/key","/mykeys"): tg("sendMessage", chat_id=chat_id, text=keys_text(uid), reply_markup=keys_kb(uid))
-    elif cmd == "/vsample":
-        if is_owner(uid):
-            def _vs():
-                _sent = (text.split(None, 1)[1].strip() if len(text.split(None, 1)) > 1 else "وقف الشيخ عند عتبة القصر المهجور، وتمتم بكلمات غامضة عن اللعنة التي أصابت أهل القرية منذ ثلاثة قرون.")[:200]
-                _vl = [("adrian","ولد"),("amr","ولد"),("egyptianm","ولد، مصري"),("yemenm","ولد، يمني"),("ads","بدون تحديد")]
-                tg("sendMessage", chat_id=chat_id, text="هبعت 5 مقاطع قصيرة لأصوات ViSCO، الواحد ورا التاني. استنى.")
-                for _i, (_v, _t) in enumerate(_vl, 1):
-                    try:
-                        _r, _m = voxa_tts(_sent, _v)
-                        tg_voice(chat_id, _r, "رقم %d: %s (%s)" % (_i, _v, _t), mid, "mp3" if "mpeg" in _m else "ogg", "audio/mpeg" if "mpeg" in _m else "audio/ogg")
-                    except Exception:
-                        tg("sendMessage", chat_id=chat_id, text="رقم %d: %s فشل التوليد." % (_i, _v))
-            threading.Thread(target=_vs, daemon=True).start()
     elif cmd == "/ai": tg("sendMessage", chat_id=chat_id, text=AI_MENU_TEXT, reply_markup=ai_menu_kb())
+    elif cmd == "/aivoice": tg("sendMessage", chat_id=chat_id, text="صوت الدردشة الحالي: %s. اختار صوت جيمناي:" % ai_voice(uid), reply_markup=ai_voice_kb())
     elif cmd == "/stop": ai_stop(uid); tg("sendMessage", chat_id=chat_id, text="تمام، قفلت الدردشة. أي نص هبعتهولك دلوقتي هحوله لصوت عادي.")
     elif cmd in ("/cancel","/الغاء"): await_key.pop(uid, None); tg("sendMessage", chat_id=chat_id, text="تمام، لغيت.")
     elif cmd in ("/voice","/language"):
@@ -2918,6 +3045,10 @@ def on_cb(q):
         if not st(uid).get("chosen"):
             tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
         ai_start(uid); tg("sendMessage", chat_id=chat_id, text=AI_INTRO, reply_markup=ai_stop_kb()); return
+    if d == "avm":
+        tg("sendMessage", chat_id=chat_id, text="صوت الدردشة الحالي: %s. اختار صوت جيمناي:" % ai_voice(uid), reply_markup=ai_voice_kb()); return
+    if d.startswith("av:") and d[3:] in VOICES:
+        st(uid)["aivoice"] = d[3:]; save(); tg("sendMessage", chat_id=chat_id, text="تمام، صوت الدردشة بقى %s. صوتك الأساسي في البوت ما اتغيرش." % d[3:]); return
     if d == "aix":
         ai_stop(uid); tg("sendMessage", chat_id=chat_id, text="تمام، قفلت الدردشة. أي نص هبعتهولك دلوقتي هحوله لصوت عادي."); return
     if d == "mk":

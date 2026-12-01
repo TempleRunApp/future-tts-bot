@@ -2788,95 +2788,8 @@ def ai_say(chat_id, uid, mid, reply):
         pass
     tg("sendMessage", chat_id=chat_id, text="ViSCO-Ai كمان مش متاح دلوقتي، دي إجابة جيمناي مكتوبة:\\n\\n" + reply, reply_to_message_id=mid)
 
-
-def _ws_music_probe(key, ver="v1alpha", secs=10):
-    import socket, ssl, struct, os as _o
-    host = "generativelanguage.googleapis.com"
-    path = "/ws/google.ai.generativelanguage." + ver + ".GenerativeService.BidiGenerateMusic"
-    ctx = ssl.create_default_context()
-    raw = socket.create_connection((host, 443), timeout=20)
-    sk = ctx.wrap_socket(raw, server_hostname=host); sk.settimeout(25)
-    wk = base64.b64encode(_o.urandom(16)).decode()
-    sk.sendall(("GET %s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\nx-goog-api-key: %s\r\n\r\n" % (path, host, wk, key)).encode())
-    hdr = b""
-    while b"\r\n\r\n" not in hdr:
-        c = sk.recv(4096)
-        if not c: break
-        hdr += c
-    head, _, rest = hdr.partition(b"\r\n\r\n")
-    first = head.split(b"\r\n")[0].decode("latin1")
-    if " 101 " not in first:
-        return "WS handshake: " + first + " " + rest[:200].decode("utf-8", "replace")
-    buf = [rest]
-    def send(obj):
-        d = json.dumps(obj).encode(); m = _o.urandom(4); n = len(d)
-        h = bytes([0x81]) + (bytes([0x80 | n]) if n < 126 else bytes([0x80 | 126]) + struct.pack(">H", n)) + m
-        sk.sendall(h + bytes(b ^ m[i % 4] for i, b in enumerate(d)))
-    def recvn(n):
-        while sum(len(x) for x in buf) < n:
-            c = sk.recv(65536)
-            if not c: raise RuntimeError("closed")
-            buf.append(c)
-        d = b"".join(buf); buf[:] = [d[n:]]; return d[:n]
-    def recv_msg():
-        data = b""
-        while True:
-            b0, b1 = recvn(2); ln = b1 & 0x7f
-            if ln == 126: ln = struct.unpack(">H", recvn(2))[0]
-            elif ln == 127: ln = struct.unpack(">Q", recvn(8))[0]
-            p = recvn(ln); op = b0 & 0x0f
-            if op == 8: return "CLOSE", p[2:200].decode("utf-8", "replace") + " code=" + str(struct.unpack(">H", p[:2])[0] if len(p) >= 2 else 0)
-            data += p
-            if b0 & 0x80: return "MSG", data
-    send({"setup": {"model": "models/lyria-realtime-exp"}})
-    k, m = recv_msg()
-    if k == "CLOSE": return "WS closed after setup: " + m
-    if b"setupComplete" not in m: return "WS setup reply: " + m[:200].decode("utf-8", "replace")
-    send({"clientContent": {"weightedPrompts": [{"text": "calm soft piano melody", "weight": 1.0}]}})
-    send({"musicGenerationConfig": {"bpm": 90}})
-    send({"playbackControl": "PLAY"})
-    pcm = 0; t0 = time.time(); note = ""
-    while time.time() - t0 < 25 and pcm < 48000 * 4 * secs:
-        k, m = recv_msg()
-        if k == "CLOSE": note = " closed: " + m; break
-        try: j = json.loads(m)
-        except Exception: continue
-        for ch in ((j.get("serverContent") or {}).get("audioChunks") or []):
-            pcm += len(base64.b64decode(ch.get("data", "")))
-    return "WS audio bytes=%d (about %.1f s stereo 48k)%s" % (pcm, pcm / 192000.0, note)
-
-def music_probe_text(uid):
-    keys = ukey(uid, "g"); out = []
-    if not keys: return "no gemini key"
-    key = keys[0]
-    out.append("keys=%d, probing key #1 only" % len(keys))
-    try:
-        j = json.load(urllib.request.urlopen(urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", headers={"x-goog-api-key": key}), timeout=25))
-        ls = [m.get("name") for m in j.get("models", []) if "lyria" in (m.get("name") or "").lower()]
-        out.append("models.list lyria: %s" % (ls or "none"))
-    except Exception as e:
-        out.append("models.list failed: %s" % str(e)[:80])
-    for model in ("lyria-3-clip-preview", "lyria-3.5", "lyria-3-pro-preview"):
-        body = {"contents": [{"parts": [{"text": "A calm 10 second soft piano melody."}]}], "generationConfig": {"responseModalities": ["AUDIO", "TEXT"]}}
-        try:
-            r = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % model, json.dumps(body).encode(), {"Content-Type": "application/json", "x-goog-api-key": key})
-            j = json.load(urllib.request.urlopen(r, timeout=90)); n = 0
-            for p in j["candidates"][0]["content"]["parts"]:
-                if "inlineData" in p: n += len(p["inlineData"].get("data", "")) * 3 // 4
-            out.append("%s: HTTP 200 audio bytes=%d" % (model, n))
-        except urllib.error.HTTPError as e:
-            try: b = e.read().decode("utf-8", "replace")
-            except Exception: b = ""
-            out.append("%s: HTTP %s %s" % (model, e.code, key and b.replace(key, "***")[:220].replace("\n", " ")))
-        except Exception as e:
-            out.append("%s: error %s" % (model, str(e)[:100].replace(key, "***")))
-    for ver in ("v1alpha", "v1beta"):
-        try: out.append(ver + " " + _ws_music_probe(key, ver).replace(key, "***"))
-        except Exception as e: out.append(ver + " WS error: " + str(e)[:150].replace(key, "***"))
-    return "\n".join(out)
-
 def ai_menu_kb():
-    return {"inline_keyboard":[[{"text":"دردشة مع جيمناي","callback_data":"aic"}],[{"text":"توليد صور","callback_data":"aii"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
+    return {"inline_keyboard":[[{"text":"دردشة مع جيمناي","callback_data":"aic"}],[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
 def ai_stop_kb():
     return {"inline_keyboard":[[{"text":"تغيير صوت الدردشة","callback_data":"avm"}],[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}
 def ai_on(uid):
@@ -2887,9 +2800,9 @@ def ai_on(uid):
     return True
 def ai_start(uid):
     threading.Thread(target=news_context, daemon=True).start()
-    s = st(uid); s["aichat"] = True; s["aichat_at"] = time.time(); s["aihist"] = []; save()
+    s = st(uid); s["aimus"] = False; s["aichat"] = True; s["aichat_at"] = time.time(); s["aihist"] = []; save()
 def ai_stop(uid):
-    s = st(uid); s["aiimg"] = False; s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
+    s = st(uid); s["aimus"] = False; s["aiimg"] = False; s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
 
 # ---- AI image generation (Pollinations, free, no key). One global queue, 45 s spacing. ----
 import queue as _queue
@@ -2914,7 +2827,7 @@ def img_on(uid):
         s["aiimg"] = False; save(); return False
     return True
 def img_start(uid):
-    s = st(uid); s["aiimg"] = True; s["aiimg_at"] = time.time(); s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
+    s = st(uid); s["aimus"] = False; s["aiimg"] = True; s["aiimg_at"] = time.time(); s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
 def img_stop(uid):
     s = st(uid); s["aiimg"] = False; s.pop("aiimg_at", None); save()
 def tg_photo(chat_id, jpg, caption, reply_to):
@@ -3049,6 +2962,179 @@ def img_handle(chat_id, uid, mid, text=None, voice=None):
     else:
         tg("sendMessage", chat_id=chat_id, text="استلمت الوصف، بولد الصورة (حوالي 10 ثواني).", reply_to_message_id=mid)
 
+
+# ---- AI music generation: Google Lyria RealTime on the user's own Gemini key (free, experimental). ----
+MUS_TTL = 1800
+MUS_SECS = 30
+MUS_INTRO = ("توليد موسيقى جاهز. ابعت وصف الموسيقى اللي عايزها بنص أو برسالة صوتية، بالعربي أو بالإنجليزي، زي: موسيقى هادية بالبيانو، أو إيقاع حماسي لمشهد أكشن.\n"
+             "هولدلك مقطع حوالي 30 ثانية، موسيقى بس من غير كلام، وبياخد من نص دقيقة لدقيقة.\n"
+             "بتشتغل بمفتاح Gemini المجاني بتاعك من /keys (الخدمة تجريبية من Google وليها حد مجاني). لو الوصف عربي بيتترجم الأول بنفس المفتاح.\n"
+             "لإنهاء الوضع اضغط الزر تحت أو ابعت /stop.")
+MUS_DOWN = "خدمة توليد الموسيقى مش متاحة دلوقتي أو الحد المجاني بتاع مفتاحك خلص. جرب تاني بعد شوية، أو ضيف مفتاح تاني من /keys."
+MUS_PENDING = set()
+MUS_SEM = threading.Semaphore(2)
+def mus_kb():
+    return {"inline_keyboard":[[{"text":"إنهاء توليد الموسيقى","callback_data":"aixm"}]]}
+def mus_on(uid):
+    s = st(uid)
+    if not s.get("aimus"): return False
+    if time.time() - float(s.get("aimus_at") or 0) > MUS_TTL:
+        s["aimus"] = False; save(); return False
+    return True
+def mus_start(uid):
+    s = st(uid); s["aimus"] = True; s["aimus_at"] = time.time(); s["aiimg"] = False; s["aichat"] = False; s.pop("aihist", None); s.pop("aichat_at", None); save()
+def mus_stop(uid):
+    s = st(uid); s["aimus"] = False; s.pop("aimus_at", None); save()
+
+def _ws_music(key, prompt, secs=30, ver="v1alpha"):
+    """Lyria RealTime over a plain WebSocket (stdlib). Returns raw PCM s16le 48 kHz stereo bytes. Raises RuntimeError('quota'|'fail')."""
+    import socket, ssl, struct, os as _o
+    host = "generativelanguage.googleapis.com"
+    path = "/ws/google.ai.generativelanguage." + ver + ".GenerativeService.BidiGenerateMusic"
+    ctx = ssl.create_default_context()
+    raw = socket.create_connection((host, 443), timeout=20)
+    sk = ctx.wrap_socket(raw, server_hostname=host); sk.settimeout(30)
+    try:
+        wk = base64.b64encode(_o.urandom(16)).decode()
+        sk.sendall(("GET %s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\nx-goog-api-key: %s\r\n\r\n" % (path, host, wk, key)).encode())
+        hdr = b""
+        while b"\r\n\r\n" not in hdr:
+            c = sk.recv(4096)
+            if not c: break
+            hdr += c
+        head, _, rest = hdr.partition(b"\r\n\r\n")
+        first = head.split(b"\r\n")[0].decode("latin1")
+        if " 101 " not in first:
+            print("MUSIC ws handshake", first)
+            raise RuntimeError("quota" if " 429 " in first else "fail")
+        buf = [rest]
+        def send(obj):
+            d = json.dumps(obj).encode(); m = _o.urandom(4); n = len(d)
+            h = bytes([0x81]) + (bytes([0x80 | n]) if n < 126 else bytes([0x80 | 126]) + struct.pack(">H", n)) + m
+            sk.sendall(h + bytes(b ^ m[i % 4] for i, b in enumerate(d)))
+        def recvn(n):
+            while sum(len(x) for x in buf) < n:
+                c = sk.recv(65536)
+                if not c: raise RuntimeError("fail")
+                buf.append(c)
+            d = b"".join(buf); buf[:] = [d[n:]]; return d[:n]
+        def recv_msg():
+            data = b""
+            while True:
+                b0, b1 = recvn(2); ln = b1 & 0x7f
+                if ln == 126: ln = struct.unpack(">H", recvn(2))[0]
+                elif ln == 127: ln = struct.unpack(">Q", recvn(8))[0]
+                p = recvn(ln); op = b0 & 0x0f
+                if op == 8:
+                    why = p[2:200].decode("utf-8", "replace"); print("MUSIC ws close", why)
+                    raise RuntimeError("quota" if ("quota" in why.lower() or "429" in why or "exhaust" in why.lower()) else "fail")
+                if op in (9, 10): continue
+                data += p
+                if b0 & 0x80: return data
+        send({"setup": {"model": "models/lyria-realtime-exp"}})
+        m = recv_msg()
+        if b"setupComplete" not in m: raise RuntimeError("fail")
+        send({"clientContent": {"weightedPrompts": [{"text": prompt, "weight": 1.0}]}})
+        send({"playbackControl": "PLAY"})
+        want = 192000 * secs; pcm = bytearray(); t0 = time.time()
+        while len(pcm) < want and time.time() - t0 < 100:
+            m = recv_msg()
+            try: j = json.loads(m)
+            except Exception: continue
+            for ch in ((j.get("serverContent") or {}).get("audioChunks") or []):
+                pcm += base64.b64decode(ch.get("data", ""))
+        try: send({"playbackControl": "STOP"})
+        except Exception: pass
+        if len(pcm) < 192000 * 3: raise RuntimeError("fail")
+        print("MUSIC pcm=%.1fs in %.1fs" % (len(pcm) / 192000.0, time.time() - t0))
+        return bytes(pcm[:want])
+    finally:
+        try: sk.close()
+        except Exception: pass
+
+def mus_translate(keys, prompt):
+    body = {"contents":[{"role":"user","parts":[{"text":"Turn this music description into one short, clear English music prompt (genre, mood, instruments, tempo). Keep the meaning exactly. Output only the English prompt, no quotes, no lyrics.\n\n" + prompt}]}],
+            "generationConfig":{"thinkingConfig":{"thinkingLevel":"minimal"}}}
+    for k in keys:
+        for model in AI_MODELS:
+            for tc in (True, False):
+                if not tc: body["generationConfig"].pop("thinkingConfig", None)
+                try:
+                    r = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", json.dumps(body).encode(), {"Content-Type":"application/json","x-goog-api-key":k})
+                    j = json.load(urllib.request.urlopen(r, timeout=30))
+                    o = "".join(p.get("text","") for p in j["candidates"][0]["content"]["parts"] if "text" in p).strip().strip('"')
+                    if o: return o[:300]
+                    break
+                except urllib.error.HTTPError as e:
+                    if e.code == 400 and tc: continue
+                    break
+                except Exception:
+                    break
+    return None
+
+def mus_job(chat_id, uid, mid, prompt):
+    try:
+        keys = ukey(uid, "g"); en = prompt
+        if any("\u0600" <= c <= "\u06ff" for c in prompt):
+            t = mus_translate(keys, prompt); print("MUSTR ok=%s" % bool(t))
+            if t: en = t
+        t0 = time.time(); pcm = None; quota = False
+        with MUS_SEM:
+            for k in keys:
+                try:
+                    tg("sendChatAction", chat_id=chat_id, action="upload_voice")
+                    pcm = _ws_music(k, en, MUS_SECS); break
+                except RuntimeError as e:
+                    if str(e) == "quota": quota = True
+                except Exception:
+                    import traceback as _tb; _tb.print_exc()
+        if not pcm:
+            tg("sendMessage", chat_id=chat_id, text=MUS_DOWN, reply_to_message_id=mid); return
+        p = subprocess.run(["ffmpeg", "-v", "error", "-f", "s16le", "-ar", "48000", "-ac", "2", "-i", "pipe:0", "-f", "wav", "pipe:1"], input=pcm, capture_output=True, timeout=120)
+        if p.returncode or len(p.stdout) < 1000:
+            tg("sendMessage", chat_id=chat_id, text="حصلت مشكلة في تجهيز الملف، جرب تاني.", reply_to_message_id=mid); return
+        print("MUSTIME total=%.1fs" % (time.time() - t0))
+        tg_voice(chat_id, p.stdout, "%s | موسيقى Google Lyria | %d ثانية" % (BRAND, len(pcm) // 192000), mid, "wav", "audio/wav")
+    except Exception:
+        import traceback as _tb; _tb.print_exc()
+        try: tg("sendMessage", chat_id=chat_id, text=MUS_DOWN, reply_to_message_id=mid)
+        except Exception: pass
+    finally:
+        MUS_PENDING.discard(uid)
+
+def mus_handle(chat_id, uid, mid, text=None, voice=None):
+    s = st(uid)
+    keys = ukey(uid, "g")
+    if not keys:
+        tg("sendMessage", chat_id=chat_id, text="توليد الموسيقى بيحتاج مفتاح Gemini المجاني بتاعك من /keys.", reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
+    prompt = text
+    if voice is not None:
+        if voice.get("duration", 0) > 90:
+            tg("sendMessage", chat_id=chat_id, text="الرسالة الصوتية طويلة، ابعت وصف أقل من دقيقة ونص.", reply_to_message_id=mid); return
+        try:
+            r = tg("getFile", file_id=voice["file_id"])
+            audio = urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/" + r["result"]["file_path"], timeout=40).read()
+            mime = voice.get("mime_type") or "audio/ogg"
+            if mime in ("audio/x-opus+ogg", "audio/opus"): mime = "audio/ogg"
+        except Exception:
+            tg("sendMessage", chat_id=chat_id, text="ما قدرتش أنزل الرسالة الصوتية، ابعتها تاني.", reply_to_message_id=mid); return
+        tg("sendChatAction", chat_id=chat_id, action="typing")
+        try:
+            prompt, _r = ai_call(keys, [], audio=audio, mime=mime)
+        except RuntimeError as e:
+            if str(e) == "quota": tg("sendMessage", chat_id=chat_id, text=AI_QUOTA, reply_to_message_id=mid)
+            else: tg("sendMessage", chat_id=chat_id, text="ما قدرتش أفهم الرسالة الصوتية، جرب تاني أو اكتب الوصف.", reply_to_message_id=mid)
+            return
+    prompt = (prompt or "").strip()
+    if not prompt:
+        tg("sendMessage", chat_id=chat_id, text="ما فهمتش وصف الموسيقى، جرب تاني.", reply_to_message_id=mid); return
+    if uid in MUS_PENDING:
+        tg("sendMessage", chat_id=chat_id, text="لسه بولد موسيقتك اللي فاتت، استنى لما تخلص وبعدها ابعت التانية.", reply_to_message_id=mid); return
+    MUS_PENDING.add(uid)
+    s["aimus_at"] = time.time(); save()
+    tg("sendMessage", chat_id=chat_id, text="استلمت الوصف، بولد مقطع موسيقى حوالي 30 ثانية. هياخد من نص دقيقة لدقيقة.", reply_to_message_id=mid)
+    threading.Thread(target=mus_job, args=(chat_id, uid, mid, prompt[:600]), daemon=True).start()
+
 def ai_call(keys, hist, text=None, audio=None, mime="audio/ogg", news=""):
     """returns (transcript, reply). raises RuntimeError('quota'|'badkey'|'fail')."""
     contents = []
@@ -3171,6 +3257,9 @@ def on_message(m):
             ok = is_member(uid)
             if ok is False: gate_msg(chat_id); return
             if ok is None: tg("sendMessage", chat_id=chat_id, text="البوت تحت الصيانة لحظات، جرب بعد شوية."); return
+        if mus_on(uid):
+            if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
+            mus_handle(chat_id, uid, mid, voice=_vo); return
         if img_on(uid) and not ai_on(uid):
             if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
             img_handle(chat_id, uid, mid, voice=_vo); return
@@ -3203,10 +3292,6 @@ def on_message(m):
                 if len(_buf) + len(_l) > 3500: tg("sendMessage", chat_id=chat_id, text=_buf); _buf = ""
                 _buf += _l + "\n"
             if _buf: tg("sendMessage", chat_id=chat_id, text=_buf)
-    elif cmd == "/musicprobe":
-        if is_owner(uid):
-            tg("sendMessage", chat_id=chat_id, text="بجرب موسيقى بمفتاحك...")
-            tg("sendMessage", chat_id=chat_id, text=music_probe_text(uid)[:3900])
     elif cmd == "/gproj":
         if is_owner(uid): tg("sendMessage", chat_id=chat_id, text="بقارن مشاريع المفاتيح..."); tg("sendMessage", chat_id=chat_id, text=gproj_text(uid)[:3900])
     elif cmd == "/stats":
@@ -3307,6 +3392,8 @@ def on_message(m):
         if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
         if not st(uid).get("chosen"):
             tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
+        if text != "\x00DOC" and mus_on(uid):
+            mus_handle(chat_id, uid, mid, text=text); return
         if text != "\x00DOC" and img_on(uid) and not ai_on(uid):
             img_handle(chat_id, uid, mid, text=text); return
         if text != "\x00DOC" and ai_on(uid):
@@ -3338,6 +3425,14 @@ def on_cb(q):
         if not st(uid).get("chosen"):
             tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
         img_start(uid); tg("sendMessage", chat_id=chat_id, text=IMG_INTRO, reply_markup=img_kb()); return
+    if d == "aim":
+        if not ukey(uid, "g"):
+            tg("sendMessage", chat_id=chat_id, text=AI_NOKEY, reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
+        if not st(uid).get("chosen"):
+            tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
+        mus_start(uid); tg("sendMessage", chat_id=chat_id, text=MUS_INTRO, reply_markup=mus_kb()); return
+    if d == "aixm":
+        mus_stop(uid); tg("sendMessage", chat_id=chat_id, text="تمام، قفلت توليد الموسيقى. أي نص هبعتهولك دلوقتي هحوله لصوت عادي."); return
     if d == "aixi":
         img_stop(uid); tg("sendMessage", chat_id=chat_id, text="تمام، قفلت توليد الصور. أي نص هبعتهولك دلوقتي هحوله لصوت عادي."); return
     if d == "aic":

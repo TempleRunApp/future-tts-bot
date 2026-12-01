@@ -1692,9 +1692,7 @@ def _v68_hits(ns, mood=None):
         if k == "laugh" and "evil" in keys and any(a[2] == "evil" and abs(a[0] - s) <= 14 for a in acc): continue
         if k == "dog" and "dogs" in keys: continue
         res.append((s, e, k))
-    pack = _v72_pack(mood or "")
-    res = [h for h in res if h[2] in pack]
-    res = [h for h in res if _v72_ok(ns, h[0], h[1], h[2])]  # v72: a named sound always lands; negation never does
+    res = [h for h in res if _v72_ok(ns, h[0], h[1], h[2])]  # v74: every named sound lands in any section; negation never does
     return res
 def auto_fx_parts(text, maxn=400, mood=None):
     """-> ('t', str) / ('x', _Auto key). The effect is cut in right before the word that names the sound."""
@@ -2128,14 +2126,15 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         _sc = scene_split(text)
         if len(_sc) > 1:
             lines = [("*", p) for p in _sc]
-            _moods = [auto_mood(p) for p in _sc]
+            _tm = [_scene_tag_mood(p) for p in _sc]
+            _moods = [t or auto_mood(p) for t, p in zip(_tm, _sc)]
             if _sel == "auto":
                 _cnt = {}
                 for k in _moods: _cnt[k] = _cnt.get(k, 0) + 1
                 _top = [k for k, _ in sorted(_cnt.items(), key=lambda x: -x[1])[:3]]
-                _moods = [k if k in _top else _top[0] for k in _moods]
+                _moods = [k if (k in _top or _tm[i]) else _top[0] for i, k in enumerate(_moods)]
             else:
-                _moods = [(_sel if _sel in MUSIC else _moods[0])] * len(_sc)
+                _moods = [_tm[i] or (_sel if _sel in MUSIC else _moods[0]) for i in range(len(_sc))]
             _mtr = {}
             for k in _moods:
                 if k not in _mtr and TRACKS.get(k):
@@ -2149,8 +2148,6 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         if _scene_meta and li < len(_scene_meta): segs.append(("b", _scene_meta[li]))
         _lmood = (_scene_meta[li]["mood"] if (_scene_meta and li < len(_scene_meta)) else _gmood)
         _fxp = split_fx(tx, True, _lmood)  # v70: each section uses only its own sound pack
-        if _scene_meta and li < len(_scene_meta) and _scene_meta[li]["mood"] in ("horror", "suspense") and not any(a == "x" for a, _ in _fxp) and _random.random() < 0.7:
-            _fxp.append(("x", _random.choice([_k for _k in ("scream", "chains", "crack", "heartbeat", "thunder", "ghostvoice") if _k in FX and _k in _v72_pack(_lmood)] or ["scream"])))
         for kind, v in _fxp:
             segs.append(("t", nm, v) if kind == "t" else ("x", v))
     speech = [x for x in segs if x[0] == "t"]
@@ -2370,6 +2367,12 @@ def lead_mood(text):
 _AKW = {"horror":"رعب مرعب شبح اشباح جثه ظلام مخيف كابوس وحش horror ghost blood scream monster","romantic":"حب احبك عشق حبيبي حبيبتي رومانس غرام love kiss","sad":"حزين بكا دموع وفاه فراق حزن sad cry tears","energetic":"حماس سباق انطلاق مذهل excited amazing race","calm":"هدوء سكون استرخاء نسيم calm peace quiet","battle":"معركه حرب قتال سيف جيش battle war fight sword","drama":"دراما مأساه صدمه خيانه drama betray","news":"خبر اخبار عاجل اعلن تعلن اطلقت news announced breaking","scifi":"فضاء روبوت مستقبل صاروخ space robot future alien","detective":"جريمه تحقيق شرطه لغز مجرم قاتل detective crime murder clue","nature":"غابه نهر جبل طبيعه شجر بحر forest river mountain sea","funny":"نكته مضحك هزار funny joke","fantasy":"سحر ساحر تنين اميره magic dragon wizard fairy","adventure":"مغامره رحله كنز استكشاف adventure treasure journey"}
 _extra = {'epic': 'ملحمه ملحمي مجد بطل ابطال قائد عظيم عظمه اسطوره امبراطوريه ملك الملك epic hero legend glory empire kingdom', 'victory': 'انتصر انتصار فوز فاز نجاح تتويج بطوله victory win won triumph champion', 'jazz': 'جاز مقهي المقهي قهوه القهوه ناعمه سهره jazz cafe coffee lounge', 'funny': 'ضحك ضحكه مضحك مهرج طريف نكته كوميدي مسخره يقهقهون funny joke clown laugh comedy', 'battle': 'هجوم هجم مقاتل مقاتلين سلاح رصاص انفجار attack soldier gun explosion', 'adventure': 'مغامره رحله كنز استكشاف جزيره ادغال adventure journey treasure explore island jungle', 'kids': 'اطفال طفل لعبه حكايه الاطفال kids children toy', 'fantasy': 'سحر ساحر تنين قلعه جنيه magic wizard dragon castle fairy', 'suspense': 'تشويق غموض ترقب خطر هروب suspense danger chase mystery'}
 for _k, _w in _extra.items(): _AKW[_k] = _AKW.get(_k, '') + ' ' + _anorm(_w)
+def _scene_tag_mood(p):
+    """v74: a section tag at the start of a scene picks that scene's music"""
+    m = _re.match(r"\[\s*([^\]\n]{1,24}?)\s*\]", (p or "").lstrip())
+    if not m: return None
+    k = MOOD_WORDS.get(_anorm(m.group(1)).strip())
+    return k if k in MUSIC else None
 def auto_mood(text):
     toks = _re.findall(r"[a-z\u0621-\u064A]+", _anorm(text)); best = None; bs = 0
     for k, ws in _AKW.items():

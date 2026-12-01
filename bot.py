@@ -3392,10 +3392,11 @@ def tr_prep(raw):
         raise RuntimeError("noaudio")
     return p.stdout
 
-def tr_groq(key, mp3):
+TR_AR_PROMPT = "ده كلام بالعامية المصرية. ازيك يا معلم، عايز، مش، دلوقتي، بتاع، كده، ازاي، يعني، خلاص، اللي، عشان."
+def tr_groq(key, mp3, language=None, prompt=None):
     bd = "----ftt" + uuid.uuid4().hex
     def part(name, val): return ("--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n" % (bd, name, val)).encode()
-    body = part("model", "whisper-large-v3") + part("response_format", "verbose_json") + part("temperature", "0")
+    body = part("model", "whisper-large-v3") + part("response_format", "verbose_json") + part("temperature", "0") + (part("language", language) if language else b"") + (part("prompt", prompt) if prompt else b"")
     body += ("--%s\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.mp3\"\r\nContent-Type: audio/mpeg\r\n\r\n" % bd).encode() + mp3 + ("\r\n--%s--\r\n" % bd).encode()
     r = urllib.request.Request("https://api.groq.com/openai/v1/audio/transcriptions", body, {"Authorization": "Bearer " + key, "Content-Type": "multipart/form-data; boundary=" + bd, "User-Agent": "futuretts/1.0"})
     j = json.load(urllib.request.urlopen(r, timeout=180))
@@ -3457,6 +3458,12 @@ def tr_job(chat_id, uid, mid, fid, st_mid):
         for k in ukey(uid, "q"):
             try:
                 text, lang = tr_groq(k, mp3); eng = "Groq Whisper"
+                if text is not None and lang in ("arabic", "ar"):
+                    try:
+                        _t2, _l2 = tr_groq(k, mp3, language="ar", prompt=TR_AR_PROMPT)
+                        print("TR_AR1 " + text[:80].replace("\n", " ")); print("TR_AR2 " + _t2[:80].replace("\n", " "))
+                        if _t2 and len(_t2) > 3: text = _t2
+                    except Exception as e: print("TR_AR2_ERR", str(e)[:100])
                 if text is not None: break
             except urllib.error.HTTPError as e:
                 try: _b = e.read().decode("utf-8", "replace")[:200]

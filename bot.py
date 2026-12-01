@@ -4586,6 +4586,16 @@ if __name__ == "__main__":
     pub = os.environ.get("PUBLIC_URL") or os.environ.get("RENDER_EXTERNAL_URL")
     if pub: tg("setWebhook", url=pub.rstrip("/")+"/"+SECRET, allowed_updates=["message","callback_query"], drop_pending_updates=False)
     try:
+        _NAME = "Technology Future | Text to Speech & AI"
+        _SHORT = "Text to Speech & AI: turn text into natural voices, plus AI chat, images, music, transcription and translation."
+        _DESC = "Technology Future | Text to Speech & AI. Convert text to natural speech in many languages and voices, and use AI tools: chat, image generation, music, speech transcription, video translation and certificate names."
+        for _lc in (None, "ar"):
+            _kw = {} if _lc is None else {"language_code": _lc}
+            if (tg("getMyName", **_kw).get("result") or {}).get("name") != _NAME: print("SETNAME", lc_ := _lc, tg("setMyName", name=_NAME, **_kw))
+            if (tg("getMyShortDescription", **_kw).get("result") or {}).get("short_description") != _SHORT: tg("setMyShortDescription", short_description=_SHORT, **_kw)
+            if (tg("getMyDescription", **_kw).get("result") or {}).get("description") != _DESC: tg("setMyDescription", description=_DESC, **_kw)
+    except Exception as _e: print("NAME_ERR", str(_e)[:150])
+    try:
         CMDS = [
             {"command":"start","description":"ابدأ من هنا: حوّل النص لصوت"},
             {"command":"voice","description":"اختيار اللغة والصوت"},

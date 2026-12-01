@@ -420,8 +420,8 @@ _NAME_RE = _re_em.compile(r"^[A-Za-z\u0621-\u064A][A-Za-z\u0621-\u064A\u064B-\u0
 def welcome_text(m):
     n = ((m.get("from") or {}).get("first_name") or "").strip()
     n = n if _NAME_RE.match(n) else ""
-    return "مرحبا بك" + ((" " + n) if n else "") + "، مرحبا بك في بوت تقنيات المستقبل\n\n" + WELCOME_NAME + "\n\n" + WELCOME_DESC
-HELP = ("أهلاً بك في بوت تقنيات المستقبل لتحويل النص إلى كلام\n\n"
+    return "مرحبا بك" + ((" " + n) if n else "") + "، مرحبا بك في بوت " + WELCOME_NAME + "\n\n" + WELCOME_DESC
+HELP = ("أهلاً بك في بوت Technology Future | Text to Speech & AI لتحويل النص إلى كلام\n\n"
  "ابعت أي نص بالعربي أو أي لغة، وهرجعه لك رسالة صوتية.\n\n"
  "/voice اختيار اللغة والصوت (أكتر من 340 صوت عربي وعالمي)\n"
  "/style اختيار طريقة الإلقاء\n"

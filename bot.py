@@ -2622,6 +2622,7 @@ AI_SYS_OLD = ("انت مساعد صوتي ودود جوه بوت تقنيات ا
 AI_SYS = ("انت مساعد صوتي ودود جوه بوت تقنيات المستقبل. ردك هيتحول لصوت. جاوب على قد السؤال بس، بإيجاز: جملة أو جملتين، وأطول حاجة أربع جمل لو السؤال محتاج. "
           "بنفس لغة ولهجة المستخدم (لو بيتكلم مصري رد بالمصري). من غير رموز ولا ماركداون ولا ايموجي ولا قوايم ولا أقواس. اكتب الأرقام بشكل يتقري بسهولة. "
           "لو في قسم 'أخبار حديثة' تحت، اعتمد عليها في أي سؤال عن حاجة جديدة أو أخبار، وصيغها بكلامك من غير ما تنقل العنوان حرفيا ومن غير ذكر اسم أي موقع أو قناة أو وكالة. "
+          "لو سألوا عن نتيجة مباراة أو حدث، دور في العناوين على النتيجة أو الخلاصة وقولها مباشرة في جملة قصيرة (مثلا مين كسب وبكام)، ولو العناوين بتدل على النتيجة اعتمد عليها. "
           "لو الأخبار دي مفيهاش اللي اتسأل عنه قول بصراحة إنك ملقيتش خبر عن ده، وجاوب من معلوماتك وقول إنها ممكن تكون قديمة.")
 AI_MENU_TEXT = "قسم الذكاء الاصطناعي AI\n\nاختار:"
 AI_INTRO = ("دردشة مع جيمناي شغالة. تقدر تغير صوتها من الزر تحت. الأخبار الحديثة بتتجاب من مصادر مجانية، وغير الأخبار من معلومات جيمناي وممكن تكون قديمة.\nلو بعتلي نص هرد عليك بنص، ولو بعتلي رسالة صوتية هرد عليك برسالة صوتية بالصوت اللي اخترته، وبفتكر كلامنا اللي فات.\n"
@@ -2638,7 +2639,27 @@ NEWS_FEEDS = [
  "https://feeds.bbci.co.uk/news/technology/rss.xml", "https://techcrunch.com/feed/", "https://www.theverge.com/rss/index.xml",
  "https://feeds.arstechnica.com/arstechnica/index", "https://www.engadget.com/rss.xml", "https://www.aitnews.com/feed/",
 ]
-NEWS_CACHE = {"t": 0, "items": []}
+NEWS_TOPICS = {
+ "sports": ["https://news.google.com/rss/headlines/section/topic/SPORTS?hl=ar&gl=EG&ceid=EG:ar", "https://www.youm7.com/rss/SectionRss?SectionID=48", "https://feeds.bbci.co.uk/sport/rss.xml"],
+ "politics": ["https://news.google.com/rss/headlines/section/topic/NATION?hl=ar&gl=EG&ceid=EG:ar", "https://news.google.com/rss/headlines/section/topic/WORLD?hl=ar&gl=EG&ceid=EG:ar"],
+ "economy": ["https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=ar&gl=EG&ceid=EG:ar"],
+ "tech": ["https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=ar&gl=EG&ceid=EG:ar"],
+ "health": ["https://news.google.com/rss/headlines/section/topic/HEALTH?hl=ar&gl=EG&ceid=EG:ar"],
+ "science": ["https://news.google.com/rss/headlines/section/topic/SCIENCE?hl=ar&gl=EG&ceid=EG:ar"],
+ "entertainment": ["https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=ar&gl=EG&ceid=EG:ar"],
+ "egypt": ["https://news.google.com/rss/headlines/section/geo/Cairo?hl=ar&gl=EG&ceid=EG:ar", "https://www.youm7.com/rss/SectionRss?SectionID=65"],
+}
+NEWS_CATWORDS = {
+ "sports": "كورة|كرة|رياض|مباراة|ماتش|دوري|كأس|هدف|اهلي|الأهلي|زمالك|الزمالك|ليفربول|برشلونة|ريال|صلاح|منتخب|بطولة|فوز|هزيمة|تعادل|football|soccer|match|league|cup|score",
+ "politics": "سياس|رئيس|حكوم|وزير|انتخاب|برلمان|حرب|غزة|اسرائيل|إسرائيل|ايران|إيران|امريكا|أمريكا|ترامب|روسيا|اوكرانيا|أوكرانيا|سودان|عسكري|politic|president|war|election|minister",
+ "economy": "اقتصاد|دولار|جنيه|ذهب|سعر|اسعار|أسعار|بورصة|تضخم|فايدة|فائدة|بنك|استثمار|economy|dollar|gold|price|stock|inflation|market",
+ "tech": "تكنولوج|ذكاء اصطناعي|الذكاء|موبايل|ايفون|آيفون|سامسونج|اندرويد|أندرويد|ابل|أبل|جوجل|مايكروسوفت|شات|اوبن|تطبيق|AI|tech|iphone|android|apple|google|openai|chatgpt|gemini",
+ "health": "صحة|مرض|دواء|علاج|طبيب|فيروس|وباء|مستشفى|health|disease|virus|medical",
+ "science": "علم|علماء|فضاء|ناسا|كوكب|اكتشاف|بحث علمي|مناخ|science|space|nasa|planet|climate",
+ "entertainment": "فن|فنان|فيلم|مسلسل|سينما|مهرجان|ممثل|مغني|اغنية|أغنية|حفل|entertainment|movie|film|series|singer|actor|celebrity",
+ "egypt": "مصر|القاهرة|محافظة|المرور|الطقس|الجو|مترو|كهرباء|تموين|egypt|cairo|weather",
+}
+NEWS_CACHE = {"t": 0, "items": [], "cat": {}}
 NEWS_LOCK = threading.Lock()
 NEWS_CAP = 3.5
 _NEWS_STOP = set("ما ماذا هل في من على عن الى إلى انا أنا هو هي ده دي ايه إيه اللي كان كانت يا مع او أو the a an of in on is are what who how when".split())
@@ -2666,7 +2687,7 @@ def _news_parse(xml):
                 try:
                     import datetime as _dt; ts = _dt.datetime.fromisoformat(pd.group(1).strip().replace("Z", "+00:00")).timestamp()
                 except Exception: ts = 0
-        if ts and time.time() - ts > 3 * 86400: continue   # nothing older than 3 days
+        if ts and time.time() - ts > 7 * 86400: continue   # nothing older than 7 days
         out.append((t[:160], d[:160], ts))
         if len(out) >= 12: break
     return out
@@ -2676,45 +2697,60 @@ def _news_get(url, out, i):
         out[i] = _news_parse(urllib.request.urlopen(r, timeout=NEWS_CAP).read().decode("utf-8", "replace"))
     except Exception:
         out[i] = []
-def news_refresh(extra_urls=(), cap=NEWS_CAP):
-    urls = list(NEWS_FEEDS) + list(extra_urls); out = [None] * len(urls); th = []
+def news_refresh(extra_urls=(), cap=NEWS_CAP, with_topics=False):
+    urls = list(NEWS_FEEDS) + (["__T__"] if False else []) + list(extra_urls)
+    if with_topics:
+        for _c, _l in NEWS_TOPICS.items(): urls += _l
+    out = [None] * len(urls); th = []
     for i, u in enumerate(urls):
         t = threading.Thread(target=_news_get, args=(u, out, i), daemon=True); t.start(); th.append(t)
     end = time.time() + cap
     for t in th: t.join(max(0.05, end - time.time()))
-    return [x or [] for x in out], len(NEWS_FEEDS)
+    return [x or [] for x in out], len(NEWS_FEEDS) + 0, urls
+def _news_cats(question):
+    q = (question or "").lower(); out = []
+    for c, ws in NEWS_CATWORDS.items():
+        if _re.search(ws.lower(), q): out.append(c)
+    return out
+_NEWS_FILL = set("ايه إيه نتيجة مباراة ماتش النهارده النهاردة اليوم امبارح أمس اخر آخر اخبار أخبار خبر جديد حاليا دلوقتي الان الآن لسه حصل اتحصل قولي عايز عاوز عايزة ممكن لو سمحت كان كانت كام هو هي".split())
 def news_context(question=None):
-    """returns text block (no outlet names) or ''. Uses a 5 min cache; Google News search runs in parallel for a typed question."""
-    now = time.time(); extra = []
-    q = None
+    """returns text block (no outlet names) or ''. Parallel free RSS + Google News search for the typed question + category feeds."""
+    now = time.time(); q = None; extra = []
     if question:
-        words = [w for w in _re.findall(r"[\w\u0600-\u06FF]{2,}", question) if w.lower() not in _NEWS_STOP][:8]
-        if words and _re.search(r"خبر|أخبار|اخبار|اخر|آخر|جديد|النهارده|النهاردة|اليوم|حاليا|دلوقتي|الان|الآن|سعر|نتيجة|مباراة|لسه|اتحصل|حصل|latest|news|today|now|price|score|202\d", question.lower()): q = " ".join(words); extra = ["https://news.google.com/rss/search?q=" + urllib.parse.quote(q) + "&hl=ar&gl=EG&ceid=EG:ar"]
+        words = [(w[1:] if (w[0] == "و" and len(w) > 3) else w) for w in _re.findall(r"[\w\u0600-\u06FF]{2,}", question) if w.lower() not in _NEWS_STOP and w not in _NEWS_FILL]
+        if words:
+            q = " ".join(words[:5])
+            extra = ["https://news.google.com/rss/search?q=" + urllib.parse.quote(q + " when:7d") + "&hl=ar&gl=EG&ceid=EG:ar"]
+            if len(words) > 2: extra.append("https://news.google.com/rss/search?q=" + urllib.parse.quote(" ".join(words[:2]) + " when:7d") + "&hl=ar&gl=EG&ceid=EG:ar")
     with NEWS_LOCK: fresh = now - NEWS_CACHE["t"] < 300 and NEWS_CACHE["items"]
-    base = NEWS_CACHE["items"] if fresh else None
-    if base is None:
-        lists, nbase = news_refresh(extra)
-        base = [x for l in lists[:nbase] for x in l]
-        with NEWS_LOCK: NEWS_CACHE["t"] = now; NEWS_CACHE["items"] = base
-        search_items = [x for l in lists[nbase:] for x in l]
-    elif extra:
-        lists, nbase = news_refresh(extra)
-        search_items = [x for l in lists[nbase:] for x in l]
+    if fresh:
+        base = NEWS_CACHE["items"]; cat = NEWS_CACHE["cat"]; search_items = []
+        if extra:
+            lists, _n, _u = news_refresh(extra)
+            search_items = [x for l in lists[len(NEWS_FEEDS):] for x in l]
     else:
-        search_items = []
-    items = list(search_items[:6])
+        lists, _n, urls = news_refresh(extra, with_topics=True)
+        base = [x for l in lists[:len(NEWS_FEEDS)] for x in l]
+        search_items = [x for l in lists[len(NEWS_FEEDS):len(NEWS_FEEDS) + len(extra)] for x in l]
+        cat = {}; i = len(NEWS_FEEDS) + len(extra)
+        for c, ul in NEWS_TOPICS.items():
+            cat[c] = [x for l in lists[i:i + len(ul)] for x in l]; i += len(ul)
+        with NEWS_LOCK: NEWS_CACHE.update({"t": now, "items": base, "cat": cat})
+    items = list(search_items[:8])
+    for c in _news_cats(question)[:2]: items += (cat.get(c) or [])[:6]
     if question and base:
-        toks = {w.lower() for w in _re.findall(r"[\w\u0600-\u06FF]{3,}", question) if w.lower() not in _NEWS_STOP}
-        sc = sorted(base, key=lambda it: -sum(1 for w in toks if w in (it[0] + " " + it[1]).lower()))
-        items += [it for it in sc if sum(1 for w in toks if w in (it[0] + " " + it[1]).lower()) > 0][:6]
-    if not items: items = base[:12]
+        toks = {w.lower() for w in _re.findall(r"[\w\u0600-\u06FF]{3,}", question) if w.lower() not in _NEWS_STOP and w not in _NEWS_FILL}
+        pool = base + [x for l in cat.values() for x in l]
+        sc = sorted(pool, key=lambda it: -sum(1 for w in toks if w in (it[0] + " " + it[1]).lower()))
+        items += [it for it in sc if sum(1 for w in toks if w in (it[0] + " " + it[1]).lower()) > 0][:5]
+    if not items: items = sorted(base + [x for l in cat.values() for x in l[:3]], key=lambda it: -(it[2] if len(it) > 2 else 0))[:14]
     seen = set(); lines = []
     items.sort(key=lambda it: -(it[2] if len(it) > 2 else 0))
     for it in items:
         t, d = it[0], it[1]; ts = it[2] if len(it) > 2 else 0
         if t in seen: continue
         seen.add(t); lines.append("- " + (time.strftime("%Y-%m-%d", time.gmtime(ts + 7200)) + " " if ts else "") + t + (" : " + d if d else ""))
-    return "أخبار حديثة (للاستخدام الداخلي):\n" + "\n".join(lines[:14]) if lines else ""
+    return "أخبار حديثة (للاستخدام الداخلي):\n" + "\n".join(lines[:16]) if lines else ""
 
 
 AI_DEFAULT_VOICE = "Kore"
@@ -2921,7 +2957,7 @@ def img_handle(chat_id, uid, mid, text=None, voice=None):
         else: tg("sendMessage", chat_id=chat_id, text="ملحوظة: الخدمة بتفهم الإنجليزي أحسن، وما قدرتش أترجم الوصف (محتاج مفتاح Gemini من /keys)، فالنتيجة ممكن تكون أضعف.", reply_to_message_id=mid)
     IMG_Q.put((chat_id, uid, mid, shown))
     if eta > 8:
-        tg("sendMessage", chat_id=chat_id, text="استلمت الوصف. في %d طلب قبلك، فالصورة هتتأخر حوالي %d ثانية بسبب حد الخدمة المجانية." % (ahead, int(eta) + 10), reply_to_message_id=mid)
+        tg("sendMessage", chat_id=chat_id, text=("استلمت الوصف. في %d طلب قبلك، فالصورة هتتأخر حوالي %d ثانية بسبب حد الخدمة المجانية." % (ahead, int(eta) + 10)) if ahead else ("استلمت الوصف. الصورة هتتأخر حوالي %d ثانية بسبب حد الخدمة المجانية (صورة كل 45 ثانية)." % (int(eta) + 10)), reply_to_message_id=mid)
     else:
         tg("sendMessage", chat_id=chat_id, text="استلمت الوصف، بولد الصورة (حوالي 10 ثواني).", reply_to_message_id=mid)
 

@@ -375,7 +375,7 @@ def lang_kb(page=0):
     if page == 0:
         its=[{"text":LANGNAMES[c],"callback_data":"L:"+c} for c in main]
         if rest: its.append({"text":"لغات أخرى","callback_data":"lp:1"})
-        return {"inline_keyboard":kb_rows(its)+[[{"text":"قسم الذكاء الاصطناعي AI","callback_data":"ai"}],[{"text":"مفاتيحي (API keys)","callback_data":"mk"},{"text":"تواصل","callback_data":"ct"}]]}
+        return {"inline_keyboard":kb_rows(its)+[[{"text":"قسم الذكاء الاصطناعي","callback_data":"ai"}],[{"text":"مفاتيحي (API keys)","callback_data":"mk"},{"text":"تواصل","callback_data":"ct"}]]}
     its=[{"text":c,"callback_data":"L:"+c} for c in rest]
     return {"inline_keyboard":kb_rows(its,3)+[[{"text":"رجوع للغات الأساسية","callback_data":"lp:0"}]]}
 def edge_label(k,v):
@@ -404,7 +404,7 @@ def cur_lang(uid):
     return s.get("lang") or "ar"
 def after_kb():
     return {"inline_keyboard":[[{"text":"تغيير الصوت","callback_data":"chv"},{"text":"تغيير اللغة","callback_data":"lp:0"}],
-                               [{"text":"قسم الذكاء الاصطناعي AI","callback_data":"ai"}],
+                               [{"text":"قسم الذكاء الاصطناعي","callback_data":"ai"}],
                                [{"text":"مفاتيحي (API keys)","callback_data":"mk"},{"text":"تواصل","callback_data":"ct"}]]}
 def show(q_or_chat, text, kb, q=None):
     if q:
@@ -2625,7 +2625,7 @@ AI_SYS = ("انت مساعد صوتي ودود جوه بوت تقنيات الم
           "لو سألوا عن نتيجة مباراة أو حدث، دور في العناوين على النتيجة أو الخلاصة وقولها مباشرة في جملة قصيرة (مثلا مين كسب وبكام)، ولو العناوين بتدل على النتيجة اعتمد عليها. "
           "أي اسم أو كلمة أجنبية، زي أسماء الفرق واللاعبين والشركات والمنتجات والأماكن والمصطلحات التقنية، اكتبها بالحروف اللاتينية الإنجليزية زي ما هي ومتكتبهاش بحروف عربية. مثلا Primeiro de Agosto و Nvidia و Apple و Siri و OpenAI. والكلام العربي يفضل عربي. "
           "لو الأخبار دي مفيهاش اللي اتسأل عنه قول بصراحة إنك ملقيتش خبر عن ده، وجاوب من معلوماتك وقول إنها ممكن تكون قديمة.")
-AI_MENU_TEXT = "قسم الذكاء الاصطناعي AI\n\nاختار:"
+AI_MENU_TEXT = "قسم الذكاء الاصطناعي\n\nاختار:"
 AI_INTRO = ("دردشة مع جيمناي شغالة. تقدر تغير صوتها من الزر تحت. الأخبار الحديثة بتتجاب من مصادر مجانية، وغير الأخبار من معلومات جيمناي وممكن تكون قديمة.\nلو بعتلي نص هرد عليك بنص، ولو بعتلي رسالة صوتية هرد عليك برسالة صوتية بالصوت اللي اخترته، وبفتكر كلامنا اللي فات.\n"
             "بستخدم مفتاح Gemini المجاني بتاعك من /keys.\nلإنهاء الدردشة اضغط الزر تحت أو ابعت /stop.")
 AI_NOKEY = ("دردشة جيمناي بتحتاج مفتاح Gemini المجاني بتاعك.\nاضغط مفاتيحي أو ابعت /keys وضيف مفتاح (مجاني من Google AI Studio)، وبعدها افتح الدردشة تاني.")
@@ -3088,7 +3088,7 @@ def on_message(m):
             if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
             img_handle(chat_id, uid, mid, voice=_vo); return
         if not ai_on(uid):
-            tg("sendMessage", chat_id=chat_id, text="الرسائل الصوتية بتتستخدم في الدردشة مع جيمناي. افتح قسم الذكاء الاصطناعي AI من الزر أو ابعت /ai.", reply_markup={"inline_keyboard":[[{"text":"قسم الذكاء الاصطناعي AI","callback_data":"ai"}]]}); return
+            tg("sendMessage", chat_id=chat_id, text="الرسائل الصوتية بتتستخدم في الدردشة مع جيمناي. افتح قسم الذكاء الاصطناعي من الزر أو ابعت /ai.", reply_markup={"inline_keyboard":[[{"text":"قسم الذكاء الاصطناعي","callback_data":"ai"}]]}); return
         if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
         if not st(uid).get("chosen"):
             tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
@@ -3407,7 +3407,7 @@ if __name__ == "__main__":
             {"command":"multi","description":"وضع الحوار: كل شخصية بصوت (اختياري)"},
             {"command":"music","description":"موسيقى خلفية تحت الصوت (اختياري)"},
             {"command":"effects","description":"مؤثرات صوتية بالوسوم مثل [باب]"},
-            {"command":"ai","description":"قسم الذكاء الاصطناعي AI"},
+            {"command":"ai","description":"قسم الذكاء الاصطناعي"},
             {"command":"keys","description":"مفاتيحي: أضف مفتاحك الخاص (اختياري)"},
             {"command":"contact","description":"تواصل معنا"},
             {"command":"quota","description":"رصيدي المتبقي النهارده"},

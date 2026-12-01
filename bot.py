@@ -81,16 +81,19 @@ SB_URL = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
 SB_KEY = os.environ.get("SUPABASE_KEY") or ""
 def sb_req(method, path, body=None, prefer=None):
     if not SB_URL or not SB_KEY: return None
-    h = {"apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json"}
+    h = {"apikey": SB_KEY, "Content-Type": "application/json"}
+    if not SB_KEY.startswith("sb_"): h["Authorization"] = "Bearer " + SB_KEY  # v108: new-style sb_ keys go in apikey only
     if prefer: h["Prefer"] = prefer
     r = urllib.request.Request(SB_URL + path, json.dumps(body).encode() if body is not None else None, h, method=method)
     return urllib.request.urlopen(r, timeout=20)
+SB_LOADED = [False]  # v108: never write to the database unless the state was read from it first (a failed load must not overwrite it with an empty state)
 def load_state():
     global state
     if SB_URL and SB_KEY:
         try:
             r = sb_req("GET", "/rest/v1/kv?k=eq.state&select=v")
             rows = json.loads(r.read().decode())
+            SB_LOADED[0] = True
             if rows and rows[0].get("v"):
                 state = json.loads(rows[0]["v"]); return
         except Exception: pass
@@ -101,7 +104,7 @@ _save_lock = threading.Lock()
 def save():
     try: json.dump(state, open(SF, "w"))
     except Exception: pass
-    if SB_URL and SB_KEY:
+    if SB_URL and SB_KEY and SB_LOADED[0]:
         try:
             with _save_lock:
                 sb_req("POST", "/rest/v1/kv", {"k": "state", "v": json.dumps(state)}, prefer="resolution=merge-duplicates,return=minimal")

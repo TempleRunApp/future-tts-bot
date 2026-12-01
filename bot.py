@@ -2789,15 +2789,15 @@ def ai_say(chat_id, uid, mid, reply):
     tg("sendMessage", chat_id=chat_id, text="ViSCO-Ai كمان مش متاح دلوقتي، دي إجابة جيمناي مكتوبة:\\n\\n" + reply, reply_to_message_id=mid)
 
 
-def _ws_music_probe(key, secs=10):
+def _ws_music_probe(key, ver="v1alpha", secs=10):
     import socket, ssl, struct, os as _o
     host = "generativelanguage.googleapis.com"
-    path = "/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateMusic?key=" + key
+    path = "/ws/google.ai.generativelanguage." + ver + ".GenerativeService.BidiGenerateMusic"
     ctx = ssl.create_default_context()
     raw = socket.create_connection((host, 443), timeout=20)
     sk = ctx.wrap_socket(raw, server_hostname=host); sk.settimeout(25)
     wk = base64.b64encode(_o.urandom(16)).decode()
-    sk.sendall(("GET %s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\n\r\n" % (path, host, wk)).encode())
+    sk.sendall(("GET %s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\nx-goog-api-key: %s\r\n\r\n" % (path, host, wk, key)).encode())
     hdr = b""
     while b"\r\n\r\n" not in hdr:
         c = sk.recv(4096)
@@ -2870,8 +2870,9 @@ def music_probe_text(uid):
             out.append("%s: HTTP %s %s" % (model, e.code, key and b.replace(key, "***")[:220].replace("\n", " ")))
         except Exception as e:
             out.append("%s: error %s" % (model, str(e)[:100].replace(key, "***")))
-    try: out.append(_ws_music_probe(key).replace(key, "***"))
-    except Exception as e: out.append("WS error: " + str(e)[:150].replace(key, "***"))
+    for ver in ("v1alpha", "v1beta"):
+        try: out.append(ver + " " + _ws_music_probe(key, ver).replace(key, "***"))
+        except Exception as e: out.append(ver + " WS error: " + str(e)[:150].replace(key, "***"))
     return "\n".join(out)
 
 def ai_menu_kb():

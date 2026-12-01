@@ -2285,7 +2285,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         if _scene_meta and li < len(_scene_meta): segs.append(("b", _scene_meta[li]))
         _lmood = (_scene_meta[li]["mood"] if (_scene_meta and li < len(_scene_meta)) else _gmood)
         _tx2 = _re.sub(r"^\s*\[[^\]\n]{1,20}\]\s*", "", tx) if _scene_meta else tx  # v75: section tag is a music marker, not a sound
-        _fxp = split_fx(_tx2, True, _lmood)
+        _fxp = split_fx(_tx2, not (_news_solo or _sel == "news" or _pf == "news"), _lmood)  # v105: news mode = news theme/bed only, no sounds triggered by words (explicit [tags] still work)
         for _it in _sent_fx(_fxp):
             segs.append(("t", nm, _it[1]) if _it[0] == "t" else ("x", _it[1]))
     speech = [x for x in segs if x[0] == "t"]

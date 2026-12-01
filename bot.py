@@ -3392,7 +3392,7 @@ def tr_prep(raw):
         raise RuntimeError("noaudio")
     return p.stdout
 
-TR_AR_PROMPT = "تسجيل صوتي بالعامية المصرية."
+TR_AR_PROMPT = "ده كلام بالعامية المصرية. عايز، مش، دلوقتي، بتاع، كده، ازاي، يعني، خلاص، اللي، عشان."
 def tr_groq(key, mp3, language=None, prompt=None):
     bd = "----ftt" + uuid.uuid4().hex
     def part(name, val): return ("--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n" % (bd, name, val)).encode()

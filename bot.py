@@ -3411,7 +3411,7 @@ def tr_gemini(keys, mp3):
         for model in list(reversed(AI_MODELS)):
             try:
                 r = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", json.dumps(body).encode(), {"Content-Type": "application/json", "x-goog-api-key": k})
-                j = json.load(urllib.request.urlopen(r, timeout=170))
+                j = json.load(urllib.request.urlopen(r, timeout=80))
                 t = "".join(p.get("text", "") for p in j["candidates"][0]["content"]["parts"] if "text" in p).strip()
                 if t: return t
             except urllib.error.HTTPError as e:
@@ -3464,12 +3464,6 @@ def tr_job(chat_id, uid, mid, fid, st_mid):
                 print("TR_GROQ_ERR", e.code, _b.replace("\n", " "))
             except Exception as e:
                 print("TR_GROQ_ERR", str(e)[:200])
-        if text is not None and lang in ("arabic", "ar") and ukey(uid, "g"):
-            try:
-                _gt = tr_gemini(ukey(uid, "g"), mp3)
-                if _gt and len(_gt) > 3: text = _gt; eng = "Gemini"
-            except Exception as e:
-                print("TR_AR_GEM_FALLBACK", str(e)[:100])
         if text is None:
             gk = ukey(uid, "g")
             if not gk:

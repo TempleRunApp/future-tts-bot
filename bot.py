@@ -4587,8 +4587,8 @@ if __name__ == "__main__":
     if pub: tg("setWebhook", url=pub.rstrip("/")+"/"+SECRET, allowed_updates=["message","callback_query"], drop_pending_updates=False)
     try:
         _NAME = "Technology Future | Text to Speech & AI"
-        _SHORT = "حوّل النص لصوت طبيعي بأصوات Gemini، مع قسم الذكاء الاصطناعي: دردشة وصور وموسيقى وتفريغ وترجمة."
-        _DESC = "بوت تحويل النص إلى كلام بأصوات Gemini الطبيعية، بلغات ولهجات كثيرة، مع اختيار طريقة الإلقاء وموسيقى ومؤثرات صوتية. وفي قسم الذكاء الاصطناعي: دردشة نصية وصوتية مع Gemini، توليد صور، توليد موسيقى بـ Lyria، وصف الصور والفيديو، تفريغ الكلام إلى نص، ترجمة الفيديو مع ملف SRT، وكتابة اسم على شهادة. والنتيجة الصوتية بصيغة MP3."
+        _SHORT = "حوّل النص لصوت طبيعي بأصوات Gemini وElevenLabs وGroq وMicrosoft Edge وغيرها، مع قسم الذكاء الاصطناعي."
+        _DESC = "بوت تحويل النص إلى كلام بأكتر من محرك صوت: Gemini وElevenLabs وGroq وMicrosoft Edge وViSCO-Ai وAether Voices، بلغات ولهجات كثيرة، مع اختيار طريقة الإلقاء وموسيقى ومؤثرات صوتية. وفي قسم الذكاء الاصطناعي: دردشة نصية وصوتية مع Gemini، توليد صور، توليد موسيقى بـ Lyria، وصف الصور والفيديو، تفريغ الكلام إلى نص، ترجمة الفيديو مع ملف SRT، وكتابة اسم على شهادة. والنتيجة بصيغة MP3."
         for _lc in (None, "ar"):
             _kw = {} if _lc is None else {"language_code": _lc}
             if (tg("getMyName", **_kw).get("result") or {}).get("name") != _NAME: print("SETNAME", lc_ := _lc, tg("setMyName", name=_NAME, **_kw))

@@ -414,6 +414,13 @@ def contact_kb():
         [{"text":"تواصل مع المطور","url":C_TG}],
     ]}
 CONTACT_TEXT = "تواصل\n\nاختار من الأزرار:"
+WELCOME_NAME = "Technology Future | Text to Speech & AI"
+WELCOME_DESC = "بوت تحويل النص إلى كلام بأكتر من محرك صوت: Gemini وElevenLabs وGroq وMicrosoft Edge وViSCO-Ai وAether Voices، بلغات ولهجات كثيرة، مع اختيار طريقة الإلقاء وموسيقى ومؤثرات صوتية. وفي قسم الذكاء الاصطناعي: دردشة نصية وصوتية مع Gemini، توليد صور، توليد موسيقى بـ Lyria، وصف الصور والفيديو، تفريغ الكلام إلى نص، ترجمة الفيديو مع ملف SRT، وكتابة اسم على شهادة. والنتيجة بصيغة MP3."
+_NAME_RE = _re_em.compile(r"^[A-Za-z\u0621-\u064A][A-Za-z\u0621-\u064A\u064B-\u0652' -]{0,29}$")
+def welcome_text(m):
+    n = ((m.get("from") or {}).get("first_name") or "").strip()
+    n = n if _NAME_RE.match(n) else ""
+    return "مرحبا بك" + ((" " + n) if n else "") + "، مرحبا بك في بوت تقنيات المستقبل\n\n" + WELCOME_NAME + "\n\n" + WELCOME_DESC
 HELP = ("أهلاً بك في بوت تقنيات المستقبل لتحويل النص إلى كلام\n\n"
  "ابعت أي نص بالعربي أو أي لغة، وهرجعه لك رسالة صوتية.\n\n"
  "/voice اختيار اللغة والصوت (أكتر من 340 صوت عربي وعالمي)\n"
@@ -4208,7 +4215,11 @@ def on_message(m):
             tg("sendMessage", chat_id=chat_id, text="البوت تحت الصيانة لحظات، جرب بعد شوية."); return
     cmd = text.split()[0].split("@")[0].lower() if text.startswith("/") else ""
     if cmd == "/start":
-        tg("sendMessage", chat_id=chat_id, text=HELP)
+        if str(uid) not in state:
+            st(uid); save()
+            tg("sendMessage", chat_id=chat_id, text=welcome_text(m))
+        else:
+            tg("sendMessage", chat_id=chat_id, text=HELP)
         tg("sendMessage", chat_id=chat_id, text=LANG_PROMPT, reply_markup=lang_kb())
     elif cmd == "/help":
         tg("sendMessage", chat_id=chat_id, text=TYPES_HELP)

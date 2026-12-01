@@ -180,12 +180,60 @@ def tg(method, **p):
     data = json.dumps(p).encode()
     r = urllib.request.Request(API+method, data, {"Content-Type":"application/json"})
     try:
-        return json.load(urllib.request.urlopen(r, timeout=30))
+        _r = json.load(urllib.request.urlopen(r, timeout=30))
+        if method == "sendMessage" and _r.get("ok") and p.get("reply_markup") and p.get("chat_id"):
+            try:
+                p["__mid"] = (_r.get("result") or {}).get("message_id") or 0
+                clean_track(p)
+            except Exception: pass
+        return _r
     except urllib.error.HTTPError as e:
         try: return json.load(e)
         except Exception: return {"ok":False}
     except Exception:
         return {"ok":False}
+
+# ---- auto-clean of choice menus (results, user messages, keys and settings stay) ----
+CLEAN_LOCK = threading.Lock()
+CLEAN = {}
+CLEAN_SKIP_PRE = ("dsv", "tsv", "tsr", "mu", "me")
+CLEAN_SKIP_EQ = ("mk", "kd", "kg", "kq", "kx", "dg", "dq", "dx")
+def clean_track(p):
+    rm = p.get("reply_markup") or {}
+    cbs = [str(b.get("callback_data", "")) for row in (rm.get("inline_keyboard") or []) for b in row]
+    if not cbs: return
+    if any(c.startswith(CLEAN_SKIP_PRE) or c in CLEAN_SKIP_EQ for c in cbs): return
+    r_mid = (p.get("__mid") or 0)
+    with CLEAN_LOCK:
+        arr = CLEAN.setdefault(str(p["chat_id"]), [])
+        arr.append([r_mid, time.time()])
+        del arr[:-400]
+    clean_save()
+def clean_load():
+    global CLEAN
+    try: CLEAN = json.load(open(SF + ".clean"))
+    except Exception: CLEAN = {}
+def clean_save():
+    try: json.dump(CLEAN, open(SF + ".clean", "w"))
+    except Exception: pass
+def clean_loop():
+    while True:
+        time.sleep(3600)
+        try:
+            now = time.time()
+            with CLEAN_LOCK:
+                items = [(cid, mid) for cid, arr in CLEAN.items() for mid, ts in arr if now - ts >= 3600]
+            for cid, mid in items:
+                try: tg("deleteMessage", chat_id=int(cid), message_id=mid)
+                except Exception: pass
+                time.sleep(0.3)
+            with CLEAN_LOCK:
+                for cid in list(CLEAN.keys()):
+                    CLEAN[cid] = [[m, t] for m, t in CLEAN[cid] if now - t < 3600]
+                    if not CLEAN[cid]: CLEAN.pop(cid)
+            clean_save()
+        except Exception as e:
+            print("CLEAN_ERR", str(e)[:200])
 
 _NH = threading.local()
 def _NH_words():
@@ -4514,6 +4562,7 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     load_edge()
+    clean_load(); threading.Thread(target=clean_loop, daemon=True).start()
     pub = os.environ.get("PUBLIC_URL") or os.environ.get("RENDER_EXTERNAL_URL")
     if pub: tg("setWebhook", url=pub.rstrip("/")+"/"+SECRET, allowed_updates=["message","callback_query"], drop_pending_updates=False)
     try:

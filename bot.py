@@ -3349,9 +3349,9 @@ def desc_handle(chat_id, uid, mid, m=None, text=None, voice=None):
 TR_TTL = 1800
 TR_MAXMB = 20
 TR_PENDING = set()
-TR_INTRO = ("تفريغ الكلام جاهز. ابعت رسالة صوتية أو ملف صوت أو فيديو وهكتبلك الكلام اللي فيه زي ما اتقال، بنفس اللغة واللهجة.\\n"
-            "الملف لازم يكون أقل من 20 ميجا لأن تليجرام بيمنع البوتات تنزل ملفات أكبر من كده.\\n"
-            "بيشتغل بمفتاح Groq المجاني بتاعك (Whisper)، ولو مفيش أو وقف بيشتغل بمفتاح Gemini من /keys.\\n"
+TR_INTRO = ("تفريغ الكلام جاهز. ابعت رسالة صوتية أو ملف صوت أو فيديو وهكتبلك الكلام اللي فيه زي ما اتقال، بنفس اللغة واللهجة.\n"
+            "الملف لازم يكون أقل من 20 ميجا لأن تليجرام بيمنع البوتات تنزل ملفات أكبر من كده.\n"
+            "بيشتغل بمفتاح Groq المجاني بتاعك (Whisper)، ولو مفيش أو وقف بيشتغل بمفتاح Gemini من /keys.\n"
             "لإنهاء الوضع اضغط الزر تحت أو ابعت /stop.")
 def tr_kb():
     return {"inline_keyboard": [[{"text":"إنهاء تفريغ الكلام","callback_data":"aixt"}]]}
@@ -3379,19 +3379,27 @@ def tr_media_of(m):
     return None
 
 def tr_prep(raw):
-    """any audio/video bytes -> small mono mp3 (16 kHz)"""
-    p = subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-vn", "-ac", "1", "-ar", "16000", "-c:a", "libmp3lame", "-b:a", "48k", "-f", "mp3", "pipe:1"], input=raw, capture_output=True, timeout=300)
-    if p.returncode != 0 or len(p.stdout) < 500: raise RuntimeError("noaudio")
+    """any audio/video bytes -> small mono mp3 (16 kHz). Uses a temp file because mp4 needs a seekable input."""
+    fn = os.path.join(tempfile.gettempdir(), "tr_" + uuid.uuid4().hex)
+    try:
+        open(fn, "wb").write(raw)
+        p = subprocess.run(["ffmpeg", "-v", "error", "-i", fn, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "libmp3lame", "-b:a", "48k", "-f", "mp3", "pipe:1"], capture_output=True, timeout=300)
+    finally:
+        try: os.remove(fn)
+        except Exception: pass
+    if p.returncode != 0 or len(p.stdout) < 500:
+        print("TR_FFMPEG", p.returncode, (p.stderr or b"")[:200])
+        raise RuntimeError("noaudio")
     return p.stdout
 
 def tr_groq(key, mp3):
     bd = "----ftt" + uuid.uuid4().hex
     def part(name, val): return ("--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n" % (bd, name, val)).encode()
-    body = part("model", "whisper-large-v3") + part("response_format", "json") + part("temperature", "0")
+    body = part("model", "whisper-large-v3") + part("response_format", "verbose_json") + part("temperature", "0")
     body += ("--%s\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.mp3\"\r\nContent-Type: audio/mpeg\r\n\r\n" % bd).encode() + mp3 + ("\r\n--%s--\r\n" % bd).encode()
     r = urllib.request.Request("https://api.groq.com/openai/v1/audio/transcriptions", body, {"Authorization": "Bearer " + key, "Content-Type": "multipart/form-data; boundary=" + bd, "User-Agent": "futuretts/1.0"})
     j = json.load(urllib.request.urlopen(r, timeout=180))
-    return (j.get("text") or "").strip()
+    return (j.get("text") or "").strip(), (j.get("language") or "").lower()
 
 TR_GEM_Q = ("فرغ الكلام المسموع في الملف ده حرفيا، بنفس لغته ولهجته زي ما اتقال بالظبط. من غير تلخيص ومن غير ما تضيف او تحذف او تصلح كلام، "
             "ومن غير مقدمة او تعليق، اكتب النص بس. الكلام العربي اكتبه عربي بعلامات ترقيم بسيطة، وأي كلمة او اسم اجنبي اكتبه بالحروف اللاتينية. "
@@ -3445,10 +3453,10 @@ def tr_job(chat_id, uid, mid, fid, st_mid):
         except Exception as e:
             print("TR_PREP", str(e)[:200])
             tg("sendMessage", chat_id=chat_id, text="ما لقيتش صوت في الملف ده أو الصيغة مش مدعومة. ابعت رسالة صوتية أو ملف صوت أو فيديو.", reply_to_message_id=mid); return
-        t0 = time.time(); text = None; eng = None; quota = False
+        t0 = time.time(); text = None; eng = None; quota = False; lang = ""
         for k in ukey(uid, "q"):
             try:
-                text = tr_groq(k, mp3); eng = "Groq Whisper"
+                text, lang = tr_groq(k, mp3); eng = "Groq Whisper"
                 if text is not None: break
             except urllib.error.HTTPError as e:
                 try: _b = e.read().decode("utf-8", "replace")[:200]
@@ -3456,6 +3464,12 @@ def tr_job(chat_id, uid, mid, fid, st_mid):
                 print("TR_GROQ_ERR", e.code, _b.replace("\n", " "))
             except Exception as e:
                 print("TR_GROQ_ERR", str(e)[:200])
+        if text is not None and lang in ("arabic", "ar") and ukey(uid, "g"):
+            try:
+                _gt = tr_gemini(ukey(uid, "g"), mp3)
+                if _gt and len(_gt) > 3: text = _gt; eng = "Gemini"
+            except Exception as e:
+                print("TR_AR_GEM_FALLBACK", str(e)[:100])
         if text is None:
             gk = ukey(uid, "g")
             if not gk:

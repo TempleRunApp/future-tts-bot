@@ -2781,6 +2781,19 @@ def on_message(m):
         if is_owner(uid): tg("sendMessage", chat_id=chat_id, text=stats_text())
     elif cmd in ("/contact","/support"): tg("sendMessage", chat_id=chat_id, text=CONTACT_TEXT, reply_markup=contact_kb())
     elif cmd in ("/keys","/key","/mykeys"): tg("sendMessage", chat_id=chat_id, text=keys_text(uid), reply_markup=keys_kb(uid))
+    elif cmd == "/vsample":
+        if is_owner(uid):
+            def _vs():
+                _sent = "في ليلة هادئة، جلس الرجل العجوز يحكي حكايته القديمة للأطفال."
+                _vl = [("adrian","ولد"),("amr","ولد"),("egyptianm","ولد، مصري"),("yemenm","ولد، يمني"),("ads","بدون تحديد")]
+                tg("sendMessage", chat_id=chat_id, text="هبعت 5 مقاطع قصيرة لأصوات ViSCO، الواحد ورا التاني. استنى.")
+                for _i, (_v, _t) in enumerate(_vl, 1):
+                    try:
+                        _r, _m = voxa_tts(_sent, _v)
+                        tg_voice(chat_id, _r, "رقم %d: %s (%s)" % (_i, _v, _t), mid, "mp3" if "mpeg" in _m else "ogg", "audio/mpeg" if "mpeg" in _m else "audio/ogg")
+                    except Exception:
+                        tg("sendMessage", chat_id=chat_id, text="رقم %d: %s فشل التوليد." % (_i, _v))
+            threading.Thread(target=_vs, daemon=True).start()
     elif cmd == "/ai": tg("sendMessage", chat_id=chat_id, text=AI_MENU_TEXT, reply_markup=ai_menu_kb())
     elif cmd == "/stop": ai_stop(uid); tg("sendMessage", chat_id=chat_id, text="تمام، قفلت الدردشة. أي نص هبعتهولك دلوقتي هحوله لصوت عادي.")
     elif cmd in ("/cancel","/الغاء"): await_key.pop(uid, None); tg("sendMessage", chat_id=chat_id, text="تمام، لغيت.")

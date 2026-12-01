@@ -547,7 +547,7 @@ def voxa_tts(text, voice):
                         except Exception: pass
                         _du = float(_pr.stdout.decode().strip())
                     except Exception: _du = 99.0
-                    if _du >= 0.045 * len(text) or a == 2: return out, "audio/ogg"
+                    if _du >= 0.055 * len(text) or a == 2: return out, "audio/ogg"
                     last = "short %.1fs for %d chars" % (_du, len(text))
                 else: last = "empty"
             except Exception as e: last = str(e)
@@ -2121,6 +2121,38 @@ def gem_runs(segs, maxc=1500):
         if nm not in names: names.append(nm)
         cur.append((nm, t)); size += len(t)
     flush(); return out
+
+def _sent_fx(fxp, minlen=10):
+    """v77: never send a mid-sentence fragment to the TTS host (tiny fragments came back with words missing).
+    Each effect moves to the end of the sentence that names it (so it can only come at or after the word).
+    A sentence shorter than minlen is not cut off alone: its effects wait for the next sentence end."""
+    T = ""; marks = []
+    for kind, v in fxp:
+        if kind == "t":
+            v = v.strip()
+            if not v: continue
+            T += (" " if T else "") + v
+        else: marks.append((len(T), v))
+    if not marks: return [("t", T)] if T.strip() else []
+    ends = [m.end() for m in _re.finditer(r"[.!?\u061f\u06d4\n]+(?=\s|$)", T)]
+    if not ends or ends[-1] < len(T): ends.append(len(T))
+    out = []; last = 0; pend = []
+    for o, k in marks:
+        e = next((x for x in ends if x >= o), len(T))
+        pend.append((e, k))
+    pend.sort(key=lambda z: z[0])
+    i = 0
+    while i < len(pend):
+        e = pend[i][0]
+        while e - last < minlen and e < len(T):
+            e = next((x for x in ends if x > e), len(T))
+        group = []
+        while i < len(pend) and pend[i][0] <= e: group.append(pend[i][1]); i += 1
+        if T[last:e].strip(): out.append(("t", T[last:e].strip()))
+        out += [("x", k) for k in group]
+        last = e
+    if T[last:].strip(): out.append(("t", T[last:].strip()))
+    return out
 def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_force=None):
     s = st(uid); lines = lines[:80]
     _pf = PROF_NOW.get(uid)
@@ -2157,8 +2189,8 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         _lmood = (_scene_meta[li]["mood"] if (_scene_meta and li < len(_scene_meta)) else _gmood)
         _tx2 = _re.sub(r"^\s*\[[^\]\n]{1,20}\]\s*", "", tx) if _scene_meta else tx  # v75: section tag is a music marker, not a sound
         _fxp = split_fx(_tx2, True, _lmood)
-        for kind, v in _fxp:
-            segs.append(("t", nm, v) if kind == "t" else ("x", v))
+        for _it in _sent_fx(_fxp):
+            segs.append(("t", nm, _it[1]) if _it[0] == "t" else ("x", _it[1]))
     speech = [x for x in segs if x[0] == "t"]
     if not speech:
         tg("sendMessage", chat_id=chat_id, text="مفيش كلام أحوله، في مؤثرات بس.", reply_to_message_id=mid); return

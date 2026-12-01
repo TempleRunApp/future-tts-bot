@@ -655,8 +655,12 @@ usage = {"day": "", "u": {}, "g": 0}
 def _day():
     d = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7200))
     if usage["day"] != d: usage.update(day=d, u={}, g=0)
+def srv_pool_ok(uid):
+    return bool(OWNER_IDS) and str(uid) in OWNER_IDS
+NOKEY_MSG = "أصوات Gemini بتشتغل بمفتاحك انت بس. ضيف مفتاح Gemini مجاني من /keys وهتشتغل عادي. دلوقتي هحول بصوت Edge المجاني."
 def gem_ok(uid, n):
     _day()
+    if not srv_pool_ok(uid): return "nokey"  # v106: the server Gemini keys serve the owner only; everyone else uses their own key
     if USER_Q and usage["u"].get(uid, 0) + n > USER_Q: return "user"
     if GLOBAL_Q and usage["g"] + n > GLOBAL_Q*len(GKEYS): return "global"
     return None
@@ -752,7 +756,7 @@ def one_chunk(c, vid, style, allow_fb, own=None):
     if vid.startswith("e:"):
         try: return edge_tts_run(c, vid[2:], style)
         except Exception:
-            if not allow_fb: raise
+            if not allow_fb or not own: raise
             return gemini_tts(c, "Kore", gstyle, own)
     for attempt in range(3):
         try: return gemini_tts(c, vid[2:], gstyle, own)
@@ -2309,7 +2313,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         chk = {"g": lambda: None if ukey(uid,"g") else gem_ok(uid,total), "q": lambda: None if ukey(uid,"q") else groq_ok(uid,total),
                "x": lambda: None if ukey(uid,"x") else eleven_ok(uid,total), "v": lambda: voxa_ok(uid,total), "o": lambda: oss_ok(uid,total)}[eng]()
         if chk:
-            eng = "e"; note = "\nرصيدك اليومي في المحرك اللي اخترته خلص، فهستخدم Microsoft Edge المجاني."
+            eng = "e"; note = ("\n" + NOKEY_MSG) if (chk == "nokey") else "\nرصيدك اليومي في المحرك اللي اخترته خلص، فهستخدم Microsoft Edge المجاني."
     if eng == "o" and len(speech) > 12:
         keep = 0; ns = []
         for x in segs:
@@ -2675,7 +2679,7 @@ def _speak_impl(chat_id, uid, text, mid):
         why = None if ug else gem_ok(uid, total)
         if why:
             vid = edge_fallback(s)
-            tg("sendMessage", chat_id=chat_id, text=("خلص رصيدك اليومي من أصوات Gemini، فهحول بصوت Edge المجاني. الرصيد بيتجدد بكرة." if why == "user" else "أصوات Gemini وصلت للحد اليومي للبوت كله، فهحول بصوت Edge. جرب Gemini تاني بكرة."), reply_to_message_id=mid)
+            tg("sendMessage", chat_id=chat_id, text=(NOKEY_MSG if why == "nokey" else "خلص رصيدك اليومي من أصوات Gemini، فهحول بصوت Edge المجاني. الرصيد بيتجدد بكرة." if why == "user" else "أصوات Gemini وصلت للحد اليومي للبوت كله، فهحول بصوت Edge. جرب Gemini تاني بكرة."), reply_to_message_id=mid)
         else: counted = not ug
     try:
         if not items:

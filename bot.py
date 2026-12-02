@@ -2274,13 +2274,16 @@ POOLS = {
  "v": (["v:egyptianm","v:adrian","v:amr","v:issam"], ["v:sarah","v:huda"]),
  "o": (["o:kareem","o:clartts"], ["o:emirati","o:mms"]),
  "r": (["r:onyx","r:ash","r:echo"], ["r:coral","r:nova","r:shimmer"]),
+ "i": (["i:eg-m","i:sa-m","i:ma-m","i:iq-m"], ["i:eg-f","i:sa-f","i:lb-f","i:ma-f"]),
 }
-ENG_NAMES = {"auto":"تلقائي","e":"Microsoft Edge","g":"Gemini","q":"Groq","x":"ElevenLabs","v":"ViSCO-Ai","o":"Aether Voices","r":"OpenAI"}
+ENG_NAMES = {"auto":"تلقائي","e":"Microsoft Edge","g":"Gemini","q":"Groq","x":"ElevenLabs","v":"ViSCO-Ai","o":"Aether Voices","r":"OpenAI","i":"ICE-012"}
 def multi_engines(uid):
     out = ["auto", "e", "g"]
     if GROQ_KEYS or ukey(uid, "q"): out.append("q")
     if ELEVEN_KEYS or ukey(uid, "x"): out.append("x")
     if VOXA_KEY: out.append("v")
+    if time.time() >= rbrk["until"]: out.append("r")
+    if ice_on(): out.append("i")
     out.append("o")
     return out
 def multi_kb(uid):
@@ -2314,16 +2317,19 @@ def multi_line(uid, eng, vid, evoice, t, style, state):
     try:
         if eng != "e" and state.get("nfail", 0) >= 2: raise RuntimeError("breaker")
         if eng == "e": return [one_chunk(c, "e:" + (evoice if is_latin(t) else vid[2:] if vid.startswith("e:") else vid), style, True, None) for c in chunks(t)]
-        if is_latin(t) and eng in ("q","o"): raise RuntimeError("latin")
+        if is_latin(t) and eng in ("q","o","i"): raise RuntimeError("latin")
         res = []
-        for c in chunks(t, 150 if eng == "o" else 180 if eng == "r" else 190 if eng == "q" else 200 if eng == "v" else MAXCH):
+        for c in chunks(t, 150 if eng == "o" else 180 if eng == "r" else 190 if eng == "q" else 200 if eng in ("v","i") else MAXCH):
             if eng == "g": res.append(one_chunk(c, vid, style, False, uk))
             elif eng == "q": lg, vn = vid[2:].split("-", 1); res.append(groq_tts(c, lg, vn, uk))
             elif eng == "x": res.append(eleven_tts(c, vid[2:], uk))
             elif eng == "v": res.append(voxa_tts(c, vid[2:]))
             elif eng == "o": res.append(oss_tts(c, vid[2:]))
             elif eng == "r": res.append(rly_tts(c, vid[2:]))
-        state["used"] = state.get("used", 0) + len(t) if not uk else state.get("used", 0)
+            elif eng == "i":
+                if ice_ok(uid, 1): raise RuntimeError("ice quota")
+                res.append(ice_tts(c, vid[2:])); ice_add(uid)
+        if eng != "i": state["used"] = state.get("used", 0) + len(t) if not uk else state.get("used", 0)
         return res
     except Exception:
         if not (eng == "e" or is_latin(t)): state["fb"] = True; state["nfail"] = state.get("nfail", 0) + 1
@@ -2457,7 +2463,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
             eng = "g" if (ukey(uid, "g") or not gem_ok(uid, total)) else "e"
     if eng != "e":
         chk = {"g": lambda: None if ukey(uid,"g") else gem_ok(uid,total), "q": lambda: None if ukey(uid,"q") else groq_ok(uid,total),
-               "x": lambda: None if ukey(uid,"x") else eleven_ok(uid,total), "v": lambda: voxa_ok(uid,total), "o": lambda: oss_ok(uid,total), "r": lambda: rly_ok(uid,total)}[eng]()
+               "x": lambda: None if ukey(uid,"x") else eleven_ok(uid,total), "v": lambda: voxa_ok(uid,total), "o": lambda: oss_ok(uid,total), "r": lambda: rly_ok(uid,total), "i": lambda: ice_ok(uid,1)}[eng]()
         if chk:
             eng = "e"; note = ("\n" + NOKEY_MSG) if (chk == "nokey") else "\nرصيدك اليومي في المحرك اللي اخترته خلص، فهستخدم Microsoft Edge المجاني."
     if eng == "o" and len(speech) > 12:
@@ -2534,7 +2540,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         pieces.append(("s", it)); allitems += it; _tick()
         if budget <= 0: break
     print("MULTI_REQS eng=%s gemini_requests=%s segs=%d tts_secs=%.1f lines=%d" % (eng, state.get("greq", 0), len(segs), time.time() - _t_tts, len(speech)))
-    if state.get("used"):
+    if state.get("used") and eng in ("g","q","x","v","o","r"):
         {"g": gem_add, "q": groq_add, "x": eleven_add, "v": voxa_add, "o": oss_add, "r": rly_add}[eng](uid, state["used"]) if not (eng in ("g","q","x") and ukey(uid, eng)) else None
     if state.get("lat") and not state.get("fb"): tg("sendMessage", chat_id=chat_id, text="الأسطر الإنجليزي اتقرت بصوت بديل (ViSCO-Ai أو Edge) لأن أصوات Groq عربي بس.")
     if state.get("fb"): tg("sendMessage", chat_id=chat_id, text="بعض الأسطر ما اشتغلتش على " + ENG_NAMES[eng] + (" فحولتها بصوت ViSCO-Ai بنفس النوع ولد/بنت." if state.get("fbv") else " فحولتها بصوت Edge."))

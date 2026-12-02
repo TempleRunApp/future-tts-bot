@@ -4412,6 +4412,36 @@ def ai_handle(chat_id, uid, mid, text=None, voice=None):
     _AIL.mode = "voice" if voice is not None else "text"
     return _ai_handle_g(chat_id, uid, mid, text=text, voice=voice)
 
+def ffinfo_text():
+    import shutil as _sh, tempfile as _tf
+    L = []
+    def run(a, t=120):
+        t0 = time.time()
+        p = subprocess.run(a, capture_output=True, timeout=t)
+        return p, time.time() - t0
+    try:
+        L.append("cpus: %s" % os.cpu_count())
+        try: L.append("cgroup cpu.max: " + open("/sys/fs/cgroup/cpu.max").read().strip())
+        except Exception: pass
+        try: L.append("cgroup mem max: " + open("/sys/fs/cgroup/memory.max").read().strip())
+        except Exception: pass
+        try: L.append("meminfo: " + open("/proc/meminfo").readline().strip())
+        except Exception: pass
+        d = _sh.disk_usage("/tmp"); L.append("tmp free MB: %d" % (d.free // 1048576))
+        p, _t = run(["ffmpeg", "-hide_banner", "-version"]); L.append(p.stdout.decode()[:60].split("\n")[0])
+        p, _t = run(["ffmpeg", "-hide_banner", "-filters"]); f = p.stdout.decode()
+        L.append("filters: " + ",".join(x for x in ("subtitles", "ass", "drawtext", "loudnorm", "afftdn", "arnndn", "xfade", "vidstabdetect", "scale", "overlay", "amix", "atempo", "setpts", "eq", "unsharp", "hue", "silenceremove") if (" " + x + " ") in f))
+        p, _t = run(["ffmpeg", "-hide_banner", "-encoders"]); e = p.stdout.decode()
+        L.append("encoders: " + ",".join(x for x in ("libx264", "libx265", "libvpx-vp9", "aac", "libmp3lame", "libopus") if (" " + x + " ") in e))
+        td = _tf.mkdtemp(); o = os.path.join(td, "t.mp4")
+        for w, h, d_ in ((1280, 720, 5), (854, 480, 5)):
+            p, t = run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=%dx%d:rate=30:duration=%d" % (w, h, d_), "-f", "lavfi", "-i", "sine=frequency=440:duration=%d" % d_, "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-c:a", "aac", "-shortest", o], 170)
+            L.append("encode %dx%d %ds clip: %.1fs rc=%d size=%dKB" % (w, h, d_, t, p.returncode, (os.path.getsize(o) // 1024) if os.path.exists(o) else -1))
+        _sh.rmtree(td, True)
+    except Exception as ex:
+        L.append("ERR " + str(ex)[:200])
+    return "\n".join(L)
+
 pend = {}
 plock = threading.Lock()
 def queue_text(chat_id, uid, text, mid):
@@ -4526,6 +4556,10 @@ def on_message(m):
         if is_owner(uid): tg("sendMessage", chat_id=chat_id, text="بقارن مشاريع المفاتيح..."); tg("sendMessage", chat_id=chat_id, text=gproj_text(uid)[:3900])
     elif cmd == "/stats":
         if is_owner(uid): tg("sendMessage", chat_id=chat_id, text=stats_text())
+    elif cmd == "/ffinfo":
+        if is_owner(uid):
+            tg("sendMessage", chat_id=chat_id, text="بقيس السيرفر...")
+            threading.Thread(target=lambda: tg("sendMessage", chat_id=chat_id, text=ffinfo_text()[:3900]), daemon=True).start()
     elif cmd in ("/contact","/support"): tg("sendMessage", chat_id=chat_id, text=CONTACT_TEXT, reply_markup=contact_kb())
     elif cmd in ("/keys","/key","/mykeys"): tg("sendMessage", chat_id=chat_id, text=keys_text(uid), reply_markup=keys_kb(uid))
     elif cmd == "/ai": tg("sendMessage", chat_id=chat_id, text=AI_MENU_TEXT, reply_markup=ai_menu_kb())

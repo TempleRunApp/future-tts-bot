@@ -2066,6 +2066,18 @@ def split_fx(text, auto=False, mood=None):
         res = nr
     return res
 def _norm_wav(raw, mime):
+    # v122: one ffmpeg pass (decode + loudnorm + resample) instead of two; falls back to the old two-step path
+    if raw[:4] == b"OggS": args = []
+    elif "mpeg" in mime: args = ["-f","mp3"]
+    elif raw[:4] == b"RIFF": args = ["-f","wav"]
+    else:
+        rate = "24000"
+        if "rate=" in mime: rate = mime.split("rate=")[1].split(";")[0]
+        args = ["-f","s16le","-ar",rate,"-ac","1"]
+    d = tempfile.mkdtemp(); o = os.path.join(d, "o.wav")
+    p = subprocess.run(["ffmpeg","-v","error","-y"]+args+["-i","pipe:0","-af","loudnorm=I=-19:TP=-2:LRA=7,aresample=24000","-ac","1","-sample_fmt","s16","-f","wav",o], input=raw, capture_output=True, timeout=120)
+    if p.returncode == 0 and os.path.exists(o) and os.path.getsize(o) > 100:
+        return o
     ogg = to_ogg(raw, mime)
     d = tempfile.mkdtemp(); i = os.path.join(d, "i.ogg"); o = os.path.join(d, "o.wav")
     open(i, "wb").write(ogg)
@@ -2122,6 +2134,10 @@ def _news_bed(path, total):
     return o
 
 FXLOG = []
+try:
+    import numpy as _np  # v122: in-memory effect overlay (fast path); falls back to the old ffmpeg graph when missing
+except Exception:
+    _np = None
 _FXB = {}
 def _fxboost(f, dur, target=-19.0):
     """dB boost so a quiet automatic effect is still heard over the speech (never reduces a loud one)"""
@@ -2221,8 +2237,48 @@ def assemble(pieces, music):
         wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(24000); wf.writeframes(b"".join(frames))
     tot = t
     if _fxend > tot: tot = _fxend + 0.15
-    inputs = ["-i", sp]; fl = []; idx = 1; fxl = []
-    for k, at, f in fxs:
+    spx = sp; _premixed = False
+    if _np is not None and fxs:
+        # v122: overlay the effects on the speech track in memory, so the final ffmpeg pass
+        # has at most 2 inputs (speech+effects, music bed) no matter how many effects fire
+        try:
+            _fxc = {}
+            def _fxpcm(path, key, dur, vol):
+                ck = (path, round(float(dur), 2), float(vol), bool(isinstance(key, _Auto)))
+                if ck in _fxc: return _fxc[ck]
+                _lv = ""
+                if isinstance(key, _Auto):
+                    try:
+                        _bg = _fxboost(path, dur)
+                        if _bg > 0.5: _lv = ",volume=%.1fdB,alimiter=limit=0.9" % _bg
+                    except Exception: _lv = ""
+                r = subprocess.run(["ffmpeg","-v","error","-y","-i",path,"-af","atrim=0:%s,asetpts=N/SR/TB,afade=t=out:st=%s:d=0.5,volume=%s%s" % (dur, max(0,dur-0.5), vol, _lv),"-ac","1","-ar","24000","-f","s16le","pipe:1"], check=True, capture_output=True, timeout=60)
+                a = _np.frombuffer(r.stdout, dtype=_np.int16); _fxc[ck] = a; return a
+            with _wave.open(sp, "rb") as wf:
+                acc = _np.frombuffer(wf.readframes(wf.getnframes()), dtype=_np.int16).astype(_np.int32)
+            need = int(round(tot * 24000))
+            if acc.size < need: acc = _np.concatenate([acc, _np.zeros(need - acc.size, _np.int32)])
+            _ovl = 0
+            for k, at, f in fxs:
+                if not f: continue
+                try:
+                    dur = FX[k][4]; vol = FX[k][5]
+                    if isinstance(k, _Auto): dur = min(dur, 5.0)
+                    a = _fxpcm(f, k, dur, vol)
+                    off = int(round(at * 24000)); end = min(acc.size, off + a.size)
+                    if end > off: acc[off:end] += a[:end - off].astype(_np.int32); _ovl += 1
+                except Exception:
+                    import traceback as _tb; _tb.print_exc(); notes.append("fx")
+            _np.clip(acc, -32768, 32767, out=acc)
+            spx = os.path.join(d, "speechfx.wav")
+            with _wave.open(spx, "wb") as wf:
+                wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(24000); wf.writeframes(acc.astype(_np.int16).tobytes())
+            _premixed = True
+            print("MIX_PATH=overlay fx_overlaid=%d" % _ovl)
+        except Exception:
+            import traceback as _tb; _tb.print_exc(); spx = sp; _premixed = False
+    inputs = ["-i", spx]; fl = []; idx = 1; fxl = []
+    for k, at, f in (fxs if not _premixed else []):
         if not f: continue
         dur = FX[k][4]; vol = FX[k][5]
         _lv = ""

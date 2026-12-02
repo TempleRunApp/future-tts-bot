@@ -4326,11 +4326,15 @@ AI_ENGS = {
     "q4": ("ALLaM 7B (نموذج عربي، عبر Groq)", "groq", "allam-2-7b"),
     "x1": ("ch.at (خدمة عامة مجانية)", "pub", "https://ch.at/v1/chat/completions|"),
     "x2": ("Pollinations GPT (عام ومجاني)", "pub", "https://text.pollinations.ai/openai|openai-fast"),
+    "n1": ("MiniMax M3.1 (عبر NVIDIA)", "nv", "minimaxai/minimax-m3.1-flash"),
+    "n2": ("Step 5 (عبر NVIDIA)", "nv", "stepfun-ai/step-5-preview"),
+    "n3": ("Kimi K3.1 Pro (عبر NVIDIA)", "nv", "moonshotai/kimi-k3.1-pro"),
 }
 AI_ENG_NOTE = ("محركات الدردشة المتاحة (كلها مجانية):\n"
   "Gemini: بمفتاحك من /keys، بيفهم الرسائل الصوتية كمان.\n"
   "ChatGPT: من غير مفتاح، ليه حد يومي. لو بعتله رسالة صوتية بيرد بصوت.\n"
   "GPT-OSS 120B و GPT-OSS 20B و Qwen 3.8 و ALLaM: مجانية للكل، بالنص أو بالرسائل الصوتية (بيرد بصوت لو بعتله صوت). لو عندك مفتاح Groq في /keys بتستخدمه هو.\n"
+  "MiniMax M3.1 و Step 5 و Kimi K3.1: مجانية للكل عبر NVIDIA، بالنص أو بالرسائل الصوتية (بيرد بصوت لو بعتله صوت).\n"
   "ch.at و Pollinations: خدمات عامة مجانية، ممكن تبطئ أو تقف، ولو وقفت بتتخفى لوحدها.\nالمحركات الجديدة بتتضاف لما يتوفر ليها طريق مجاني ثابت.\nكل مستخدم ليه حد يومي، ولو محرك وقف بيتخفى لوحده.\n\nاختار المحرك:")
 def ai_eng_kb():
     its = [{"text": v[0], "callback_data": "ae:" + k} for k, v in AI_ENGS.items() if k == "g" or k == "o" and k not in AO_OFF or ao_live(k) or (v[1] == "groq" and k not in AO_OFF)]
@@ -4349,12 +4353,17 @@ def _ao_msgs(eng, hist, text, news):
     m.append({"role": "user", "content": text})
     return m
 AO_GROQ_SHARED = [k.strip() for k in os.environ.get("GROQ_CHAT_KEY", "").split(",") if k.strip()]
+AO_NV_SHARED = [k.strip() for k in os.environ.get("NVIDIA_CHAT_KEY", "").split(",") if k.strip()]
 AO_OFF = set(x.strip() for x in os.environ.get("AO_OFF", "").split(",") if x.strip())
 AO_BRK = {}
 AO_GLOBAL_Q = int(os.environ.get("AO_GLOBAL_DAILY", "600"))
 ao_g = {"day": "", "n": 0}
 def ao_live(k):
-    return k in AI_ENGS and k not in AO_OFF and time.time() >= AO_BRK.get(k, {}).get("until", 0) and (AI_ENGS[k][1] != "groq" or AO_GROQ_SHARED)
+    if k not in AI_ENGS or k in AO_OFF or time.time() < AO_BRK.get(k, {}).get("until", 0): return False
+    _t = AI_ENGS[k][1]
+    if _t == "groq": return bool(AO_GROQ_SHARED)
+    if _t == "nv": return bool(AO_NV_SHARED)
+    return True
 def ao_fail(k, ok):
     b = AO_BRK.setdefault(k, {"f": 0, "until": 0})
     if ok: b["f"] = 0; return
@@ -4380,6 +4389,21 @@ def _ao_groq(uid, model, hist, text, news):
             print("AO_GROQ_ERR", model, str(e)[:120])
     if quota: raise RuntimeError("quota")
     if bad: raise RuntimeError("badkey")
+    raise RuntimeError("fail")
+def _ao_nv(model, hist, text, news):
+    keys = AO_NV_SHARED
+    if not keys: raise RuntimeError("nokey")
+    body = {"model": model, "messages": _ao_msgs("n", hist, text, news), "max_tokens": 1600, "temperature": 0.6}
+    for k in keys:
+        r = urllib.request.Request("https://integrate.api.nvidia.com/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json", "Authorization": "Bearer " + k, "User-Agent": "Mozilla/5.0"})
+        try:
+            j = json.load(urllib.request.urlopen(r, timeout=75))
+            t = _re.sub(r"<think>.*?</think>", "", j["choices"][0]["message"].get("content") or "", flags=_re.S).strip()
+            if t: return t
+        except urllib.error.HTTPError as e:
+            print("AO_NV_ERR", model, e.code)
+        except Exception as e:
+            print("AO_NV_ERR", model, str(e)[:120])
     raise RuntimeError("fail")
 AO_PUB_SEM = threading.Semaphore(2)
 def _ao_pub(spec, hist, text, news):
@@ -4480,7 +4504,7 @@ def _ai_other(chat_id, uid, mid, text, eng, vo=False):
             tg("sendMessage", chat_id=chat_id, text="خلص حدك اليومي من الدردشة المجانية (%d رسالة). بيتجدد بكرة. تقدر تستخدم جيمناي بمفتاحك أو تضيف مفتاح Groq من /keys." % AO_USER_Q, reply_to_message_id=mid); return
         if AO_GLOBAL_Q and ao_g["n"] >= AO_GLOBAL_Q:
             tg("sendMessage", chat_id=chat_id, text="الدردشة المجانية وصلت حدها اليومي للبوت كله. جرب بكرة أو استخدم جيمناي بمفتاحك.", reply_to_message_id=mid); return
-    if eng in AO_OFF or not ao_live(eng) and spec[1] == "groq":
+    if eng in AO_OFF or not ao_live(eng) and spec[1] in ("groq", "nv"):
         tg("sendMessage", chat_id=chat_id, text="المحرك ده مش متاح دلوقتي. اختار محرك تاني من الدردشة مع الذكاء الاصطناعي.", reply_to_message_id=mid); return
     tg("sendChatAction", chat_id=chat_id, action="typing")
     try:
@@ -4495,6 +4519,17 @@ def _ai_other(chat_id, uid, mid, text, eng, vo=False):
                 except RuntimeError as _e:
                     _last = _e
                     if str(_e) not in ("nokey", "badkey"): ao_fail(_k, False)
+            if rep_ is None: raise _last or RuntimeError("fail")
+            if _used != eng: rep_ = rep_ + "\n\n(رد من " + AI_ENGS[_used][0].split(" (")[0] + " لأن المحرك المختار مشغول دلوقتي.)"
+        elif spec[1] == "nv":
+            _chain = [eng] + [k for k, v in AI_ENGS.items() if v[1] == "nv" and k != eng and ao_live(k)]
+            rep_ = None; _last = None; _used = eng
+            for _k in _chain:
+                try:
+                    rep_ = _ao_nv(AI_ENGS[_k][2], hist, text + (AO_VOICE_SUFFIX if vo else ""), nw); _used = _k; ao_fail(_k, True); break
+                except RuntimeError as _e:
+                    _last = _e
+                    if str(_e) != "nokey": ao_fail(_k, False)
             if rep_ is None: raise _last or RuntimeError("fail")
             if _used != eng: rep_ = rep_ + "\n\n(رد من " + AI_ENGS[_used][0].split(" (")[0] + " لأن المحرك المختار مشغول دلوقتي.)"
         elif spec[1] == "pub":

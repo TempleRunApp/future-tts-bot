@@ -4541,7 +4541,7 @@ def vd_run_op(src, op, info, trim=None):
         a = ["ffmpeg", "-v", "error", "-y", "-i", src, "-map", "0:v:0", "-c:v", "copy", "-an", "-movflags", "+faststart", out]
         cap, kind = "الفيديو من غير صوت.", "video"
     elif op == "trim":
-        s0, e0 = trim
+        s0, e0 = trim[0], trim[1]
         if s0 >= info["dur"] > 0: raise RuntimeError("البداية بعد نهاية الفيديو (مدته %.1f ثانية)." % info["dur"])
         if e0 <= s0: raise RuntimeError("النهاية لازم تكون بعد البداية.")
         a = ["ffmpeg", "-v", "error", "-y", "-ss", "%.3f" % s0, "-i", src, "-t", "%.3f" % (e0 - s0), "-c", "copy", "-avoid_negative_ts", "make_zero", "-movflags", "+faststart", out]
@@ -4587,6 +4587,8 @@ def vd_job(chat_id, uid, mid, op, trim=None, local=None):
             tg("sendMessage", chat_id=chat_id, text=str(e), reply_markup=vd_ops_kb()); return
         except subprocess.TimeoutExpired:
             tg("sendMessage", chat_id=chat_id, text="العملية خدت وقت طويل والسيرفر المجاني وقفها. جرب مقطع أقصر."); return
+        except Exception as e:
+            print("VD_ERR", repr(e)[:200]); tg("sendMessage", chat_id=chat_id, text="حصلت مشكلة في العملية دي. جرب تاني أو جرب فيديو تاني."); return
         el = time.time() - t0
         sz = os.path.getsize(out)
         print("VD_DONE op=%s dur=%.1f in=%d out=%d secs=%.1f" % (op, info["dur"], os.path.getsize(src), sz, el))
@@ -4595,7 +4597,9 @@ def vd_job(chat_id, uid, mid, op, trim=None, local=None):
         rs = vd_send_file(chat_id, out, kind, cap, mid)
         if not rs.get("ok"):
             print("VD_SEND_FAIL", str(rs)[:200]); tg("sendMessage", chat_id=chat_id, text="ما قدرتش أبعت النتيجة. جرب تاني."); return
-        tg("sendMessage", chat_id=chat_id, text="تمام (اتعمل في %d ثانية). تحب تعمل حاجة تانية على نفس الفيديو؟" % round(el), reply_markup=vd_ops_kb())
+        try: _od = vd_probe(out)["dur"]
+        except Exception: _od = 0
+        tg("sendMessage", chat_id=chat_id, text="تمام (اتعمل في %d ثانية، مدة النتيجة %.1f ثانية). تحب تعمل حاجة تانية على نفس الفيديو؟" % (round(el), _od), reply_markup=vd_ops_kb())
     finally:
         for p_ in (src, out):
             if p_:

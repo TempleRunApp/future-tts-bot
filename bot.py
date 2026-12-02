@@ -4324,8 +4324,8 @@ AI_ENGS = {
 }
 AI_ENG_NOTE = ("محركات الدردشة المتاحة (كلها مجانية):\n"
   "Gemini: بمفتاحك من /keys، بيفهم الرسائل الصوتية كمان.\n"
-  "ChatGPT: من غير مفتاح، بنص بس، ليه حد يومي.\n"
-  "GPT-OSS 120B و GPT-OSS 20B و Qwen 3.8 و ALLaM: مجانية للكل بنص بس (لو عندك مفتاح Groq في /keys بتستخدمه هو).\n"
+  "ChatGPT: من غير مفتاح، ليه حد يومي. لو بعتله رسالة صوتية بيرد بصوت.\n"
+  "GPT-OSS 120B و GPT-OSS 20B و Qwen 3.8 و ALLaM: مجانية للكل، بالنص أو بالرسائل الصوتية (بيرد بصوت لو بعتله صوت). لو عندك مفتاح Groq في /keys بتستخدمه هو.\n"
   "المحركات الجديدة بتتضاف لما يتوفر ليها طريق مجاني ثابت.\nكل مستخدم ليه حد يومي، ولو محرك وقف بيتخفى لوحده.\n\nاختار المحرك:")
 def ai_eng_kb():
     its = [{"text": v[0], "callback_data": "ae:" + k} for k, v in AI_ENGS.items() if k == "g" or k == "o" and k not in AO_OFF or ao_live(k) or (v[1] == "groq" and k not in AO_OFF)]
@@ -4395,7 +4395,46 @@ def _ao_relay(uid, hist, text, news):
         if rbrk["fails"] >= 4: rbrk["until"] = time.time() + 600; rbrk["fails"] = 0
         raise
     finally: rsem.release()
-def _ai_other(chat_id, uid, mid, text, eng):
+AO_VOICE = os.environ.get("AO_VOICE", "marin")
+AO_VOICE_SUFFIX = "\n\n(رد بجمل قصيرة وطبيعية تصلح للقراءة بصوت عالي، ما تزيدش عن 4 جمل، من غير نجوم أو قوايم أو رموز.)"
+def _ai_other_voice(chat_id, uid, mid, voice, eng):
+    keys = ukey(uid, "q") or AO_GROQ_SHARED
+    if not keys:
+        tg("sendMessage", chat_id=chat_id, text="الرسائل الصوتية لازم أفرغها الأول وده بيحتاج مفتاح Groq المجاني. ابعت رسالة مكتوبة.", reply_to_message_id=mid); return
+    if (voice or {}).get("duration", 0) > 60:
+        tg("sendMessage", chat_id=chat_id, text="الرسالة الصوتية أطول من دقيقة. ابعت رسالة أقصر.", reply_to_message_id=mid); return
+    tg("sendChatAction", chat_id=chat_id, action="typing")
+    try:
+        r = tg("getFile", file_id=voice["file_id"])
+        raw = urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/" + r["result"]["file_path"], timeout=60).read()
+        mp3 = tr_prep(raw)
+    except Exception as e:
+        print("AOV_PREP", str(e)[:120]); tg("sendMessage", chat_id=chat_id, text="ما قدرتش أسمع الرسالة الصوتية دي. جرب تبعتها تاني.", reply_to_message_id=mid); return
+    text = ""
+    for k in keys:
+        try:
+            text, _l = tr_groq(k, mp3)
+            if text: break
+        except Exception as e: print("AOV_STT", str(e)[:100])
+    if not text or len(text) < 2:
+        tg("sendMessage", chat_id=chat_id, text="ما فهمتش الرسالة الصوتية. جرب تتكلم أوضح أو ابعت مكتوب.", reply_to_message_id=mid); return
+    return _ai_other(chat_id, uid, mid, text, eng, vo=True)
+def _ai_say_free(chat_id, uid, mid, rep_):
+    spoken = rep_.strip()
+    if len(spoken) > 650:
+        cut = max(spoken.rfind(". ", 0, 650), spoken.rfind("؟", 0, 650), spoken.rfind("\n", 0, 650))
+        spoken = spoken[:cut + 1] if cut > 200 else spoken[:650]
+    why = rly_ok(uid, len(spoken))
+    if why: return False
+    tg("sendChatAction", chat_id=chat_id, action="record_voice")
+    try:
+        raw, mime = rly_tts(spoken, AO_VOICE)
+        data = to_ogg(raw, mime)
+        rly_add(uid, len(spoken))
+        tg_voice(chat_id, data, spoken[:900], mid, "ogg", "audio/ogg"); return True
+    except Exception as e:
+        print("AOV_TTS", str(e)[:120]); return False
+def _ai_other(chat_id, uid, mid, text, eng, vo=False):
     s = st(uid); spec = AI_ENGS[eng]
     if text is None or text == "\x00DOC":
         tg("sendMessage", chat_id=chat_id, text="المحرك ده بياخد نص بس. ابعت رسالة مكتوبة، أو غير المحرك لـ Gemini من قسم الذكاء الاصطناعي لو عايز ترسل صوت.", reply_to_message_id=mid); return
@@ -4418,14 +4457,14 @@ def _ai_other(chat_id, uid, mid, text, eng):
             rep_ = None; _last = None; _used = eng
             for _k in _chain:
                 try:
-                    rep_ = _ao_groq(uid, AI_ENGS[_k][2], hist, text, nw); _used = _k; ao_fail(_k, True); break
+                    rep_ = _ao_groq(uid, AI_ENGS[_k][2], hist, text + (AO_VOICE_SUFFIX if vo else ""), nw); _used = _k; ao_fail(_k, True); break
                 except RuntimeError as _e:
                     _last = _e
                     if str(_e) not in ("nokey", "badkey"): ao_fail(_k, False)
             if rep_ is None: raise _last or RuntimeError("fail")
             if _used != eng: rep_ = rep_ + "\n\n(رد من " + AI_ENGS[_used][0].split(" (")[0] + " لأن المحرك المختار مشغول دلوقتي.)"
         else:
-            rep_ = _ao_relay(uid, hist, text, nw); ao_fail(eng, True)
+            rep_ = _ao_relay(uid, hist, text + (AO_VOICE_SUFFIX if vo else ""), nw); ao_fail(eng, True)
         if not _own: ao_use["u"][uid] = _ao_count(uid) + 1; ao_g["n"] += 1
     except RuntimeError as e:
         w = str(e)
@@ -4435,11 +4474,14 @@ def _ai_other(chat_id, uid, mid, text, eng):
     rep_ = ai_clean(rep_)
     h = (s.get("aihist") or []) + [{"u": text[:600], "m": rep_[:900]}]
     s["aihist"] = h[-AI_TURNS:]; s["aichat_at"] = time.time(); save()
+    if vo and _ai_say_free(chat_id, uid, mid, rep_): return
     tg("sendMessage", chat_id=chat_id, text=rep_, reply_to_message_id=mid)
 def ai_handle(chat_id, uid, mid, text=None, voice=None):
     eng = st(uid).get("aieng") or "g"
     if eng not in AI_ENGS: eng = "g"
-    if eng != "g": return _ai_other(chat_id, uid, mid, text, eng)
+    if eng != "g":
+        if voice is not None and text is None: return _ai_other_voice(chat_id, uid, mid, voice, eng)
+        return _ai_other(chat_id, uid, mid, text, eng)
     _AIL.mode = "voice" if voice is not None else "text"
     return _ai_handle_g(chat_id, uid, mid, text=text, voice=voice)
 
@@ -5049,7 +5091,7 @@ def on_cb(q):
             if not st(uid).get("chosen"):
                 tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
             st(uid)["aieng"] = _e; img_stop(uid); ai_start(uid)
-            tg("sendMessage", chat_id=chat_id, text="دردشة مع " + AI_ENGS[_e][0] + " شغالة. ابعت رسالة مكتوبة. للرد بصوت أو بالرسائل الصوتية استخدم Gemini.\nلإنهاء الدردشة اضغط الزر تحت أو ابعت /stop.", reply_markup={"inline_keyboard":[[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}); return
+            tg("sendMessage", chat_id=chat_id, text="دردشة مع " + AI_ENGS[_e][0] + " شغالة. ابعت رسالة مكتوبة أو رسالة صوتية، ولو بعت صوت هرد عليك بصوت.\nلإنهاء الدردشة اضغط الزر تحت أو ابعت /stop.", reply_markup={"inline_keyboard":[[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}); return
     if d == "avm":
         tg("sendMessage", chat_id=chat_id, text="صوت الدردشة الحالي: %s. اختار صوت جيمناي:" % ai_voice(uid), reply_markup=ai_voice_kb()); return
     if d.startswith("av:") and d[3:] in VOICES:

@@ -3055,7 +3055,7 @@ def ai_say(chat_id, uid, mid, reply):
     tg("sendMessage", chat_id=chat_id, text="ViSCO-Ai كمان مش متاح دلوقتي، دي إجابة جيمناي مكتوبة:\\n\\n" + reply, reply_to_message_id=mid)
 
 def ai_menu_kb():
-    return {"inline_keyboard":[[{"text":"دردشة مع جيمناي","callback_data":"aic"}],[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
+    return {"inline_keyboard":[[{"text":"دردشة مع جيمناي","callback_data":"aic"}],[{"text":"محركات دردشة تانية (ChatGPT وغيره)","callback_data":"aie"}],[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
 def ai_stop_kb():
     return {"inline_keyboard":[[{"text":"تغيير صوت الدردشة","callback_data":"avm"}],[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}
 def ai_on(uid):
@@ -4223,9 +4223,9 @@ def ai_call(keys, hist, text=None, audio=None, mime="audio/ogg", news=""):
     else:
         cur = [{"text":text}]
     contents.append({"role":"user","parts":cur})
-    body = {"systemInstruction":{"parts":[{"text":AI_SYS + ("\n\n" + news if news else "")}]},
+    body = {"systemInstruction":{"parts":[{"text":_ai_sys() + ("\n\n" + news if news else "")}]},
             "contents":contents,
-            "generationConfig":{"responseMimeType":"application/json",
+            "generationConfig":{"maxOutputTokens":3000,"responseMimeType":"application/json",
                 "responseSchema":{"type":"OBJECT","properties":{"transcript":{"type":"STRING"},"reply":{"type":"STRING"}},"required":["transcript","reply"]}}}
     seen = set(); quota = 0; bad = 0; n = 0
     _gc = body["generationConfig"]; _gc["thinkingConfig"] = {"thinkingLevel": "minimal"}
@@ -4263,8 +4263,8 @@ def ai_call(keys, hist, text=None, audio=None, mime="audio/ogg", news=""):
     raise RuntimeError("fail")
 def ai_clean(t):
     t = _re_em.sub(r"[\*\#`_\[\]]+", "", t or "")
-    return t.strip()[:1500]
-def ai_handle(chat_id, uid, mid, text=None, voice=None):
+    return t.strip()[:3800]
+def _ai_handle_g(chat_id, uid, mid, text=None, voice=None):
     s = st(uid)
     keys = ukey(uid, "g")
     if not keys:
@@ -4295,12 +4295,122 @@ def ai_handle(chat_id, uid, mid, text=None, voice=None):
         return
     reply = ai_clean(reply)
     umsg = (text if audio is None else tr) or "(رسالة صوتية)"
-    h = (s.get("aihist") or []) + [{"u": umsg[:600], "m": reply[:600]}]
+    h = (s.get("aihist") or []) + [{"u": umsg[:600], "m": reply[:900]}]
     s["aihist"] = h[-AI_TURNS:]; s["aichat_at"] = time.time(); save()
     if voice is None:
         tg("sendMessage", chat_id=chat_id, text=reply, reply_to_message_id=mid)
     else:
         ai_say(chat_id, uid, mid, reply)
+
+# ---- v112: detailed chat answers + extra chat engines (free). Remove an engine from AI_ENGS if it dies. ----
+_AIL = threading.local()
+_AI_TAIL = AI_SYS[AI_SYS.index("لو في قسم"):]
+AI_SYS_D = ("انت مساعد ودود جوه بوت تقنيات المستقبل. بنفس لغة ولهجة المستخدم (لو بيتكلم مصري رد بالمصري). "
+            "لو المستخدم قال موضوع أو سأل عن حاجة أو طلب شرح، جاوب بالتفصيل الكامل: مقدمة قصيرة، وبعدين الشرح كله في فقرات واضحة ومترتبة، بالأمثلة والأرقام والمعلومات المهمة، وخاتمة لو تنفع. الإجابة الطويلة والكاملة مطلوبة هنا ومش عيب. "
+            "لو الرسالة سلام أو كلام عادي أو سؤال بسيط جدا، رد رد قصير وطبيعي. "
+            "اكتب نص عادي من غير ماركداون ولا نجوم ولا هاشتاج ولا ايموجي. لو في ترتيب استخدم كلمات زي أولا وثانيا في جمل عادية. اكتب الأرقام بشكل يتقري بسهولة. " + _AI_TAIL)
+AI_SYS_V = ("انت مساعد صوتي ودود جوه بوت تقنيات المستقبل. ردك هيتقري بصوت. بنفس لغة ولهجة المستخدم (لو بيتكلم مصري رد بالمصري). "
+            "لو المستخدم سأل عن موضوع أو طلب شرح، اشرح كويس بتفاصيل مفيدة في حدود ستة لتمانية جمل متصلة. لو الكلام عادي أو سؤال بسيط، رد جملة أو جملتين. "
+            "من غير رموز ولا ماركداون ولا ايموجي ولا قوايم. اكتب الأرقام بشكل يتقري بسهولة. " + _AI_TAIL)
+def _ai_sys(): return AI_SYS_V if getattr(_AIL, "mode", "text") == "voice" else AI_SYS_D
+
+AI_ENGS = {
+    "g": ("Gemini (مفتاحك)", "gemini", ""),
+    "o": ("ChatGPT (OpenAI، من غير مفتاح)", "relay", ""),
+    "q1": ("GPT-OSS 120B (نموذج OpenAI المفتوح، عبر Groq)", "groq", "openai/gpt-oss-120b"),
+    "q2": ("GPT-OSS 20B (OpenAI المفتوح، عبر Groq)", "groq", "openai/gpt-oss-20b"),
+    "q3": ("Qwen 3.8 27B (عبر Groq)", "groq", "qwen/qwen3.8-27b"),
+    "q4": ("ALLaM 7B (نموذج عربي، عبر Groq)", "groq", "allam-2-7b"),
+}
+AI_ENG_NOTE = ("محركات الدردشة المتاحة (كلها مجانية):\n"
+  "Gemini: بمفتاحك من /keys، بيفهم الرسائل الصوتية كمان.\n"
+  "ChatGPT: من غير مفتاح، بنص بس، ليه حد يومي.\n"
+  "GPT-OSS 120B و GPT-OSS 20B و Qwen 3.8 و ALLaM: بتشتغل على مفتاح Groq المجاني بتاعك من /keys، بنص بس.\n"
+  "DeepSeek وكلود وغيرهم: مفيش طريق مجاني ثابت شغال دلوقتي، فمش متضافين.\n\nاختار المحرك:")
+def ai_eng_kb():
+    its = [{"text": v[0], "callback_data": "ae:" + k} for k, v in AI_ENGS.items()]
+    return {"inline_keyboard": [[i] for i in its] + [[{"text": "رجوع", "callback_data": "ai"}]]}
+AO_USER_Q = int(os.environ.get("AO_USER_DAILY", "30"))
+ao_use = {"day": "", "u": {}}
+def _ao_count(uid):
+    d = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7200))
+    if ao_use["day"] != d: ao_use.update(day=d, u={})
+    return ao_use["u"].get(uid, 0)
+def _ao_msgs(eng, hist, text, news):
+    sysm = AI_SYS_D + ("\n\n" + news if news else "")
+    m = [{"role": "system", "content": sysm}]
+    for h in hist:
+        m.append({"role": "user", "content": h["u"]}); m.append({"role": "assistant", "content": h["m"]})
+    m.append({"role": "user", "content": text})
+    return m
+def _ao_groq(uid, model, hist, text, news):
+    keys = ukey(uid, "q")
+    if not keys: raise RuntimeError("nokey")
+    body = {"model": model, "messages": _ao_msgs("q", hist, text, news), "max_tokens": 2500}
+    if "gpt-oss" in model: body["reasoning_effort"] = "low"
+    quota = 0; bad = 0
+    for k in keys:
+        r = urllib.request.Request("https://api.groq.com/openai/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json", "Authorization": "Bearer " + k, "User-Agent": "Mozilla/5.0"})
+        try:
+            j = json.load(urllib.request.urlopen(r, timeout=70))
+            t = _re.sub(r"<think>.*?</think>", "", j["choices"][0]["message"].get("content") or "", flags=_re.S).strip()
+            if t: return t
+        except urllib.error.HTTPError as e:
+            print("AO_GROQ_ERR", model, e.code)
+            if e.code == 429: quota += 1
+            elif e.code in (401, 403): bad += 1
+        except Exception as e:
+            print("AO_GROQ_ERR", model, str(e)[:120])
+    if quota: raise RuntimeError("quota")
+    if bad: raise RuntimeError("badkey")
+    raise RuntimeError("fail")
+def _ao_relay(uid, hist, text, news):
+    why = rly_ok(uid, len(text))
+    if why: raise RuntimeError("off")
+    conv = "".join("المستخدم: %s\nالمساعد: %s\n" % (h["u"][:200], h["m"][:300]) for h in hist[-2:])
+    prompt = ("جاوب بنفس لغة ولهجة المستخدم. لو سأل عن موضوع اشرحه في فقرتين أو تلات، لو الكلام عادي رد قصير. من غير رموز ولا ماركداون.\n" + ("المحادثة السابقة:\n" + conv if conv else "") + "المستخدم: " + text)
+    body = json.dumps({"prompt": prompt[:1500], "voice": "coral", "format": "wav", "stream": False}).encode()
+    if not rsem.acquire(timeout=25): raise RuntimeError("busy")
+    try:
+        r = urllib.request.Request(RLY_URL, body, {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
+        j = json.loads(urllib.request.urlopen(r, timeout=45).read().decode("utf-8", "replace"))
+        t = (j.get("transcript") or "").strip()
+        if len(t) < 2: raise RuntimeError("empty")
+        rly_add(uid, len(text)); rbrk["fails"] = 0
+        return t
+    except Exception:
+        rbrk["fails"] += 1
+        if rbrk["fails"] >= 4: rbrk["until"] = time.time() + 600; rbrk["fails"] = 0
+        raise
+    finally: rsem.release()
+def _ai_other(chat_id, uid, mid, text, eng):
+    s = st(uid); spec = AI_ENGS[eng]
+    if text is None or text == "\x00DOC":
+        tg("sendMessage", chat_id=chat_id, text="المحرك ده بياخد نص بس. ابعت رسالة مكتوبة، أو غير المحرك لـ Gemini من قسم الذكاء الاصطناعي لو عايز ترسل صوت.", reply_to_message_id=mid); return
+    if spec[1] == "relay" and _ao_count(uid) >= AO_USER_Q:
+        tg("sendMessage", chat_id=chat_id, text="خلص حدك اليومي من ChatGPT. جرب بكرة، أو اختار محرك تاني.", reply_to_message_id=mid); return
+    tg("sendChatAction", chat_id=chat_id, action="typing")
+    try:
+        nw = news_context(text)
+        hist = s.get("aihist") or []
+        if spec[1] == "groq": rep_ = _ao_groq(uid, spec[2], hist, text, nw)
+        else: rep_ = _ao_relay(uid, hist, text, nw)
+        if spec[1] == "relay": ao_use["u"][uid] = _ao_count(uid) + 1
+    except RuntimeError as e:
+        w = str(e)
+        msg = {"nokey": "المحرك ده بيحتاج مفتاح Groq المجاني بتاعك. افتح /keys وضيفه (مجاني من console.groq.com).", "quota": "الحد المجاني لمفتاح Groq خلص دلوقتي، استنى شوية وجرب تاني.",
+               "badkey": "مفتاح Groq مش شغال، راجعه من /keys.", "off": "ChatGPT مش متاح دلوقتي أو خلص حده، جرب محرك تاني."}.get(w, spec[0] + " مردش دلوقتي، جرب تاني بعد شوية أو اختار محرك تاني.")
+        tg("sendMessage", chat_id=chat_id, text=msg, reply_to_message_id=mid); return
+    rep_ = ai_clean(rep_)
+    h = (s.get("aihist") or []) + [{"u": text[:600], "m": rep_[:900]}]
+    s["aihist"] = h[-AI_TURNS:]; s["aichat_at"] = time.time(); save()
+    tg("sendMessage", chat_id=chat_id, text=rep_, reply_to_message_id=mid)
+def ai_handle(chat_id, uid, mid, text=None, voice=None):
+    eng = st(uid).get("aieng") or "g"
+    if eng not in AI_ENGS: eng = "g"
+    if eng != "g": return _ai_other(chat_id, uid, mid, text, eng)
+    _AIL.mode = "voice" if voice is not None else "text"
+    return _ai_handle_g(chat_id, uid, mid, text=text, voice=voice)
 
 pend = {}
 plock = threading.Lock()
@@ -4628,7 +4738,19 @@ def on_cb(q):
             tg("sendMessage", chat_id=chat_id, text=AI_NOKEY, reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
         if not st(uid).get("chosen"):
             tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
-        img_stop(uid); ai_start(uid); tg("sendMessage", chat_id=chat_id, text=AI_INTRO, reply_markup=ai_stop_kb()); return
+        st(uid)["aieng"] = "g"; img_stop(uid); ai_start(uid); tg("sendMessage", chat_id=chat_id, text=AI_INTRO, reply_markup=ai_stop_kb()); return
+    if d == "aie":
+        tg("sendMessage", chat_id=chat_id, text=AI_ENG_NOTE, reply_markup=ai_eng_kb()); return
+    if d.startswith("ae:") and d[3:] in AI_ENGS:
+        _e = d[3:]
+        if _e == "g": st(uid)["aieng"] = "g"; save(); d = "aic"
+        else:
+            if AI_ENGS[_e][1] == "groq" and not ukey(uid, "q"):
+                tg("sendMessage", chat_id=chat_id, text="المحرك ده بيشتغل على مفتاح Groq المجاني بتاعك. اضغط مفاتيحي وضيف المفتاح (مجاني من console.groq.com)، وبعدين اختاره تاني.", reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
+            if not st(uid).get("chosen"):
+                tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
+            st(uid)["aieng"] = _e; img_stop(uid); ai_start(uid)
+            tg("sendMessage", chat_id=chat_id, text="دردشة مع " + AI_ENGS[_e][0] + " شغالة. ابعت رسالة مكتوبة. للرد بصوت أو بالرسائل الصوتية استخدم Gemini.\nلإنهاء الدردشة اضغط الزر تحت أو ابعت /stop.", reply_markup={"inline_keyboard":[[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}); return
     if d == "avm":
         tg("sendMessage", chat_id=chat_id, text="صوت الدردشة الحالي: %s. اختار صوت جيمناي:" % ai_voice(uid), reply_markup=ai_voice_kb()); return
     if d.startswith("av:") and d[3:] in VOICES:

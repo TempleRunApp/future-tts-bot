@@ -4324,14 +4324,14 @@ AI_ENGS = {
     "q2": ("GPT-OSS 20B (OpenAI المفتوح، عبر Groq)", "groq", "openai/gpt-oss-20b"),
     "q3": ("Qwen 3.8 27B (عبر Groq)", "groq", "qwen/qwen3.8-27b"),
     "q4": ("ALLaM 7B (نموذج عربي، عبر Groq)", "groq", "allam-2-7b"),
-    "x1": ("ch.at (خدمة عامة مجانية، غير رسمي)", "pub", "https://ch.at/v1/chat/completions|"),
-    "x2": ("Pollinations GPT (عام ومجاني، غير رسمي)", "pub", "https://text.pollinations.ai/openai|openai-fast"),
+    "x1": ("ch.at (خدمة عامة مجانية)", "pub", "https://ch.at/v1/chat/completions|"),
+    "x2": ("Pollinations GPT (عام ومجاني)", "pub", "https://text.pollinations.ai/openai|openai-fast"),
 }
 AI_ENG_NOTE = ("محركات الدردشة المتاحة (كلها مجانية):\n"
   "Gemini: بمفتاحك من /keys، بيفهم الرسائل الصوتية كمان.\n"
   "ChatGPT: من غير مفتاح، ليه حد يومي. لو بعتله رسالة صوتية بيرد بصوت.\n"
   "GPT-OSS 120B و GPT-OSS 20B و Qwen 3.8 و ALLaM: مجانية للكل، بالنص أو بالرسائل الصوتية (بيرد بصوت لو بعتله صوت). لو عندك مفتاح Groq في /keys بتستخدمه هو.\n"
-  "ch.at و Pollinations: خدمات عامة مجانية غير رسمية، ممكن تبطئ أو تقف، ولو وقفت بتتخفى لوحدها.\nالمحركات الجديدة بتتضاف لما يتوفر ليها طريق مجاني ثابت.\nكل مستخدم ليه حد يومي، ولو محرك وقف بيتخفى لوحده.\n\nاختار المحرك:")
+  "ch.at و Pollinations: خدمات عامة مجانية، ممكن تبطئ أو تقف، ولو وقفت بتتخفى لوحدها.\nالمحركات الجديدة بتتضاف لما يتوفر ليها طريق مجاني ثابت.\nكل مستخدم ليه حد يومي، ولو محرك وقف بيتخفى لوحده.\n\nاختار المحرك:")
 def ai_eng_kb():
     its = [{"text": v[0], "callback_data": "ae:" + k} for k, v in AI_ENGS.items() if k == "g" or k == "o" and k not in AO_OFF or ao_live(k) or (v[1] == "groq" and k not in AO_OFF)]
     return {"inline_keyboard": [[i] for i in its] + [[{"text": "رجوع", "callback_data": "lp:0"}]]}

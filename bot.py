@@ -4325,10 +4325,10 @@ AI_ENGS = {
 AI_ENG_NOTE = ("محركات الدردشة المتاحة (كلها مجانية):\n"
   "Gemini: بمفتاحك من /keys، بيفهم الرسائل الصوتية كمان.\n"
   "ChatGPT: من غير مفتاح، بنص بس، ليه حد يومي.\n"
-  "GPT-OSS 120B و GPT-OSS 20B و Qwen 3.8 و ALLaM: بتشتغل على مفتاح Groq المجاني بتاعك من /keys، بنص بس.\n"
-  "DeepSeek وكلود وغيرهم: مفيش طريق مجاني ثابت شغال دلوقتي، فمش متضافين.\n\nاختار المحرك:")
+  "GPT-OSS 120B و GPT-OSS 20B و Qwen 3.8 و ALLaM: مجانية للكل بنص بس (لو عندك مفتاح Groq في /keys بتستخدمه هو).\n"
+  "المحركات الجديدة بتتضاف لما يتوفر ليها طريق مجاني ثابت.\nكل مستخدم ليه حد يومي، ولو محرك وقف بيتخفى لوحده.\n\nاختار المحرك:")
 def ai_eng_kb():
-    its = [{"text": v[0], "callback_data": "ae:" + k} for k, v in AI_ENGS.items()]
+    its = [{"text": v[0], "callback_data": "ae:" + k} for k, v in AI_ENGS.items() if k == "g" or k == "o" and k not in AO_OFF or ao_live(k) or (v[1] == "groq" and k not in AO_OFF)]
     return {"inline_keyboard": [[i] for i in its] + [[{"text": "رجوع", "callback_data": "lp:0"}]]}
 AO_USER_Q = int(os.environ.get("AO_USER_DAILY", "30"))
 ao_use = {"day": "", "u": {}}
@@ -4343,10 +4343,22 @@ def _ao_msgs(eng, hist, text, news):
         m.append({"role": "user", "content": h["u"]}); m.append({"role": "assistant", "content": h["m"]})
     m.append({"role": "user", "content": text})
     return m
+AO_GROQ_SHARED = [k.strip() for k in os.environ.get("GROQ_CHAT_KEY", "").split(",") if k.strip()]
+AO_OFF = set(x.strip() for x in os.environ.get("AO_OFF", "").split(",") if x.strip())
+AO_BRK = {}
+AO_GLOBAL_Q = int(os.environ.get("AO_GLOBAL_DAILY", "600"))
+ao_g = {"day": "", "n": 0}
+def ao_live(k):
+    return k in AI_ENGS and k not in AO_OFF and time.time() >= AO_BRK.get(k, {}).get("until", 0) and (AI_ENGS[k][1] != "groq" or AO_GROQ_SHARED)
+def ao_fail(k, ok):
+    b = AO_BRK.setdefault(k, {"f": 0, "until": 0})
+    if ok: b["f"] = 0; return
+    b["f"] += 1
+    if b["f"] >= 3: b["until"] = time.time() + 900; b["f"] = 0
 def _ao_groq(uid, model, hist, text, news):
-    keys = ukey(uid, "q")
+    keys = ukey(uid, "q") or AO_GROQ_SHARED
     if not keys: raise RuntimeError("nokey")
-    body = {"model": model, "messages": _ao_msgs("q", hist, text, news), "max_tokens": 2500}
+    body = {"model": model, "messages": _ao_msgs("q", hist, text, news), "max_tokens": 1600}
     if "gpt-oss" in model: body["reasoning_effort"] = "low"
     quota = 0; bad = 0
     for k in keys:
@@ -4387,15 +4399,34 @@ def _ai_other(chat_id, uid, mid, text, eng):
     s = st(uid); spec = AI_ENGS[eng]
     if text is None or text == "\x00DOC":
         tg("sendMessage", chat_id=chat_id, text="المحرك ده بياخد نص بس. ابعت رسالة مكتوبة، أو غير المحرك لـ Gemini من قسم الذكاء الاصطناعي لو عايز ترسل صوت.", reply_to_message_id=mid); return
-    if spec[1] == "relay" and _ao_count(uid) >= AO_USER_Q:
-        tg("sendMessage", chat_id=chat_id, text="خلص حدك اليومي من ChatGPT. جرب بكرة، أو اختار محرك تاني.", reply_to_message_id=mid); return
+    _own = bool(spec[1] == "groq" and ukey(uid, "q"))
+    _d = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7200))
+    if ao_g["day"] != _d: ao_g.update(day=_d, n=0)
+    if not _own and spec[1] != "gemini":
+        if _ao_count(uid) >= AO_USER_Q:
+            tg("sendMessage", chat_id=chat_id, text="خلص حدك اليومي من الدردشة المجانية (%d رسالة). بيتجدد بكرة. تقدر تستخدم جيمناي بمفتاحك أو تضيف مفتاح Groq من /keys." % AO_USER_Q, reply_to_message_id=mid); return
+        if AO_GLOBAL_Q and ao_g["n"] >= AO_GLOBAL_Q:
+            tg("sendMessage", chat_id=chat_id, text="الدردشة المجانية وصلت حدها اليومي للبوت كله. جرب بكرة أو استخدم جيمناي بمفتاحك.", reply_to_message_id=mid); return
+    if eng in AO_OFF or not ao_live(eng) and spec[1] == "groq":
+        tg("sendMessage", chat_id=chat_id, text="المحرك ده مش متاح دلوقتي. اختار محرك تاني من الدردشة مع الذكاء الاصطناعي.", reply_to_message_id=mid); return
     tg("sendChatAction", chat_id=chat_id, action="typing")
     try:
         nw = news_context(text)
         hist = s.get("aihist") or []
-        if spec[1] == "groq": rep_ = _ao_groq(uid, spec[2], hist, text, nw)
-        else: rep_ = _ao_relay(uid, hist, text, nw)
-        if spec[1] == "relay": ao_use["u"][uid] = _ao_count(uid) + 1
+        if spec[1] == "groq":
+            _chain = [eng] + [k for k, v in AI_ENGS.items() if v[1] == "groq" and k != eng and ao_live(k)]
+            rep_ = None; _last = None; _used = eng
+            for _k in _chain:
+                try:
+                    rep_ = _ao_groq(uid, AI_ENGS[_k][2], hist, text, nw); _used = _k; ao_fail(_k, True); break
+                except RuntimeError as _e:
+                    _last = _e
+                    if str(_e) not in ("nokey", "badkey"): ao_fail(_k, False)
+            if rep_ is None: raise _last or RuntimeError("fail")
+            if _used != eng: rep_ = rep_ + "\n\n(رد من " + AI_ENGS[_used][0].split(" (")[0] + " لأن المحرك المختار مشغول دلوقتي.)"
+        else:
+            rep_ = _ao_relay(uid, hist, text, nw); ao_fail(eng, True)
+        if not _own: ao_use["u"][uid] = _ao_count(uid) + 1; ao_g["n"] += 1
     except RuntimeError as e:
         w = str(e)
         msg = {"nokey": "المحرك ده بيحتاج مفتاح Groq المجاني بتاعك. افتح /keys وضيفه (مجاني من console.groq.com).", "quota": "الحد المجاني لمفتاح Groq خلص دلوقتي، استنى شوية وجرب تاني.",
@@ -4562,6 +4593,13 @@ def on_message(m):
             threading.Thread(target=lambda: tg("sendMessage", chat_id=chat_id, text=ffinfo_text()[:3900]), daemon=True).start()
     elif cmd in ("/contact","/support"): tg("sendMessage", chat_id=chat_id, text=CONTACT_TEXT, reply_markup=contact_kb())
     elif cmd in ("/keys","/key","/mykeys"): tg("sendMessage", chat_id=chat_id, text=keys_text(uid), reply_markup=keys_kb(uid))
+    elif cmd == "/engine":
+        if is_owner(uid):
+            _a = (m.get("text") or "").split()[1:]
+            if len(_a) == 2 and _a[0] in ("on", "off") and _a[1] in AI_ENGS:
+                (AO_OFF.discard if _a[0] == "on" else AO_OFF.add)(_a[1])
+                AO_BRK.pop(_a[1], None)
+            tg("sendMessage", chat_id=chat_id, text="محركات الدردشة:\n" + "\n".join("%s %s [%s]" % (k, v[0], "مقفول" if k in AO_OFF else "شغال") for k, v in AI_ENGS.items()) + "\nللتحكم: /engine off q3 أو /engine on q3 (مؤقت لحد إعادة التشغيل، وللدايم AO_OFF في الإعدادات).")
     elif cmd in ("/chat","/ask"): tg("sendMessage", chat_id=chat_id, text=AI_ENG_NOTE, reply_markup=ai_eng_kb())
     elif cmd == "/ai": tg("sendMessage", chat_id=chat_id, text=AI_MENU_TEXT, reply_markup=ai_menu_kb())
     elif cmd == "/aivoice": tg("sendMessage", chat_id=chat_id, text="صوت الدردشة الحالي: %s. اختار صوت جيمناي:" % ai_voice(uid), reply_markup=ai_voice_kb())
@@ -4780,7 +4818,7 @@ def on_cb(q):
         _e = d[3:]
         if _e == "g": st(uid)["aieng"] = "g"; save(); d = "aic"
         else:
-            if AI_ENGS[_e][1] == "groq" and not ukey(uid, "q"):
+            if AI_ENGS[_e][1] == "groq" and not ukey(uid, "q") and not AO_GROQ_SHARED:
                 tg("sendMessage", chat_id=chat_id, text="المحرك ده بيشتغل على مفتاح Groq المجاني بتاعك. اضغط مفاتيحي وضيف المفتاح (مجاني من console.groq.com)، وبعدين اختاره تاني.", reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
             if not st(uid).get("chosen"):
                 tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return

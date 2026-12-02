@@ -3055,7 +3055,7 @@ def ai_say(chat_id, uid, mid, reply):
     tg("sendMessage", chat_id=chat_id, text="ViSCO-Ai كمان مش متاح دلوقتي، دي إجابة جيمناي مكتوبة:\\n\\n" + reply, reply_to_message_id=mid)
 
 def ai_menu_kb():
-    return {"inline_keyboard":[[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
+    return {"inline_keyboard":[[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"تعديل فيديو","callback_data":"avd"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
 def ai_stop_kb():
     return {"inline_keyboard":[[{"text":"تغيير صوت الدردشة","callback_data":"avm"}],[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}
 def ai_on(uid):
@@ -4443,6 +4443,208 @@ def ai_handle(chat_id, uid, mid, text=None, voice=None):
     _AIL.mode = "voice" if voice is not None else "text"
     return _ai_handle_g(chat_id, uid, mid, text=text, voice=voice)
 
+# ---- v116: video editing (free, own code, ffmpeg on the server) ----
+import shutil
+VD_MAXMB = 20
+VD_TTL = 1800
+VD_DAILY = int(os.environ.get("VD_DAILY", "12"))
+VD_SMALL_MAXSEC = 45
+VD_LOCK = threading.Lock()
+VD_CTX = {}
+VD_COUNT = {}
+VD_INTRO = ("تعديل الفيديو (مجاني).\nابعت فيديو (لحد 20 ميجا) وبعدها اختار اللي عايزه:\n"
+            "• تنضيف الصوت: بيشيل الهسهسة ويعدل علو الصوت، والصورة زي ما هي من غير ما تتأثر.\n"
+            "• استخراج الصوت: ملف mp3.\n• كتم الصوت.\n• قص: بتحدد البداية والنهاية.\n"
+            "• تصغير الحجم: لمقاطع لحد 45 ثانية.\n"
+            "السيرفر مجاني وبطيء، فبيشتغل على مقطع واحد في المرة. بتتبعتلك النتيجة جاهزة.")
+def vd_kb():
+    return {"inline_keyboard": [[{"text": "إنهاء تعديل الفيديو", "callback_data": "aixv"}]]}
+def vd_ops_kb():
+    return {"inline_keyboard": [[{"text": "تنضيف الصوت", "callback_data": "vo:clean"}, {"text": "استخراج الصوت mp3", "callback_data": "vo:aud"}],
+                                [{"text": "كتم الصوت", "callback_data": "vo:mute"}, {"text": "قص", "callback_data": "vo:trim"}],
+                                [{"text": "تصغير الحجم", "callback_data": "vo:small"}],
+                                [{"text": "إنهاء تعديل الفيديو", "callback_data": "aixv"}]]}
+def vd_on(uid):
+    s = st(uid)
+    if not s.get("aivd"): return False
+    t = float(s.get("aivd_at") or 0)
+    if time.time() - t > VD_TTL:
+        s["aivd"] = False; save(); return False
+    for k in ("aitr_at", "aitl_at", "aicr_at", "aidesc_at", "aiimg_at", "aimus_at", "aichat_at"):
+        if float(s.get(k) or 0) > t and s.get(k[:-3]): return False
+    return True
+def vd_start(uid):
+    s = st(uid)
+    for k in ("aitr", "aitl", "aicr", "aidesc", "aiimg", "aimus", "aichat"): s[k] = False
+    s.pop("aihist", None); s.pop("aichat_at", None)
+    s["aivd"] = True; s["aivd_at"] = time.time(); save()
+def vd_stop(uid):
+    s = st(uid); s["aivd"] = False; s.pop("aivd_at", None); save()
+    c = VD_CTX.pop(uid, None)
+def vd_media_of(m):
+    for key_ in ("video", "animation", "video_note"):
+        v = m.get(key_)
+        if v: return (v["file_id"], v.get("file_size", 0), v.get("duration", 0))
+    d = m.get("document")
+    if d and (d.get("mime_type") or "").lower().startswith("video/"): return (d["file_id"], d.get("file_size", 0), 0)
+    return None
+def vd_probe(path):
+    p = subprocess.run(["ffmpeg", "-hide_banner", "-i", path], capture_output=True, timeout=60, text=True)
+    t = p.stderr or ""
+    mm = re.search(r"Duration: (\d+):(\d+):(\d+(?:\.\d+)?)", t)
+    dur = (int(mm.group(1)) * 3600 + int(mm.group(2)) * 60 + float(mm.group(3))) if mm else 0.0
+    return {"dur": dur, "audio": bool(re.search(r"Stream #.*Audio:", t)), "video": bool(re.search(r"Stream #.*Video:", t))}
+def vd_parse_time(x):
+    x = x.strip().replace("٫", ".").replace(",", ".")
+    x = x.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+    parts = x.split(":")
+    if not 1 <= len(parts) <= 3: raise ValueError
+    v = 0.0
+    for p_ in parts: v = v * 60 + float(p_)
+    return v
+def vd_receive(chat_id, uid, mid, m):
+    kind = vd_media_of(m)
+    fid, size, dur = kind
+    if size and size > VD_MAXMB * 1024 * 1024:
+        tg("sendMessage", chat_id=chat_id, text="الفيديو أكبر من 20 ميجا، وتليجرام بيمنع البوتات تنزل أكبر من كده. ابعت مقطع أقصر أو مضغوط.", reply_to_message_id=mid); return
+    st(uid)["aivd_at"] = time.time()
+    VD_CTX[uid] = {"fid": fid, "size": size, "dur": dur, "at": time.time(), "await": None}
+    tg("sendMessage", chat_id=chat_id, text="استلمت الفيديو. اختار اللي عايزه:", reply_markup=vd_ops_kb(), reply_to_message_id=mid)
+def vd_send_file(chat_id, path, kind, caption, reply_to):
+    b = uuid.uuid4().hex
+    field, method, ctype = {"video": ("video", "sendVideo", "video/mp4"), "audio": ("audio", "sendAudio", "audio/mpeg")}[kind]
+    head = []
+    def f(n, v): head.append(f'--{b}\r\nContent-Disposition: form-data; name="{n}"\r\n\r\n{v}\r\n'.encode())
+    f("chat_id", chat_id); f("caption", caption); f("reply_to_message_id", reply_to); f("allow_sending_without_reply", "true")
+    if kind == "video": f("supports_streaming", "true")
+    data = open(path, "rb").read()
+    fn = "edited.mp4" if kind == "video" else "audio.mp3"
+    body = b"".join(head) + (f'--{b}\r\nContent-Disposition: form-data; name="{field}"; filename="{fn}"\r\nContent-Type: {ctype}\r\n\r\n').encode() + data + f"\r\n--{b}--\r\n".encode()
+    r = urllib.request.Request(API + method, body, {"Content-Type": f"multipart/form-data; boundary={b}"})
+    try: return json.load(urllib.request.urlopen(r, timeout=180))
+    except urllib.error.HTTPError as e:
+        try: return json.load(e)
+        except Exception: return {"ok": False}
+    except Exception as e: return {"ok": False, "err": str(e)}
+def vd_run_op(src, op, info, trim=None):
+    """returns (outpath, kind, caption) or raises RuntimeError(user message)"""
+    out = src + "." + op + (".mp3" if op == "aud" else ".mp4")
+    if op == "clean":
+        if not info["audio"]: raise RuntimeError("الفيديو ده مفيهوش صوت.")
+        a = ["ffmpeg", "-v", "error", "-y", "-i", src, "-map", "0:v:0?", "-map", "0:a:0", "-c:v", "copy", "-af", "highpass=f=70,afftdn=nr=12:nf=-40,loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "44100", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", out]
+        cap, kind = "تم تنضيف الصوت وتعديل علوه. الصورة زي ما هي.", "video"
+    elif op == "aud":
+        if not info["audio"]: raise RuntimeError("الفيديو ده مفيهوش صوت.")
+        a = ["ffmpeg", "-v", "error", "-y", "-i", src, "-vn", "-c:a", "libmp3lame", "-b:a", "128k", out]
+        cap, kind = "الصوت المستخرج من الفيديو.", "audio"
+    elif op == "mute":
+        a = ["ffmpeg", "-v", "error", "-y", "-i", src, "-map", "0:v:0", "-c:v", "copy", "-an", "-movflags", "+faststart", out]
+        cap, kind = "الفيديو من غير صوت.", "video"
+    elif op == "trim":
+        s0, e0 = trim
+        if s0 >= info["dur"] > 0: raise RuntimeError("البداية بعد نهاية الفيديو (مدته %.1f ثانية)." % info["dur"])
+        if e0 <= s0: raise RuntimeError("النهاية لازم تكون بعد البداية.")
+        a = ["ffmpeg", "-v", "error", "-y", "-ss", "%.3f" % s0, "-i", src, "-t", "%.3f" % (e0 - s0), "-c", "copy", "-avoid_negative_ts", "make_zero", "-movflags", "+faststart", out]
+        cap, kind = "تم القص من %s إلى %s. القص بيتم عند أقرب نقطة مفتاحية فممكن يفرق ثانية أو اتنين." % (trim[2], trim[3]), "video"
+    elif op == "small":
+        if info["dur"] > VD_SMALL_MAXSEC: raise RuntimeError("تصغير الحجم متاح للمقاطع لحد %d ثانية بس، لأن السيرفر المجاني بطيء. استخدم القص الأول." % VD_SMALL_MAXSEC)
+        a = ["ffmpeg", "-v", "error", "-y", "-i", src, "-vf", "scale=-2:480", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "30", "-threads", "1", "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", out]
+        cap, kind = "تم تصغير الحجم (480p).", "video"
+    else: raise RuntimeError("عملية مش معروفة.")
+    p = subprocess.run(a, capture_output=True, timeout=420)
+    if p.returncode != 0 or not os.path.exists(out) or os.path.getsize(out) < 500:
+        print("VD_FFMPEG", op, p.returncode, (p.stderr or b"")[-300:])
+        raise RuntimeError("ما قدرتش أعمل العملية دي على الفيديو ده. جرب فيديو تاني.")
+    return out, kind, cap
+def vd_job(chat_id, uid, mid, op, trim=None, local=None):
+    if not VD_LOCK.acquire(blocking=False):
+        tg("sendMessage", chat_id=chat_id, text="السيرفر بيشتغل على فيديو تاني دلوقتي. جرب بعد دقيقة."); return
+    ctx = VD_CTX.get(uid) or {}
+    src = None; out = None; stm = None
+    try:
+        d = time.strftime("%Y-%m-%d")
+        c = VD_COUNT.get(uid)
+        if not c or c[0] != d: c = [d, 0]
+        if c[1] >= VD_DAILY and not is_owner(uid):
+            tg("sendMessage", chat_id=chat_id, text="وصلت حد تعديل الفيديو النهارده (%d عمليات). جرب بكرة." % VD_DAILY); return
+        c[1] += 1; VD_COUNT[uid] = c
+        stm = _mid_of(tg("sendMessage", chat_id=chat_id, text="بشتغل على الفيديو، ممكن ياخد من ثواني لدقائق حسب الطول..."))
+        tg("sendChatAction", chat_id=chat_id, action="upload_video")
+        src = os.path.join(tempfile.gettempdir(), "vd_" + uuid.uuid4().hex)
+        try:
+            r = tg("getFile", file_id=ctx["fid"])
+            with urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/" + r["result"]["file_path"], timeout=120) as rr, open(src, "wb") as ff:
+                shutil.copyfileobj(rr, ff)
+        except Exception:
+            tg("sendMessage", chat_id=chat_id, text="ما قدرتش أنزل الفيديو، ابعته تاني."); return
+        try: info = vd_probe(src)
+        except Exception: info = {"dur": 0, "audio": False, "video": False}
+        if not info["video"]:
+            tg("sendMessage", chat_id=chat_id, text="الملف ده مش فيديو أقدر أقراه."); return
+        t0 = time.time()
+        try: out, kind, cap = vd_run_op(src, op, info, trim)
+        except RuntimeError as e:
+            tg("sendMessage", chat_id=chat_id, text=str(e), reply_markup=vd_ops_kb()); return
+        except subprocess.TimeoutExpired:
+            tg("sendMessage", chat_id=chat_id, text="العملية خدت وقت طويل والسيرفر المجاني وقفها. جرب مقطع أقصر."); return
+        el = time.time() - t0
+        sz = os.path.getsize(out)
+        print("VD_DONE op=%s dur=%.1f in=%d out=%d secs=%.1f" % (op, info["dur"], os.path.getsize(src), sz, el))
+        if sz > 49 * 1024 * 1024:
+            tg("sendMessage", chat_id=chat_id, text="النتيجة أكبر من 50 ميجا وتليجرام مش هيسمح أبعتها. جرب تصغير الحجم أو قص."); return
+        rs = vd_send_file(chat_id, out, kind, cap, mid)
+        if not rs.get("ok"):
+            print("VD_SEND_FAIL", str(rs)[:200]); tg("sendMessage", chat_id=chat_id, text="ما قدرتش أبعت النتيجة. جرب تاني."); return
+        tg("sendMessage", chat_id=chat_id, text="تمام (اتعمل في %d ثانية). تحب تعمل حاجة تانية على نفس الفيديو؟" % round(el), reply_markup=vd_ops_kb())
+    finally:
+        for p_ in (src, out):
+            if p_:
+                try: os.remove(p_)
+                except Exception: pass
+        VD_LOCK.release()
+        if stm:
+            try: tg("deleteMessage", chat_id=chat_id, message_id=stm)
+            except Exception: pass
+def vd_cb(chat_id, uid, d, mid):
+    ctx = VD_CTX.get(uid)
+    if not ctx or time.time() - ctx["at"] > 3600:
+        tg("sendMessage", chat_id=chat_id, text="ابعت الفيديو الأول."); return
+    op = d[3:]
+    if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
+    if op == "trim":
+        ctx["await"] = "trim"
+        tg("sendMessage", chat_id=chat_id, text="ابعت وقت البداية والنهاية، مثلا: 0:10 0:35 (دقايق:ثواني). أو ثواني بس: 10 35.", reply_markup=vd_kb()); return
+    threading.Thread(target=vd_job, args=(chat_id, uid, mid, op), daemon=True).start()
+def vd_text(chat_id, uid, mid, text):
+    ctx = VD_CTX.get(uid)
+    if ctx and ctx.get("await") == "trim":
+        t = text.replace("-", " ").replace("إلى", " ").replace("الى", " ").replace("،", " ").split()
+        try:
+            if len(t) != 2: raise ValueError
+            s0, e0 = vd_parse_time(t[0]), vd_parse_time(t[1])
+            if e0 <= s0 or s0 < 0: raise ValueError
+        except Exception:
+            tg("sendMessage", chat_id=chat_id, text="مفهمتش الأوقات. اكتبهم كده: 0:10 0:35", reply_markup=vd_kb()); return
+        ctx["await"] = None
+        threading.Thread(target=vd_job, args=(chat_id, uid, mid, "trim", (s0, e0, t[0], t[1])), daemon=True).start(); return
+    tg("sendMessage", chat_id=chat_id, text="ابعت فيديو عشان أعدله. لإنهاء الوضع اضغط الزر.", reply_markup=vd_kb())
+def vd_demo(chat_id, uid):
+    """owner-only: make a synthetic noisy test video, send it, and register it as the current video"""
+    p = os.path.join(tempfile.gettempdir(), "vdemo_" + uuid.uuid4().hex + ".mp4")
+    try:
+        a = ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=426x240:rate=24:duration=20", "-f", "lavfi", "-i", "sine=frequency=440:duration=20", "-f", "lavfi", "-i", "anoisesrc=color=white:amplitude=0.05:duration=20", "-filter_complex", "[1:a][2:a]amix=inputs=2:normalize=0[a]", "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "30", "-c:a", "aac", "-b:a", "96k", p]
+        pr = subprocess.run(a, capture_output=True, timeout=200)
+        if pr.returncode != 0: tg("sendMessage", chat_id=chat_id, text="فشل توليد فيديو التجربة"); return
+        rs = vd_send_file(chat_id, p, "video", "فيديو تجربة (20 ثانية، فيه ضوضاء).", 0)
+        v = ((rs.get("result") or {}).get("video") or {})
+        if not v.get("file_id"): tg("sendMessage", chat_id=chat_id, text="ما قدرتش أبعت فيديو التجربة"); return
+        vd_start(uid)
+        VD_CTX[uid] = {"fid": v["file_id"], "size": v.get("file_size", 0), "dur": v.get("duration", 20), "at": time.time(), "await": None}
+        tg("sendMessage", chat_id=chat_id, text="فيديو التجربة جاهز. اختار عملية:", reply_markup=vd_ops_kb())
+    finally:
+        try: os.remove(p)
+        except Exception: pass
+
 def ffinfo_text():
     import shutil as _sh, tempfile as _tf
     L = []
@@ -4540,6 +4742,13 @@ def on_message(m):
             if ok is None: tg("sendMessage", chat_id=chat_id, text="البوت تحت الصيانة لحظات، جرب بعد شوية."); return
         if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
         tr_handle(chat_id, uid, mid, m=m); return
+    if not text and vd_on(uid) and vd_media_of(m):
+        if CHANNELS:
+            ok = is_member(uid)
+            if ok is False: gate_msg(chat_id); return
+            if ok is None: tg("sendMessage", chat_id=chat_id, text="البوت تحت الصيانة لحظات، جرب بعد شوية."); return
+        if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى دقيقة وجرب تاني."); return
+        vd_receive(chat_id, uid, mid, m); return
     if not text and cr_on(uid) and desc_media_of(m):
         if CHANNELS:
             ok = is_member(uid)
@@ -4587,6 +4796,11 @@ def on_message(m):
         if is_owner(uid): tg("sendMessage", chat_id=chat_id, text="بقارن مشاريع المفاتيح..."); tg("sendMessage", chat_id=chat_id, text=gproj_text(uid)[:3900])
     elif cmd == "/stats":
         if is_owner(uid): tg("sendMessage", chat_id=chat_id, text=stats_text())
+    elif cmd in ("/video", "/vdemo"):
+        if cmd == "/vdemo":
+            if is_owner(uid): threading.Thread(target=vd_demo, args=(chat_id, uid), daemon=True).start()
+        else:
+            vd_start(uid); tg("sendMessage", chat_id=chat_id, text=VD_INTRO, reply_markup=vd_kb())
     elif cmd == "/ffinfo":
         if is_owner(uid):
             tg("sendMessage", chat_id=chat_id, text="بقيس السيرفر...")
@@ -4697,6 +4911,8 @@ def on_message(m):
             tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
         if text != "\x00DOC" and cr_on(uid):
             cr_handle(chat_id, uid, mid, text=text); return
+        if text != "\x00DOC" and vd_on(uid):
+            vd_text(chat_id, uid, mid, text); return
         if text != "\x00DOC" and tl_on(uid):
             tl_handle(chat_id, uid, mid, text=text); return
         if text != "\x00DOC" and tr_on(uid):
@@ -4780,6 +4996,12 @@ def on_cb(q):
         if not _e or not _e.get("srt"):
             tg("sendMessage", chat_id=chat_id, text="ملف الترجمة ده مش متاح. ابعت الملف تاني."); return
         tl_post_doc(chat_id, "translation.srt", _e["srt"].encode("utf-8"), "ملف الترجمة SRT", q["message"]["message_id"]); return
+    if d == "avd":
+        vd_start(uid); tg("sendMessage", chat_id=chat_id, text=VD_INTRO, reply_markup=vd_kb()); return
+    if d == "aixv":
+        vd_stop(uid); tg("sendMessage", chat_id=chat_id, text="تمام، قفلت تعديل الفيديو. أي نص هبعتهولك دلوقتي هحوله لصوت عادي."); return
+    if d.startswith("vo:"):
+        vd_cb(chat_id, uid, d, q["message"]["message_id"]); return
     if d == "aitx":
         if not (ukey(uid, "q") or ukey(uid, "g")):
             tg("sendMessage", chat_id=chat_id, text="تفريغ الكلام بيحتاج مفتاح Groq أو Gemini المجاني بتاعك من /keys.", reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return

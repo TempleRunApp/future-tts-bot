@@ -467,7 +467,7 @@ def lang_kb(page=0):
     if page == 0:
         its=[{"text":LANGNAMES[c],"callback_data":"L:"+c} for c in main]
         if rest: its.append({"text":"لغات أخرى","callback_data":"lp:1"})
-        return {"inline_keyboard":kb_rows(its)+[[{"text":"قسم الذكاء الاصطناعي","callback_data":"ai"}],[{"text":"مفاتيحي (API keys)","callback_data":"mk"},{"text":"تواصل","callback_data":"ct"}]]}
+        return {"inline_keyboard":kb_rows(its)+[[{"text":"الدردشة مع الذكاء الاصطناعي","callback_data":"aie"}],[{"text":"قسم الذكاء الاصطناعي","callback_data":"ai"}],[{"text":"مفاتيحي (API keys)","callback_data":"mk"},{"text":"تواصل","callback_data":"ct"}]]}
     its=[{"text":c,"callback_data":"L:"+c} for c in rest]
     return {"inline_keyboard":kb_rows(its,3)+[[{"text":"رجوع للغات الأساسية","callback_data":"lp:0"}]]}
 def edge_label(k,v):
@@ -498,7 +498,7 @@ def cur_lang(uid):
     return s.get("lang") or "ar"
 def after_kb():
     return {"inline_keyboard":[[{"text":"تغيير الصوت","callback_data":"chv"},{"text":"تغيير اللغة","callback_data":"lp:0"}],
-                               [{"text":"قسم الذكاء الاصطناعي","callback_data":"ai"}],
+                               [{"text":"الدردشة مع الذكاء الاصطناعي","callback_data":"aie"}],[{"text":"قسم الذكاء الاصطناعي","callback_data":"ai"}],
                                [{"text":"مفاتيحي (API keys)","callback_data":"mk"},{"text":"تواصل","callback_data":"ct"}]]}
 def show(q_or_chat, text, kb, q=None):
     if q:
@@ -3055,7 +3055,7 @@ def ai_say(chat_id, uid, mid, reply):
     tg("sendMessage", chat_id=chat_id, text="ViSCO-Ai كمان مش متاح دلوقتي، دي إجابة جيمناي مكتوبة:\\n\\n" + reply, reply_to_message_id=mid)
 
 def ai_menu_kb():
-    return {"inline_keyboard":[[{"text":"دردشة مع جيمناي","callback_data":"aic"}],[{"text":"محركات دردشة تانية (ChatGPT وغيره)","callback_data":"aie"}],[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
+    return {"inline_keyboard":[[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
 def ai_stop_kb():
     return {"inline_keyboard":[[{"text":"تغيير صوت الدردشة","callback_data":"avm"}],[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}
 def ai_on(uid):
@@ -4329,7 +4329,7 @@ AI_ENG_NOTE = ("محركات الدردشة المتاحة (كلها مجاني�
   "DeepSeek وكلود وغيرهم: مفيش طريق مجاني ثابت شغال دلوقتي، فمش متضافين.\n\nاختار المحرك:")
 def ai_eng_kb():
     its = [{"text": v[0], "callback_data": "ae:" + k} for k, v in AI_ENGS.items()]
-    return {"inline_keyboard": [[i] for i in its] + [[{"text": "رجوع", "callback_data": "ai"}]]}
+    return {"inline_keyboard": [[i] for i in its] + [[{"text": "رجوع", "callback_data": "lp:0"}]]}
 AO_USER_Q = int(os.environ.get("AO_USER_DAILY", "30"))
 ao_use = {"day": "", "u": {}}
 def _ao_count(uid):
@@ -4562,6 +4562,7 @@ def on_message(m):
             threading.Thread(target=lambda: tg("sendMessage", chat_id=chat_id, text=ffinfo_text()[:3900]), daemon=True).start()
     elif cmd in ("/contact","/support"): tg("sendMessage", chat_id=chat_id, text=CONTACT_TEXT, reply_markup=contact_kb())
     elif cmd in ("/keys","/key","/mykeys"): tg("sendMessage", chat_id=chat_id, text=keys_text(uid), reply_markup=keys_kb(uid))
+    elif cmd in ("/chat","/ask"): tg("sendMessage", chat_id=chat_id, text=AI_ENG_NOTE, reply_markup=ai_eng_kb())
     elif cmd == "/ai": tg("sendMessage", chat_id=chat_id, text=AI_MENU_TEXT, reply_markup=ai_menu_kb())
     elif cmd == "/aivoice": tg("sendMessage", chat_id=chat_id, text="صوت الدردشة الحالي: %s. اختار صوت جيمناي:" % ai_voice(uid), reply_markup=ai_voice_kb())
     elif cmd == "/stop": ai_stop(uid); tg("sendMessage", chat_id=chat_id, text="تمام، قفلت الدردشة. أي نص هبعتهولك دلوقتي هحوله لصوت عادي.")

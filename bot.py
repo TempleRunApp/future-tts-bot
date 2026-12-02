@@ -4434,6 +4434,20 @@ def _ai_say_free(chat_id, uid, mid, rep_):
         tg_voice(chat_id, data, spoken[:900], mid, "ogg", "audio/ogg"); return True
     except Exception as e:
         print("AOV_TTS", str(e)[:120]); return False
+def _avtest(chat_id, uid, text):
+    """owner-only: speak a question with a different relay voice, send it as a real voice message, then run the full voice-chat path on it"""
+    raw, mime = rly_tts(text, "cedar")
+    ogg = to_ogg(raw, mime)
+    b = uuid.uuid4().hex; head = []
+    def f(n, v): head.append(f'--{b}\r\nContent-Disposition: form-data; name="{n}"\r\n\r\n{v}\r\n'.encode())
+    f("chat_id", chat_id); f("caption", "سؤال تجربة بصوت")
+    body = b"".join(head) + (f'--{b}\r\nContent-Disposition: form-data; name="voice"; filename="q.ogg"\r\nContent-Type: audio/ogg\r\n\r\n').encode() + ogg + f"\r\n--{b}--\r\n".encode()
+    rr = json.load(urllib.request.urlopen(urllib.request.Request(API + "sendVoice", body, {"Content-Type": f"multipart/form-data; boundary={b}"}), timeout=60))
+    v = (rr.get("result") or {}).get("voice") or {}
+    if not v.get("file_id"): tg("sendMessage", chat_id=chat_id, text="فشل تجهيز رسالة التجربة"); return
+    eng = st(uid).get("aieng") or "o"
+    if eng == "g" or eng not in AI_ENGS: eng = "o"
+    _ai_other_voice(chat_id, uid, (rr.get("result") or {}).get("message_id") or 0, v, eng)
 def _ai_other(chat_id, uid, mid, text, eng, vo=False):
     s = st(uid); spec = AI_ENGS[eng]
     if text is None or text == "\x00DOC":
@@ -4847,6 +4861,11 @@ def on_message(m):
             if is_owner(uid): threading.Thread(target=vd_demo, args=(chat_id, uid), daemon=True).start()
         else:
             vd_start(uid); tg("sendMessage", chat_id=chat_id, text=VD_INTRO, reply_markup=vd_kb())
+    elif cmd == "/avtest":
+        if is_owner(uid):
+            _tx = (m.get("text") or "").split(None, 1)
+            _tx = _tx[1] if len(_tx) > 1 else "ما هي أفضل ثلاث نصائح لتعلم Python بسرعة؟"
+            threading.Thread(target=lambda: _avtest(chat_id, uid, _tx), daemon=True).start()
     elif cmd == "/ffinfo":
         if is_owner(uid):
             tg("sendMessage", chat_id=chat_id, text="بقيس السيرفر...")

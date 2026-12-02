@@ -4321,12 +4321,14 @@ AI_ENGS = {
     "q2": ("GPT-OSS 20B (OpenAI المفتوح، عبر Groq)", "groq", "openai/gpt-oss-20b"),
     "q3": ("Qwen 3.8 27B (عبر Groq)", "groq", "qwen/qwen3.8-27b"),
     "q4": ("ALLaM 7B (نموذج عربي، عبر Groq)", "groq", "allam-2-7b"),
+    "x1": ("ch.at (خدمة عامة مجانية، غير رسمي)", "pub", "https://ch.at/v1/chat/completions|"),
+    "x2": ("Pollinations GPT (عام ومجاني، غير رسمي)", "pub", "https://text.pollinations.ai/openai|openai-fast"),
 }
 AI_ENG_NOTE = ("محركات الدردشة المتاحة (كلها مجانية):\n"
   "Gemini: بمفتاحك من /keys، بيفهم الرسائل الصوتية كمان.\n"
   "ChatGPT: من غير مفتاح، ليه حد يومي. لو بعتله رسالة صوتية بيرد بصوت.\n"
   "GPT-OSS 120B و GPT-OSS 20B و Qwen 3.8 و ALLaM: مجانية للكل، بالنص أو بالرسائل الصوتية (بيرد بصوت لو بعتله صوت). لو عندك مفتاح Groq في /keys بتستخدمه هو.\n"
-  "المحركات الجديدة بتتضاف لما يتوفر ليها طريق مجاني ثابت.\nكل مستخدم ليه حد يومي، ولو محرك وقف بيتخفى لوحده.\n\nاختار المحرك:")
+  "ch.at و Pollinations: خدمات عامة مجانية غير رسمية، ممكن تبطئ أو تقف، ولو وقفت بتتخفى لوحدها.\nالمحركات الجديدة بتتضاف لما يتوفر ليها طريق مجاني ثابت.\nكل مستخدم ليه حد يومي، ولو محرك وقف بيتخفى لوحده.\n\nاختار المحرك:")
 def ai_eng_kb():
     its = [{"text": v[0], "callback_data": "ae:" + k} for k, v in AI_ENGS.items() if k == "g" or k == "o" and k not in AO_OFF or ao_live(k) or (v[1] == "groq" and k not in AO_OFF)]
     return {"inline_keyboard": [[i] for i in its] + [[{"text": "رجوع", "callback_data": "lp:0"}]]}
@@ -4376,6 +4378,21 @@ def _ao_groq(uid, model, hist, text, news):
     if quota: raise RuntimeError("quota")
     if bad: raise RuntimeError("badkey")
     raise RuntimeError("fail")
+AO_PUB_SEM = threading.Semaphore(2)
+def _ao_pub(spec, hist, text, news):
+    url, model = spec[2].split("|", 1)
+    body = {"messages": _ao_msgs("x", hist, text, news), "max_tokens": 1200}
+    if model: body["model"] = model
+    if not AO_PUB_SEM.acquire(timeout=20): raise RuntimeError("busy")
+    try:
+        r = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json", "User-Agent": "futuretts/1.0"})
+        try: j = json.load(urllib.request.urlopen(r, timeout=50))
+        except urllib.error.HTTPError as e:
+            print("AO_PUB_ERR", url[:30], e.code); raise RuntimeError("quota" if e.code == 429 else "fail")
+        t = _re.sub(r"<think>.*?</think>", "", (j.get("choices") or [{}])[0].get("message", {}).get("content") or "", flags=_re.S).strip()
+        if len(t) < 2: raise RuntimeError("fail")
+        return t
+    finally: AO_PUB_SEM.release()
 def _ao_relay(uid, hist, text, news):
     why = rly_ok(uid, len(text))
     if why: raise RuntimeError("off")
@@ -4477,11 +4494,14 @@ def _ai_other(chat_id, uid, mid, text, eng, vo=False):
                     if str(_e) not in ("nokey", "badkey"): ao_fail(_k, False)
             if rep_ is None: raise _last or RuntimeError("fail")
             if _used != eng: rep_ = rep_ + "\n\n(رد من " + AI_ENGS[_used][0].split(" (")[0] + " لأن المحرك المختار مشغول دلوقتي.)"
+        elif spec[1] == "pub":
+            rep_ = _ao_pub(spec, hist, text + (AO_VOICE_SUFFIX if vo else ""), nw); ao_fail(eng, True)
         else:
             rep_ = _ao_relay(uid, hist, text + (AO_VOICE_SUFFIX if vo else ""), nw); ao_fail(eng, True)
         if not _own: ao_use["u"][uid] = _ao_count(uid) + 1; ao_g["n"] += 1
     except RuntimeError as e:
         w = str(e)
+        if spec[1] == "pub": ao_fail(eng, False)
         msg = {"nokey": "المحرك ده بيحتاج مفتاح Groq المجاني بتاعك. افتح /keys وضيفه (مجاني من console.groq.com).", "quota": "الحد المجاني لمفتاح Groq خلص دلوقتي، استنى شوية وجرب تاني.",
                "badkey": "مفتاح Groq مش شغال، راجعه من /keys.", "off": "ChatGPT مش متاح دلوقتي أو خلص حده، جرب محرك تاني."}.get(w, spec[0] + " مردش دلوقتي، جرب تاني بعد شوية أو اختار محرك تاني.")
         tg("sendMessage", chat_id=chat_id, text=msg, reply_to_message_id=mid); return

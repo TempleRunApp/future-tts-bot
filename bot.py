@@ -483,8 +483,11 @@ def voice_kb(lang, uid=None):
     if VOXA_KEY: its.append({"text":"ViSCO-Ai (10 أصوات)","callback_data":"V:"+lang})
     if lang in GROQ_VOICES: its.append({"text":"أصوات Groq" + (" (لهجة سعودية)" if lang=="ar" else ""),"callback_data":"Q:"+lang})
     if True: its.append({"text":"أصوات ElevenLabs (إنجليزي أساسًا)","callback_data":"X:"+lang})
-    its+=[{"text":edge_label(k,v),"callback_data":"v:e:"+k} for k,v in EDGE.items() if k.startswith(lang+"-")]
-    return {"inline_keyboard":kb_rows(its[:90],1)+[[{"text":"رجوع لاختيار اللغة","callback_data":"lp:0"}]]}
+    if any(k.startswith(lang+"-") for k in EDGE): its.append({"text":"أصوات Microsoft","callback_data":"M:"+lang})
+    return {"inline_keyboard":kb_rows(its,1)+[[{"text":"رجوع لاختيار اللغة","callback_data":"lp:0"}]]}
+def edge_kb(lang):
+    its=[{"text":edge_label(k,v),"callback_data":"v:e:"+k} for k,v in EDGE.items() if k.startswith(lang+"-")]
+    return {"inline_keyboard":kb_rows(its[:90],1)+[[{"text":"رجوع لأصوات اللغة","callback_data":"L:"+lang}]]}
 def gem_kb(lang):
     its=[{"text":f"{n} - {VOICES[n]} ({gwho(n)})","callback_data":"v:g:"+n} for n in VOICES]
     return {"inline_keyboard":kb_rows(its,2)+[[{"text":"رجوع لأصوات اللغة","callback_data":"L:"+lang}]]}
@@ -5190,6 +5193,8 @@ def on_cb(q):
     elif d.startswith("L:"):
         l=d[2:]; s=st(uid); s["lang"]=l; save()
         show(chat_id, f"اختار الصوت للغة {LANGNAMES.get(l,l)}:", voice_kb(l, uid), q)
+    elif d.startswith("M:"):
+        show(chat_id, "أصوات Microsoft:", edge_kb(d[2:]), q)
     elif d.startswith("G:"):
         show(chat_id, "أصوات Gemini الطبيعية (بتقرا أي لغة):", gem_kb(d[2:]), q)
     elif d in ("kg","kq","kx") and len(ukey(uid, d[1])) >= MAXKEYS:

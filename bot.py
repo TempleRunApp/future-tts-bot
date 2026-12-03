@@ -621,7 +621,7 @@ OSS_CREDITS = "المصادر:\n" + "\n".join("• "+v[3] for v in OSS_VOICES.va
 RLY_URL = "https://gptrealtime2.ai/api/generate"
 RLY_VOICES = {k: k.capitalize() for k in ("alloy","ash","ballad","coral","echo","fable","nova","onyx","sage","shimmer","verse","marin","cedar")}
 RLY_G = {"alloy":"بنت","ash":"ولد","ballad":"ولد","coral":"بنت","echo":"ولد","fable":"ولد","nova":"بنت","onyx":"ولد","sage":"بنت","shimmer":"بنت","verse":"ولد","marin":"بنت","cedar":"ولد"}
-RLY_USER_Q = int(os.environ.get("RLY_USER_DAILY_CHARS", "1500"))
+RLY_USER_Q = int(os.environ.get("RLY_USER_DAILY_CHARS", "5000"))
 RLY_GLOBAL_Q = int(os.environ.get("RLY_GLOBAL_DAILY_CHARS", "30000"))
 rusage = {"day": "", "u": {}, "g": 0}
 rsem = threading.Semaphore(2)
@@ -634,6 +634,7 @@ def rly_ok(uid, n):
     d = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7200))
     if rusage["day"] != d: rusage.update(day=d, u={}, g=0)
     if time.time() < rbrk["until"]: return "off"
+    if srv_pool_ok(uid): return None  # v125: owner has no daily limit on OpenAI voices
     if RLY_GLOBAL_Q and rusage["g"] + n > RLY_GLOBAL_Q: return "off"
     if RLY_USER_Q and rusage["u"].get(uid, 0) + n > RLY_USER_Q: return "user"
     return None

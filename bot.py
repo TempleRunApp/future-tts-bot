@@ -969,10 +969,10 @@ FX.update({
  "horse": ["حصان", ["حصان", "خيل", "horse"], "https://opengameart.org/sites/default/files/Trot.ogg", "https://opengameart.org/content/horse-trotting", 5.0, 0.5, "Horse Trotting", "EZduzziteh"],
  "glass": ["زجاج", ["زجاج", "تكسير", "glass", "اتكسر", "انكسر", "تحطم"], "https://opengameart.org/sites/default/files/glass_breaking.wav", "https://opengameart.org/content/glass-break", 1.4, 0.6, "Glass Break", "Till Behrend"],
  "crickets": ["صراصير", ["صراصير", "صرصور", "crickets"], "https://opengameart.org/sites/default/files/crickets_1.mp3", "https://opengameart.org/content/crickets-ambient-noise-loopable", 6.0, 0.35, "Crickets Ambient Noise - loopable", "Wolfgang_"],
- "wolf": ["ذئب", ["ذئب", "عواء", "wolf"], "https://opengameart.org/sites/default/files/wolf_monster_6.mp3", "https://opengameart.org/content/wolf-monster-sound", 1.6, 0.6, "Wolf Monster Sound", "CaveboyTup"],
+ "wolf": ["ذئب", ["ذئب", "عواء", "wolf"], "emb:wolf3.mp3", "https://pixabay.com/sound-effects/nature-realistic-wolf-howling-sound-effect-echoing-wild-call-sfx-444193/", 7.7, 0.6, "Realistic Wolf Howling - Echoing Wild Call", "PWLPL - Pixabay Content License"],
  "camera": ["كاميرا", ["كاميرا", "صورة", "camera"], "https://opengameart.org/sites/default/files/photo.ogg", "https://opengameart.org/content/camera", 1.0, 0.7, "Camera", "themightyglider"],
  "static": ["تشويش راديو", ["تشويش", "راديو", "static"], "https://opengameart.org/sites/default/files/radio_noise_loop.wav", "https://opengameart.org/content/radio-noise-1", 4.0, 0.35, "Radio Noise 1", "Kresiek The Furry"],
- "horn": ["كلاكس", ["كلاكس", "بوق", "horn"], "https://opengameart.org/sites/default/files/theircoming_0.ogg", "https://opengameart.org/content/their-coming-generic-horn-sound", 2.0, 0.5, "Their Coming (generic horn sound)", "StumpyStrust"],
+ "horn": ["كلاكس", ["كلاكس", "بوق", "horn"], "emb:horn2.mp3", "https://pixabay.com/sound-effects/city-car-horn-beep-beep-two-beeps-honk-honk-6188/", 0.8, 0.5, "Car horn beep beep", "freesound_community - Pixabay Content License"],
  "baby": ["صوت طفل", ["بيبي", "طفل صغير", "baby"], "https://opengameart.org/sites/default/files/Baby%2001_0.ogg", "https://opengameart.org/content/baby-sound-effect", 1.5, 0.6, "Baby Sound Effect", "TokyoGeisha"],
 })
 TRACKS.setdefault("horror", []).append(["https://soundbible.com/mp3/Horror%20Movie%20Ambiance-SoundBible.com-2028850439.mp3", "https://soundbible.com/1351-Horror-Movie-Ambiance.html", "Horror Movie Ambiance", "SoundBible - CC BY 3.0"])
@@ -1260,6 +1260,24 @@ _FX48V = {
  "stairs": [_fxpv2("n_stairs_1.mp3", "صرير سلم 1", "Department64 (upload: AntumDeluge) - CC0"), _fxpv2("n_stairs_2.mp3", "صرير سلم 2", "Thomas Deisz (rubberduck) - CC0"), _fxpv2("n_stairs_3.mp3", "صرير سلم 3", "Thomas Deisz (rubberduck) - CC0")],
 }
 for _k, _vv in _FX48V.items(): FX_VARIANTS[_k] = _vv
+
+# ================= v127: real wolf + car horn embedded in fxdata.py (Pixabay Content License) =================
+FX_VARIANTS['wolf'] = [
+ ('emb:wolf2.mp3', 'https://pixabay.com/sound-effects/nature-wolf-howl-6310/', 'Wolf howl (wilderness)', 'freesound_community / NaturesTemper - Pixabay Content License'),
+ ('emb:wolf3.mp3', 'https://pixabay.com/sound-effects/nature-realistic-wolf-howling-sound-effect-echoing-wild-call-sfx-444193/', 'Realistic Wolf Howling - Echoing Wild Call', 'PWLPL - Pixabay Content License'),
+ ('emb:wolf4.mp3', 'https://pixabay.com/sound-effects/nature-wolf-howl-140235/', 'Wolf Howl (haunting)', 'Universfield - Pixabay Content License'),
+]
+try:
+    from fxdata import EMB_FX as _EMB_FX
+except Exception:
+    _EMB_FX = {}
+def _emb_file(fn):
+    os.makedirs(MC, exist_ok=True)
+    p = os.path.join(MC, "emb_" + fn)
+    if not (os.path.exists(p) and os.path.getsize(p) > 1000):
+        import base64 as _b64
+        open(p, "wb").write(_b64.b64decode(_EMB_FX[fn]))
+    return p
 # ================= end v48 =================
 
 
@@ -1576,7 +1594,10 @@ def asset(kind, key, idx=0):
         else:
             _vv = FX_VARIANTS.get(key)
             _src = _vv[idx % len(_vv)][0] if _vv else FX[key][2]
-            if str(_src).startswith("fxp:"):
+            if str(_src).startswith("emb:"):
+                raw = _emb_file(_src[4:])
+                args = ["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB","-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","96k",out]
+            elif str(_src).startswith("fxp:"):
                 _fn = _src[4:]
                 raw = _fxp_file(_fn)
                 _g = _FXP_GAIN.get(_fn, 1.0)

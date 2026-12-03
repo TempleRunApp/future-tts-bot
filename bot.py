@@ -970,6 +970,7 @@ FX.update({
  "glass": ["زجاج", ["زجاج", "تكسير", "glass", "اتكسر", "انكسر", "تحطم"], "https://opengameart.org/sites/default/files/glass_breaking.wav", "https://opengameart.org/content/glass-break", 1.4, 0.6, "Glass Break", "Till Behrend"],
  "crickets": ["صراصير", ["صراصير", "صرصور", "crickets"], "https://opengameart.org/sites/default/files/crickets_1.mp3", "https://opengameart.org/content/crickets-ambient-noise-loopable", 6.0, 0.35, "Crickets Ambient Noise - loopable", "Wolfgang_"],
  "wolf": ["ذئب", ["ذئب", "عواء", "wolf"], "emb:wolf3.mp3", "https://pixabay.com/sound-effects/nature-realistic-wolf-howling-sound-effect-echoing-wild-call-sfx-444193/", 7.7, 0.6, "Realistic Wolf Howling - Echoing Wild Call", "PWLPL - Pixabay Content License"],
+ "bull": ["ثور", ["ثور", "ثيران", "بطوره", "bull"], "emb:bull2.mp3", "https://pixabay.com/sound-effects/nature-cow-moo-122255/", 2.2, 0.8, "Bull bellow (Cow Moo)", "Universfield - Pixabay Content License"],
  "camera": ["كاميرا", ["كاميرا", "صورة", "camera"], "https://opengameart.org/sites/default/files/photo.ogg", "https://opengameart.org/content/camera", 1.0, 0.7, "Camera", "themightyglider"],
  "static": ["تشويش راديو", ["تشويش", "راديو", "static"], "https://opengameart.org/sites/default/files/radio_noise_loop.wav", "https://opengameart.org/content/radio-noise-1", 4.0, 0.35, "Radio Noise 1", "Kresiek The Furry"],
  "horn": ["كلاكس", ["كلاكس", "بوق", "horn"], "emb:horn2.mp3", "https://pixabay.com/sound-effects/city-car-horn-beep-beep-two-beeps-honk-honk-6188/", 0.8, 0.5, "Car horn beep beep", "freesound_community - Pixabay Content License"],
@@ -1265,6 +1266,11 @@ FX_VARIANTS['wolf'] = [
  ('emb:wolf2.mp3', 'https://pixabay.com/sound-effects/nature-wolf-howl-6310/', 'Wolf howl (wilderness)', 'freesound_community / NaturesTemper - Pixabay Content License'),
  ('emb:wolf3.mp3', 'https://pixabay.com/sound-effects/nature-realistic-wolf-howling-sound-effect-echoing-wild-call-sfx-444193/', 'Realistic Wolf Howling - Echoing Wild Call', 'PWLPL - Pixabay Content License'),
  ('emb:wolf4.mp3', 'https://pixabay.com/sound-effects/nature-wolf-howl-140235/', 'Wolf Howl (haunting)', 'Universfield - Pixabay Content License'),
+]
+# ================= v129: real horse neighs embedded in fxdata.py (Pixabay Content License) =================
+FX_VARIANTS['horse'] = [
+ ('emb:horse1.mp3', 'https://pixabay.com/sound-effects/nature-horse-neigh-390297/', 'Horse Neigh (short)', 'DRAGON-STUDIO - Pixabay Content License'),
+ ('emb:horse2.mp3', 'https://pixabay.com/sound-effects/nature-neighing-of-a-horse-154724/', 'Neighing of a Horse (clear)', 'u_7bikmggkv2 - Pixabay Content License'),
 ]
 try:
     from fxdata import EMB_FX as _EMB_FX
@@ -1647,6 +1653,7 @@ _AFX_STEMS = [
  ("glass", ["زجاج", "تكسير", "glass"]),
  ("crickets", ["صراصير", "صرصور", "crickets"]),
  ("wolf", ["ذيب", "ذئب", "عواء", "wolf"]),
+ ("bull", ["ثور", "ثيران", "بطوره", "bull"]),
  ("camera", ["كاميرا", "camera"]),
  ("static", ["تشويش", "راديو", "static"]),
  ("horn", ["كلاكس", "بوق", "horn"]),
@@ -1657,6 +1664,7 @@ _AFX_STEMS = [
  ("creature", ["\u0643\u0627\u0626\u0646", "\u0645\u062e\u0644\u0648\u0642", "creature"]),
  ("ghostvoice", ["\u0623\u0634\u0628\u0627\u062d", "\u0627\u0634\u0628\u0627\u062d", "\u0623\u0631\u0648\u0627\u062d", "\u0627\u0631\u0648\u0627\u062d", "\u0647\u0645\u0633"]),
  ("wolf", ["\u0639\u0648\u0627\u0621", "\u0630\u0626\u0628", "\u0630\u064a\u0628", "wolf"]),
+ ("bull", ["\u062b\u0648\u0631", "\u062b\u064a\u0631\u0627\u0646", "\u0628\u0637\u0648\u0631\u0647", "bull"]),
 ('rooster', ['ديك', 'ديوك', 'ديكه', 'صياح', 'يصيح', 'كوكوكو', 'rooster']),
  ('chicken', ['دجاجه', 'دجاج', 'فرخه', 'فراخ', 'كتكوت', 'كتاكيت', 'قوقاه', 'chicken', 'hen']),
  ('cow', ['بقره', 'بقر', 'خوار', 'تخور', 'جاموسه', 'cow', 'moo']),
@@ -1868,6 +1876,7 @@ _V68_ADD = {
  "dog": "كلب نباح ينبح نبح بينبح بتنبح نبحت نابح هوهو عوعو جرو كلبه",
  "dogs": "كلاب",
  "wolf": "ذئب ذيب ديب ذياب ذئاب",
+ "bull": "ثور ثيران طوره بطوره يخور bull",
  "crack": "بيزيق يزيق زيق تزيق بتزيق زيقه تزييق صرير يصر بيصر بتصر تصر قرقعه طقطقه تطقطق بتطقطق يطقطق صريره يصرصر",
  "stairs": "السلم سلالم درج الدرج درجات السلالم",
  "door": "باب ابواب خبط خبطه يخبط بيخبط بتخبط طرق يطرق بيطرق بوابه مقبض door knock",

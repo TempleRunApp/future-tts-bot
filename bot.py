@@ -1058,7 +1058,6 @@ FX_VARIANTS = {
  'scream': [
   ('https://opengameart.org/sites/default/files/scream_horror1_0.mp3', 'https://opengameart.org/content/horror-scream1', 'Horror scream1', 'Vinrax - CC0'),
   ('https://soundbible.com/mp3/Female_Scream_Horror-NeoPhyTe-138499973.mp3', 'https://soundbible.com/1627-Female-Scream-Horror.html', 'Female Scream Horror', 'NeoPhyTe - Public Domain'),
-  ('https://soundbible.com/mp3/Halloween_Vocals-Mike_Koenig-517765553.mp3', 'https://soundbible.com/2080-Halloween-Vocals.html', 'Halloween Vocals', 'Mike Koenig - CC BY 3.0'),
   ('https://soundbible.com/mp3/death-Roman_K-1190383229.mp3', 'https://soundbible.com/1570-Death.html', 'Death Scream', 'Roman K - Public Domain'),
  ],
 }
@@ -1848,8 +1847,8 @@ _V68_SKIP = {"horrorfx", "animals", "engage", "islamic", "village", "transition"
 _V68_ADD = {
  "sing": "غني تغني يغني بتغني بيغني غنت يغنون يغنوا غنوه غنوة اغنيه اغاني غناء مغنيه مطربه ترنيمه ترنم يترنم تدندن يدندن دندنه انشوده موال singing sings",
  "dog": "كلب نباح ينبح نبح بينبح بتنبح نبحت نابح هوهو عوعو جرو كلبه",
- "dogs": "كلاب ذئاب",
- "wolf": "ذئب ذيب ديب ذياب",
+ "dogs": "كلاب",
+ "wolf": "ذئب ذيب ديب ذياب ذئاب",
  "howl": "عواء يعوي عوي بيعوي بتعوي عوت يعوون عويل الذئب",
  "crack": "بيزيق يزيق زيق تزيق بتزيق زيقه تزييق صرير يصر بيصر بتصر تصر قرقعه طقطقه تطقطق بتطقطق يطقطق صريره يصرصر",
  "stairs": "السلم سلالم درج الدرج درجات السلالم",

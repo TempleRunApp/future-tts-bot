@@ -265,7 +265,8 @@ def _NH_words():
 def tg_voice(chat_id, ogg, caption, reply_to, ext="ogg", ct="audio/ogg"):
     method, field = "sendVoice", "voice"
     try:
-        _p = subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-vn", "-c:a", "libmp3lame", "-b:a", "96k", "-ar", "44100", "-f", "mp3", "pipe:1"], input=ogg, capture_output=True, timeout=180, check=True)
+        _br = "64k" if len(ogg) > 3500000 else "96k"
+        _p = subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-vn", "-c:a", "libmp3lame", "-b:a", _br, "-ar", "44100", "-f", "mp3", "pipe:1"], input=ogg, capture_output=True, timeout=300, check=True)
         if len(_p.stdout) > 1000: ogg = _p.stdout; ext = "mp3"; ct = "audio/mpeg"; method, field = "sendAudio", "audio"
     except Exception:
         import traceback as _tb; _tb.print_exc()

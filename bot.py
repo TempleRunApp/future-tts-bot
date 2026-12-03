@@ -1185,7 +1185,6 @@ _FX48 = {
  "eating": ["أكل", ["أكل", "اكل", "مضغ", "eating", "chewing"], "fxp:n_eating_1.mp3", 'pack', 0.58, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
  "snore": ["شخير", ["شخير", "بيشخر", "snore"], "fxp:n_snore_1.mp3", 'pack', 0.43, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
  "breath": ["نفس ولهاث", ["نفس", "لهاث", "تنفس", "breath"], "fxp:n_breath_1.mp3", 'pack', 0.67, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
- "howl": ["عواء", ["عواء", "يعوي", "howl"], "fxp:n_howl_1.mp3", 'pack', 0.72, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
  "weird": ["صوت غريب", ["غريب", "صوت غريب", "weird"], "fxp:n_weird_1.mp3", 'pack', 0.58, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
  "bug": ["حشرات", ["حشرات", "حشره", "وزوز", "insects", "bug"], "fxp:n_bug_1.mp3", 'pack', 0.54, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
  "cute": ["صوت لطيف", ["لطيف", "كائن لطيف", "cute"], "fxp:n_cute_1.mp3", 'pack', 0.40, 1.0, "80 CC0 creature SFX", "Thomas Deisz (rubberduck) - CC0"],
@@ -1731,7 +1730,6 @@ _AFX_STEMS += [
  ("chains", ["سلسله", "سلاسل", "chains"]),
  ("monster", ["وحش", "وحوش", "monster"]),
  ("roar", ["زئير", "زئر", "roar"]),
- ("howl", ["عواء", "يعوي", "howl"]),
  ("grunt", ["زمجره", "زمجرة", "grunt"]),
  ("hurt", ["تأوه", "اه", "hurt"]),
  ("coins", ["عملات", "فلوس", "جنيهات", "coins"]),
@@ -1870,7 +1868,6 @@ _V68_ADD = {
  "dog": "كلب نباح ينبح نبح بينبح بتنبح نبحت نابح هوهو عوعو جرو كلبه",
  "dogs": "كلاب",
  "wolf": "ذئب ذيب ديب ذياب ذئاب",
- "howl": "عواء يعوي عوي بيعوي بتعوي عوت يعوون عويل الذئب",
  "crack": "بيزيق يزيق زيق تزيق بتزيق زيقه تزييق صرير يصر بيصر بتصر تصر قرقعه طقطقه تطقطق بتطقطق يطقطق صريره يصرصر",
  "stairs": "السلم سلالم درج الدرج درجات السلالم",
  "door": "باب ابواب خبط خبطه يخبط بيخبط بتخبط طرق يطرق بيطرق بوابه مقبض door knock",
@@ -1959,9 +1956,10 @@ def _v68_hits(ns, mood=None):
             if near("door"): k = "creak"
             elif near("stairs"): continue
         if k == "door" and any(a[2] == "crack" and abs(a[0] - s) <= 30 for a in acc): continue
-        if k == "wolf" and "howl" in keys: continue
         if k == "laugh" and "evil" in keys and any(a[2] == "evil" and abs(a[0] - s) <= 14 for a in acc): continue
         if k == "dog" and "dogs" in keys: continue
+        if k == "dog" and ns[s:e] in ("جروا", "جروو", "بيجروا", "هيجروا"): continue  # v128: "جروا" (they ran) is not a puppy bark
+        if k == "wolf" and _re.search(r"مش\s+$", ns[max(0, s - 8):s]): continue  # v128: "مش عواء" is negation
         res.append((s, e, k))
     res = [h for h in res if _v72_ok(ns, h[0], h[1], h[2])]  # v74: every named sound lands in any section; negation never does
     return res
@@ -1993,7 +1991,7 @@ def auto_fx_parts(text, maxn=400, mood=None):
 # ================= v70: every section uses only its own sound pack =================
 FX_PACK = {
  "news": {"notify","ding","whoosh","typing","camera","static","clock","msg","paper","click","win","gong","subscribe","success"},
- "horror": {"scream","evil","monsterlaugh","thunder","wind","heartbeat","door","steps","glass","static","clock","fire","whoosh","sing","crack","chains","creature","creaturedie","crickets","wolf","howl","ghostvoice","ghost","monster","mummy","troll","bat","creak","stairs","night","weird","breath","scratch","horrorfx","chant","dog","dogs"},
+ "horror": {"scream","evil","monsterlaugh","thunder","wind","heartbeat","door","steps","glass","static","clock","fire","whoosh","sing","crack","chains","creature","creaturedie","crickets","wolf","ghostvoice","ghost","monster","mummy","troll","bat","creak","stairs","night","weird","breath","scratch","horrorfx","chant","dog","dogs"},
  "drama": {"door","steps","rain","wind","fire","thunder","clock","typing","whoosh","heartbeat","car","bell","camera","crack","glass","slam","hurt","breath","paper","keys","phone","scream","scratch","coins"},
  "action": {"explosion","gun","gun_auto","heavy_gun","sniper","shotgun","reload","impact","bomb","drone","click","siren","car","horn","glass","steps","thunder","cheer","whoosh","heartbeat","bazooka","airgun","sword","punch","hit","whip","fall","breaking","metal","boom","rockfall","stones","woodbreak","electric"},
  "energetic": {"cheer","applause","whoosh","pop","win","success","wow","coins","spring","boom","click","balloon"},
@@ -2011,7 +2009,7 @@ FX_PACK = {
  "scifi": {"scififx","alien","drone","machine","electric","static","whoosh","switch","click","error","msg","notify","amb_machine","boom","glass","metal"},
  "jazz": {"click","coins","glass","paper","clock","msg","notify","laugh","applause","cheer","dishes","keys","door","steps","phone","switch"},
  "detective": {"clock","static","typing","paper","camera","door","steps","creak","stairs","rain","wind","heartbeat","breath","keys","phone","bell","car","glass","night","click","msg"},
- "nature": {"birds","wind","water","sea","rain","crickets","chirp","splash","night","thunder","storm","seagull","duck","frog","hawk","crow","howl","wolf","amb_forest","amb_water","bug","animals","roar","dog"},
+ "nature": {"birds","wind","water","sea","rain","crickets","chirp","splash","night","thunder","storm","seagull","duck","frog","hawk","crow","wolf","amb_forest","amb_water","bug","animals","roar","dog"},
  "fantasy": {"magic","spell","spellfire","gem","coins","whoosh","gong","musicbox","pop","wow","thunder","wind","sword","creature","troll","roar"},
  "adventure": {"steps","wind","rain","thunder","sword","whoosh","coins","rockfall","stones","fall","splash","water","sea","paper","horse","fire","night","car"},
 }
@@ -2022,7 +2020,7 @@ _MXP = {
  "drama": {"breath": "تنهد|تنهيده|انفاس|لهاث", "hurt": "انين|تاوه|عويل", "glass": "تحطم|تكسر|انكسر", "slam": "صفق|اقفل",
            "paper": "خطاب|رساله|ورقه", "keys": "مفاتيح|مفتاح"},
  "horror": {"weird": "غريب|غريبه|عجيب", "night": "ظلام|ظلمه|ليله", "breath": "انفاس|لهاث", "scratch": "خدش|خربشه",
-            "creature": "وحش|كائن", "ghostvoice": "شبح|اشباح|جثه", "chant": "ترتيل|تمتمه", "howl": "عواء|يعوي"},
+            "creature": "وحش|كائن", "ghostvoice": "شبح|اشباح|جثه", "chant": "ترتيل|تمتمه"},
  "action": {"impact": "اصابه|اصيب", "boom": "دوي|هدير", "metal": "معدن|حديد", "fall": "سقوط|يسقط", "breaking": "تكسير|تحطم", "electric": "صعقه|كهرباء"},
  "suspense": {"breath": "انفاس|لهاث", "weird": "غريب|صوت غريب", "night": "ظلام|ليل"},
  "epic": {"boom": "دوي|هدير", "gong": "ملحمه|اسطوره"},
@@ -2050,7 +2048,7 @@ _MXP_RE = {m: [(k, _v70_rx(w)) for k, w in d.items() if k in FX and k in FX_PACK
 # ================= v71: an effect only when the sentence is actually about that sound =================
 _V71_SOUNDISH = {"notify","ding","whoosh","typing","camera","static","clock","siren","alarm","bell","gong","glass","explosion","gun",
  "gun_auto","heavy_gun","sniper","shotgun","bomb","bazooka","airgun","reload","impact","hit","punch","whip","boom","breaking","slam",
- "thunder","scream","laugh","evil","monsterlaugh","chant","sing","howl","roar","neigh","grunt","burp","cough","snore","splash",
+ "thunder","scream","laugh","evil","monsterlaugh","chant","sing","roar","neigh","grunt","burp","cough","snore","splash",
  "scififx","horrorfx","creak","crack","scratch","weird","siren","click","pop","wow","win","success","subscribe","like","msg","hurt",
  "breath","fall","rockfall","woodbreak","metal","electric","stones","storm","wolf","creature","creaturedie","ghost","ghostvoice","monster","troll","mummy","bat","crickets","wings","horn"}
 _V71_AMBIENT = {"birds","wind","water","sea","rain","crickets","fire","night","storm","splash","chirp","seagull","duck","frog","hawk","crow","bug","animals",

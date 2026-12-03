@@ -912,6 +912,10 @@ def one_chunk(c, vid, style, allow_fb, own=None):
     return edge_tts_run(c, "ar-EG-SalmaNeural", style)
 
 import re as _re
+try:
+    from pypdf import PdfReader as _PdfReader
+except Exception:
+    _PdfReader = None
 FEM = set("سارة ساره سارا مريم منى منة نور نورا هدى هبة هبه فاطمة فاطمه عائشة عايشة ليلى سلمى سلمي نادية رنا دينا ياسمين ملك أمل امل شيماء شروق رحاب نهى آية اية بنت ست الأم الام الجدة جدتي ماما امي أمي البنت sarah sara mary maria mona noor nour layla leila salma lina emma anna girl woman mom mother she".split())
 MAL = set("ولد الولد الراوي الأب الاب بابا ابي أبي الجد boy man dad father narrator".split())
 MV = ["ar-EG-ShakirNeural","ar-SA-HamedNeural","ar-AE-HamdanNeural","ar-JO-TaimNeural"]
@@ -4857,6 +4861,115 @@ def ffinfo_text():
 
 pend = {}
 plock = threading.Lock()
+def _doc_dec(b):
+    for enc in ("utf-8", "cp1256", "latin-1"):
+        try: return b.decode(enc)
+        except Exception: pass
+    return b.decode("utf-8", "ignore")
+
+def html_to_text(t):
+    from html.parser import HTMLParser
+    class _H(HTMLParser):
+        def __init__(self): super().__init__(); self.out = []; self.skip = 0
+        def handle_starttag(self, tag, attrs):
+            if tag in ("script", "style"): self.skip += 1
+            elif tag in ("p", "br", "div", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "section", "article"): self.out.append("\n")
+        def handle_endtag(self, tag):
+            if tag in ("script", "style") and self.skip: self.skip -= 1
+        def handle_data(self, d):
+            if not self.skip: self.out.append(d)
+    p = _H()
+    try: p.feed(t)
+    except Exception: pass
+    return _re.sub(r"\n{3,}", "\n\n", "".join(p.out)).strip()
+
+def srt_to_text(t):
+    out = []
+    for ln in t.splitlines():
+        s = ln.strip().lstrip("\ufeff")
+        if not s or s.isdigit(): continue
+        if _re.match(r"\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}\s*-->", s): continue
+        out.append(s)
+    return "\n".join(out)
+
+def md_to_text(t):
+    t = _re.sub(r"```.*?```", " ", t, flags=_re.S)
+    t = _re.sub(r"^#{1,6}\s*", "", t, flags=_re.M)
+    t = _re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", t)
+    t = _re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", t)
+    t = _re.sub(r"^\s*[-*+]\s+", "", t, flags=_re.M)
+    t = _re.sub(r"^\s*>\s?", "", t, flags=_re.M)
+    return t.replace("**", "").replace("__", "").replace("`", "").strip()
+
+def csv_to_text(t):
+    import csv as _csv
+    try:
+        rows = list(_csv.reader(io.StringIO(t.lstrip("\ufeff"))))
+        return "\n".join("، ".join(c.strip() for c in row if c.strip()) for row in rows).strip()
+    except Exception:
+        return t
+
+def rtf_to_text(t):
+    t = _re.sub(r"\{\\(?:fonttbl|colortbl|stylesheet|info|pict|fontemb|filetbl)\b(\{[^{}]*\}|[^{}])*\}", " ", t)
+    t = _re.sub(r"\\par[d]?", "\n", t)
+    def _uni(mo):
+        n = int(mo.group(1))
+        if n < 0: n += 65536
+        try: return chr(n)
+        except Exception: return ""
+    t = _re.sub(r"\\u(-?\d+)\??", _uni, t)
+    t = _re.sub(r"\\'([0-9a-fA-F]{2})", lambda mo: bytes([int(mo.group(1), 16)]).decode("cp1256", "ignore"), t)
+    t = _re.sub(r"[{}]", "", t)
+    t = _re.sub(r"\\[a-zA-Z]+-?\d* ?", "", t)
+    t = _re.sub(r"\\[^a-zA-Z]", "", t)
+    return t.strip()
+
+DOC_EXTS = (".txt", ".md", ".markdown", ".csv", ".srt", ".rtf", ".html", ".htm", ".log", ".text")
+def doc_kind(doc):
+    name = (doc.get("file_name") or "").lower(); mime = (doc.get("mime_type") or "").lower()
+    if mime == "application/pdf" or name.endswith(".pdf"): return "pdf"
+    if mime == "text/html" or name.endswith((".html", ".htm")): return "html"
+    if mime in ("application/rtf", "text/rtf") or name.endswith(".rtf"): return "rtf"
+    if mime == "application/x-subrip" or name.endswith(".srt"): return "srt"
+    if mime == "text/csv" or name.endswith(".csv"): return "csv"
+    if mime.startswith("text/") or name.endswith(DOC_EXTS): return "text"
+    return None
+
+def doc_text(doc, raw):
+    kind = doc_kind(doc)
+    if kind is None: return None
+    if kind == "pdf":
+        if _PdfReader is None: return None
+        try:
+            import unicodedata as _ud
+            rd = _PdfReader(io.BytesIO(raw))
+            out = []; n = 0
+            for pg in rd.pages[:60]:
+                out.append(pg.extract_text() or ""); n += len(out[-1])
+                if n > MAXTOTAL + 1000: break
+            t = "\n".join(out)
+            pres = sum(1 for ch in t[:4000] if 0xFB50 <= ord(ch) <= 0xFEFF)
+            if pres >= 3: t = _ud.normalize("NFKC", t)
+            lines = []
+            for ln in t.split("\n"):
+                ln = ln.strip()
+                if any("\u0600" <= c <= "\u06ff" for c in ln):
+                    i = 0
+                    while i < len(ln) and ln[i] in ".,\u060c:\u061b\u061f!\u2026-": i += 1
+                    if i and ln[i:].strip(): ln = ln[i:].strip() + ln[:i]
+                lines.append(ln)
+            return "\n".join(lines).strip()
+        except Exception:
+            return ""
+    t = _doc_dec(raw)
+    if kind == "html": return html_to_text(t)
+    if kind == "rtf": return rtf_to_text(t)
+    if kind == "srt": return srt_to_text(t)
+    if kind == "csv": return csv_to_text(t)
+    name = (doc.get("file_name") or "").lower()
+    if name.endswith((".md", ".markdown")): return md_to_text(t)
+    return t
+
 def queue_text(chat_id, uid, text, mid):
     # join consecutive messages (Telegram splits long texts at 4096 chars) into one audio
     with plock:
@@ -4879,7 +4992,9 @@ def on_message(m):
     note_active(uid)
     text = m.get("text")
     doc = m.get("document")
-    if not text and doc and (doc.get("mime_type","").startswith("text/") or doc.get("file_name","").lower().endswith(".txt")) and doc.get("file_size",0) < 200000:
+    if not text and doc and doc_kind(doc):
+        if doc.get("file_size", 0) > 15000000:
+            tg("sendMessage", chat_id=chat_id, text="الملف كبير أوي (أكتر من 15 ميجا). ابعت ملف أصغر.", reply_to_message_id=mid); return
         text = "\x00DOC"
     _vo = m.get("voice") or (m.get("audio") if (m.get("audio") or {}).get("duration", 0) else None)
     if not text and _vo:
@@ -4946,7 +5061,7 @@ def on_message(m):
             desc_handle(chat_id, uid, mid, m=m); return
         tg("sendMessage", chat_id=chat_id, text="لوصف صورة أو فيديو افتح قسم الذكاء الاصطناعي واضغط «وصف صورة وفيديو»، وبعدها ابعت الملف.", reply_markup={"inline_keyboard":[[{"text":"قسم الذكاء الاصطناعي","callback_data":"ai"}]]}); return
     if not text:
-        tg("sendMessage", chat_id=chat_id, text="ابعت نص أو ملف txt عشان أحوله لصوت."); return
+        tg("sendMessage", chat_id=chat_id, text="ابعت نص أو ملف نصي (txt أو md أو csv أو srt أو rtf أو html) أو PDF عشان أحوله لصوت."); return
     if CHANNELS:
         ok = is_member(uid)
         if ok is False or ok is None and False: gate_msg(chat_id); return
@@ -5111,14 +5226,17 @@ def on_message(m):
         if text != "\x00DOC" and ai_on(uid):
             ai_handle(chat_id, uid, mid, text=text); return
         if text == "\x00DOC":
-            r = tg("getFile", file_id=doc["file_id"])
             try:
-                raw = urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/"+r["result"]["file_path"], timeout=30).read()
-                text = raw.decode("utf-8", "ignore")
+                r = tg("getFile", file_id=doc["file_id"])
+                raw = urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/"+r["result"]["file_path"], timeout=60).read()
             except Exception:
-                tg("sendMessage", chat_id=chat_id, text="ما قدرتش أقرا الملف."); return
-            if not text.strip(): return
-            speak(chat_id, uid, text, mid); return
+                tg("sendMessage", chat_id=chat_id, text="ما قدرتش أنزل الملف من تليجرام. جرب تاني.", reply_to_message_id=mid); return
+            text = doc_text(doc, raw)
+            if text is None:
+                tg("sendMessage", chat_id=chat_id, text="النوع ده من الملفات مش مدعوم. ابعت ملف نصي (txt أو md أو csv أو srt أو rtf أو html) أو PDF.", reply_to_message_id=mid); return
+            if not text.strip():
+                tg("sendMessage", chat_id=chat_id, text="ما لقيتش نص في الملف ده. لو الملف PDF متصور (صورة)، النص مش بيتقري.", reply_to_message_id=mid); return
+            queue_text(chat_id, uid, text, mid); return
         queue_text(chat_id, uid, text, mid)
 
 def on_cb(q):

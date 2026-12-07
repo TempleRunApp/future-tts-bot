@@ -598,7 +598,7 @@ vusage = {"day": "", "u": {}}
 
 # ---- v133: owner-only batch TTS endpoint (ViSCO-Ai voices, one audio file per line) ----
 BATCH_KEY_SHA = "0d1d5c121b0a5fde1c1c3d1374001d30b2e97f8f4dec5ed33572f569e6eced1f"
-BATCH_DAILY = int(os.environ.get("BATCH_DAILY_CHARS", "8000"))
+BATCH_DAILY = int(os.environ.get("BATCH_DAILY_CHARS", "80000"))
 BATCH_DAILY_GEM = int(os.environ.get("BATCH_DAILY_GEM_CHARS", "60000"))
 GEM_NAMES = {}
 for _gn in ["Puck","Charon","Fenrir","Orus","Kore","Zephyr","Aoede","Leda","Callirrhoe","Autonoe","Despina","Erinome","Laomedeia","Achernar","Gacrux","Pulcherrima","Vindemiatrix","Sulafat","Algieba"]:

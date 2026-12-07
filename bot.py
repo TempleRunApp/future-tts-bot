@@ -842,6 +842,8 @@ def ice_kb(lang):
     return {"inline_keyboard": kb_rows(its, 2) + [[{"text": "\u0631\u062c\u0648\u0639 \u0644\u0623\u0635\u0648\u0627\u062a \u0627\u0644\u0644\u063a\u0629", "callback_data": "L:" + lang}]]}
 ICE_NOTE = "ICE-012: \u0661\u0663 \u0644\u0647\u062c\u0629 \u0639\u0631\u0628\u064a\u0629 \u0628\u0635\u0648\u062a \u0648\u0644\u062f \u0648\u0628\u0646\u062a. \u062a\u062c\u0631\u064a\u0628\u064a\u0629 \u0648\u0628\u062a\u0634\u062a\u063a\u0644 \u0639\u0644\u0649 \u062e\u062f\u0645\u0627\u062a \u0645\u062c\u0627\u0646\u064a\u0629 \u0635\u063a\u064a\u0631\u0629: \u0627\u0644\u0646\u0635 \u062d\u062a\u0649 %d \u062d\u0631\u0641\u060c \u0648\u0627\u0644\u062a\u062d\u0648\u064a\u0644 \u0645\u0645\u0643\u0646 \u064a\u0627\u062e\u062f \u0645\u0646 \u062b\u0648\u0627\u0646\u064a \u0644\u062d\u062f \u062f\u0642\u064a\u0642\u0629 \u0648\u0646\u0635\u060c \u0648\u0641\u064a\u0647 \u062d\u062f \u064a\u0648\u0645\u064a %d \u0645\u0642\u0627\u0637\u0639 \u0644\u0643\u0644 \u0645\u0633\u062a\u062e\u062f\u0645. \u0644\u0648 \u0648\u0642\u0641\u062a \u0623\u0648 \u062e\u0644\u0635 \u0627\u0644\u062d\u062f \u0628\u062d\u0648\u0644 \u062a\u0644\u0642\u0627\u0626\u064a \u0644\u0635\u0648\u062a Edge \u0627\u0644\u0645\u062c\u0627\u0646\u064a." % (ICE_MAX, ICE_USER_Q)
 vsem = threading.Semaphore(2)
+FVOXA_N = max(1, int(os.environ.get("VOXA_CONCURRENCY", "4")))
+fsem = threading.Semaphore(FVOXA_N)
 def voxa_ok(uid, n):
     d = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7200))
     if vusage["day"] != d: vusage.update(day=d, u={})
@@ -849,10 +851,10 @@ def voxa_ok(uid, n):
     if VOXA_USER_Q and vusage["u"].get(uid, 0) + n > VOXA_USER_Q: return "user"
     return None
 def voxa_add(uid, n): vusage["u"][uid] = vusage["u"].get(uid, 0) + n
-def voxa_tts(text, voice):
+def voxa_tts(text, voice, sem=None):
     q = VOXA_URL + "?" + urllib.parse.urlencode({"text": text, "voice": voice, "key": VOXA_KEY})
     last = None
-    with vsem:
+    with (sem or vsem):
         for a in range(3):
             try:
                 r = urllib.request.urlopen(urllib.request.Request(q, headers={"User-Agent": "futuretts/1.0"}), timeout=90).read().decode("utf-8", "replace")
@@ -5799,6 +5801,63 @@ class H(BaseHTTPRequestHandler):
                 _z.writestr("manifest.json", json.dumps(_man, ensure_ascii=False, indent=1).encode())
             _okn = sum(1 for _r in _res if _r[0])
             return _bout(200, _buf.getvalue(), "application/zip", {"X-Batch-Ok": str(_okn), "X-Batch-Count": str(len(_texts))})
+        if self.path == "/batchfast":
+            import hashlib as _hlf, io as _iof, zipfile as _zf, concurrent.futures as _cff
+            def _fout(code, data, ctype="application/json", extra=None):
+                try:
+                    self.send_response(code); self.send_header("Content-Type", ctype)
+                    if extra:
+                        for _k, _v in extra.items(): self.send_header(_k, _v)
+                    self.end_headers(); self.wfile.write(data)
+                except Exception: pass
+            _fk = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hlf.sha256(_fk.encode()).hexdigest() != BATCH_KEY_SHA:
+                return _fout(401, b'{"error":"unauthorized"}')
+            try: _fj = json.loads(body or b"{}")
+            except Exception: return _fout(400, b'{"error":"bad json"}')
+            _flines = _fj.get("lines") or []
+            _fvoice = (_fj.get("voice") or "issam").strip()
+            if not isinstance(_flines, list) or not _flines: return _fout(400, b'{"error":"lines required"}')
+            if len(_flines) > 40: return _fout(400, b'{"error":"max 40 lines per request"}')
+            _fvl = _fvoice.lower()
+            if _fvl.startswith("g:") or _fvl in GEM_NAMES: return _fout(400, b'{"error":"batchfast is ViSCO only"}')
+            if _fvoice not in VOXA_VOICES: return _fout(400, b'{"error":"unknown voice"}')
+            _ft = [str(_x).strip() for _x in _flines]
+            if any((len(_t) == 0 or len(_t) > 200) for _t in _ft): return _fout(400, b'{"error":"each line must be 1-200 chars"}')
+            _ftot = sum(len(_t) for _t in _ft)
+            if _ftot > 2000: return _fout(400, b'{"error":"max 2000 chars per request"}')
+            _day_b()
+            if _mem_busy(150)[0]: return _fout(503, b'{"error":"busy, retry shortly"}')
+            if busage["chars"] + _ftot > BATCH_DAILY:
+                return _fout(429, json.dumps({"error": "daily batch cap reached", "cap": BATCH_DAILY, "used": busage["chars"]}).encode())
+            busage["chars"] += _ftot
+            _t0f = time.time()
+            def _fone(_i):
+                try:
+                    _raw, _mime = voxa_tts(_ft[_i], _fvoice, sem=fsem)
+                    return _i, _raw, None, len(_raw), _mime
+                except Exception as _e:
+                    return _i, None, str(_e)[:120], 0, ""
+            _fres = [None] * len(_ft)
+            _fworkers = max(1, min(len(_ft), FVOXA_N))
+            with _cff.ThreadPoolExecutor(max_workers=_fworkers) as _exf:
+                for _i, _raw, _err, _rb, _mm in _exf.map(_fone, range(len(_ft))):
+                    _fres[_i] = (_raw, _err, _rb, _mm)
+            _fok = sum(1 for _r in _fres if _r[0])
+            _fsecs = round(time.time() - _t0f, 2)
+            _fman = {"voice": _fvoice, "engine": "viscot", "fast": True, "concurrency": FVOXA_N,
+                     "count": len(_ft), "ok": _fok, "failed": len(_ft) - _fok, "seconds": _fsecs, "files": []}
+            _fbuf = _iof.BytesIO()
+            with _zf.ZipFile(_fbuf, "w", _zf.ZIP_DEFLATED) as _zfh:
+                for _i, (_raw, _err, _rb, _mm) in enumerate(_fres):
+                    if _raw:
+                        _nm = "%03d.ogg" % (_i + 1)
+                        _zfh.writestr(_nm, _raw)
+                        _fman["files"].append({"i": _i + 1, "file": _nm, "text": _ft[_i], "bytes": len(_raw), "raw_bytes": _rb, "raw_mime": _mm, "ok": True})
+                    else:
+                        _fman["files"].append({"i": _i + 1, "text": _ft[_i], "ok": False, "error": _err})
+                _zfh.writestr("manifest.json", json.dumps(_fman, ensure_ascii=False, indent=1).encode())
+            return _fout(200, _fbuf.getvalue(), "application/zip", {"X-Batch-Ok": str(_fok), "X-Batch-Count": str(len(_ft)), "X-Batch-Fast": str(FVOXA_N), "X-Batch-Seconds": "%.2f" % _fsecs})
         self.send_response(200); self.end_headers(); self.wfile.write(b"ok")
         if self.path != "/"+SECRET: return
         try: clean_tick()

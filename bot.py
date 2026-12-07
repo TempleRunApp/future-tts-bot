@@ -599,6 +599,46 @@ vusage = {"day": "", "u": {}}
 # ---- v133: owner-only batch TTS endpoint (ViSCO-Ai voices, one audio file per line) ----
 BATCH_KEY_SHA = "0d1d5c121b0a5fde1c1c3d1374001d30b2e97f8f4dec5ed33572f569e6eced1f"
 BATCH_DAILY = int(os.environ.get("BATCH_DAILY_CHARS", "8000"))
+BATCH_DAILY_GEM = int(os.environ.get("BATCH_DAILY_GEM_CHARS", "60000"))
+GEM_NAMES = {}
+for _gn in ["Puck","Charon","Fenrir","Orus","Kore","Zephyr","Aoede","Leda","Callirrhoe","Autonoe","Despina","Erinome","Laomedeia","Achernar","Gacrux","Pulcherrima","Vindemiatrix","Sulafat","Algieba"]:
+    GEM_NAMES[_gn.lower()] = _gn
+def gem_tts_exact(text, voice):
+    """v136: exactly the same request the owner's speak tool makes - model MODELS[0] only, plain text, no style"""
+    last = None
+    n = len(GKEYS)
+    if not n: raise RuntimeError("no gemini key")
+    for _ in range(n):
+        key = GKEYS[_ki[0] % n]
+        url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % MODELS[0]
+        body = _gbody(text, voice, "", None, None, 0)
+        r = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json", "x-goog-api-key": key})
+        try:
+            j = json.load(urllib.request.urlopen(r, timeout=90))
+            for p in j["candidates"][0]["content"]["parts"]:
+                if "inlineData" in p:
+                    return base64.b64decode(p["inlineData"]["data"]), p["inlineData"].get("mimeType", "")
+            last = "no audio"; _ki[0] += 1
+        except urllib.error.HTTPError as e:
+            try: _b = e.read().decode("utf-8", "replace")[:160]
+            except Exception: _b = ""
+            print("GEM_BATCH_ERR", e.code, _b.replace("\n", " "), flush=True)
+            last = "gemini %s" % e.code; _ki[0] += 1
+        except Exception as e:
+            last = "gemini " + type(e).__name__; _ki[0] += 1
+    raise RuntimeError(last or "gemini failed")
+def to_ogg_48k(raw, mime):
+    """v136: same container/rate as the ViSCO clips (ogg/opus, 48 kHz, mono), 64k to match their bitrate"""
+    if raw[:4] == b"OggS": return raw
+    if "mpeg" in mime: args = ["-f", "mp3"]
+    elif raw[:4] == b"RIFF": args = ["-f", "wav"]
+    else:
+        rate = "24000"
+        if "rate=" in mime: rate = mime.split("rate=")[1].split(";")[0]
+        args = ["-f", "s16le", "-ar", rate, "-ac", "1"]
+    p = subprocess.run(["ffmpeg", "-v", "error"] + args + ["-i", "pipe:0", "-ac", "1", "-ar", "48000", "-c:a", "libopus", "-b:a", "64k", "-f", "ogg", "pipe:1"], input=raw, capture_output=True, timeout=120)
+    if p.returncode: raise RuntimeError("ffmpeg")
+    return p.stdout
 busage = {"day": "", "chars": 0}
 def _day_b():
     d = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7200))
@@ -5714,7 +5754,13 @@ class H(BaseHTTPRequestHandler):
             _voice = (_j.get("voice") or "issam").strip()
             if not isinstance(_lines, list) or not _lines: return _bout(400, b'{"error":"lines required"}')
             if len(_lines) > 40: return _bout(400, b'{"error":"max 40 lines per request"}')
-            if _voice not in VOXA_VOICES: return _bout(400, b'{"error":"unknown voice"}')
+            _gemname = None
+            _vl = _voice.lower()
+            if _vl.startswith("g:"): _gemname = _voice[2:].strip()
+            elif _vl in GEM_NAMES: _gemname = GEM_NAMES[_vl]
+            if _gemname is not None:
+                _gemname = GEM_NAMES.get(_gemname.lower(), _gemname)
+            elif _voice not in VOXA_VOICES: return _bout(400, b'{"error":"unknown voice"}')
             _texts = [str(_x).strip() for _x in _lines]
             if any((len(_t) == 0 or len(_t) > 200) for _t in _texts): return _bout(400, b'{"error":"each line must be 1-200 chars"}')
             _total = sum(len(_t) for _t in _texts)
@@ -5722,27 +5768,32 @@ class H(BaseHTTPRequestHandler):
             _day_b()
             if _mem_busy(150)[0]:
                 return _bout(503, b'{"error":"busy, retry shortly"}')
-            if busage["chars"] + _total > BATCH_DAILY:
-                return _bout(429, json.dumps({"error": "daily batch cap reached", "cap": BATCH_DAILY, "used": busage["chars"]}).encode())
+            _cap = BATCH_DAILY_GEM if _gemname else BATCH_DAILY
+            if busage["chars"] + _total > _cap:
+                return _bout(429, json.dumps({"error": "daily batch cap reached", "cap": _cap, "used": busage["chars"]}).encode())
             busage["chars"] += _total
             def _one(_i):
                 try:
+                    if _gemname:
+                        _raw, _mime = gem_tts_exact(_texts[_i], _gemname)
+                        _rb = len(_raw)
+                        return _i, to_ogg_48k(_raw, _mime), None, _rb, _mime
                     _raw, _mime = voxa_tts(_texts[_i], _voice)
-                    return _i, _raw, None
+                    return _i, _raw, None, len(_raw), _mime
                 except Exception as _e:
-                    return _i, None, str(_e)[:120]
+                    return _i, None, str(_e)[:120], 0, ""
             _res = [None] * len(_texts)
             with _cf.ThreadPoolExecutor(max_workers=2) as _ex:
-                for _i, _raw, _err in _ex.map(_one, range(len(_texts))):
-                    _res[_i] = (_raw, _err)
+                for _i, _raw, _err, _rb, _mm in _ex.map(_one, range(len(_texts))):
+                    _res[_i] = (_raw, _err, _rb, _mm)
             _buf = _io.BytesIO()
-            _man = {"voice": _voice, "count": len(_texts), "files": []}
+            _man = {"voice": (_gemname or _voice), "engine": ("gemini" if _gemname else "viscot"), "count": len(_texts), "files": []}
             with _zip.ZipFile(_buf, "w", _zip.ZIP_DEFLATED) as _z:
-                for _i, (_raw, _err) in enumerate(_res):
+                for _i, (_raw, _err, _rb, _mm) in enumerate(_res):
                     if _raw:
                         _name = "%03d.ogg" % (_i + 1)
                         _z.writestr(_name, _raw)
-                        _man["files"].append({"i": _i + 1, "file": _name, "text": _texts[_i], "bytes": len(_raw), "ok": True})
+                        _man["files"].append({"i": _i + 1, "file": _name, "text": _texts[_i], "bytes": len(_raw), "raw_bytes": _rb, "raw_mime": _mm, "ok": True})
                     else:
                         _man["files"].append({"i": _i + 1, "text": _texts[_i], "ok": False, "error": _err})
                 _z.writestr("manifest.json", json.dumps(_man, ensure_ascii=False, indent=1).encode())

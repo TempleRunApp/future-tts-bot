@@ -604,6 +604,60 @@ def _day_b():
     d = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7200))
     if busage["day"] != d: busage.update(day=d, chars=0)
 
+# ---- v134: memory watchdog, guards and trimming ----
+_BOOT = time.time()
+def _mem_mb():
+    rss = 0; cg = 0
+    try:
+        for _ln in open("/proc/self/status"):
+            if _ln.startswith("VmRSS:"): rss = int(_ln.split()[1]) // 1024; break
+    except Exception: pass
+    try: cg = int(open("/sys/fs/cgroup/memory.current").read().strip()) // 1048576
+    except Exception:
+        try: cg = int(open("/sys/fs/cgroup/memory/memory.usage_in_bytes").read().strip()) // 1048576
+        except Exception: pass
+    return rss, cg
+def _mem_cap_mb():
+    try: return int(open("/sys/fs/cgroup/memory.max").read().strip()) // 1048576
+    except Exception: return 512
+def _trim():
+    try:
+        import gc as _gc, ctypes as _ct
+        _gc.collect()
+        try: _ct.CDLL("libc.so.6").malloc_trim(0)
+        except Exception: pass
+    except Exception: pass
+def _mem_busy(need_mb=150):
+    try:
+        rss, cg = _mem_mb(); cap = _mem_cap_mb()
+        return (cg > (cap - need_mb)), rss, cg, cap
+    except Exception: return False, 0, 0, 512
+def _tmp_mb():
+    tot = 0; n = 0
+    try:
+        for root, dirs, files in os.walk(tempfile.gettempdir()):
+            for f in files:
+                try: tot += os.path.getsize(os.path.join(root, f)); n += 1
+                except Exception: pass
+            if n > 4000: break
+    except Exception: pass
+    return tot // 1048576, n
+def memwatch():
+    i = 0
+    while True:
+        try:
+            rss, cg = _mem_mb(); cap = _mem_cap_mb()
+            users = len([k for k in state if not k.startswith("__")])
+            if i % 12 == 0 or cg > cap * 0.7:
+                tm, tn = _tmp_mb()
+                print("MEMWATCH rss=%dMB cg=%dMB/%dMB thr=%d users=%d fxlog=%d tmp=%dMB/%d uptime=%dh" % (rss, cg, cap, threading.active_count(), users, len(FXLOG), tm, tn, int((time.time() - _BOOT) // 3600)), flush=True)
+            if len(FXLOG) > 400: del FXLOG[:len(FXLOG) - 100]
+            if cg > cap * 0.72: _trim()
+        except Exception as e:
+            print("MEMWATCH_ERR", str(e)[:120], flush=True)
+        i += 1
+        time.sleep(300)
+
 OSS_USER_Q = int(os.environ.get("OSS_USER_DAILY_CHARS", "3000"))
 ousage = {"day": "", "u": {}}
 osem = threading.Semaphore(1)
@@ -2694,6 +2748,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         ext, ct = ("mp3", "audio/mpeg") if ok else ("ogg", "audio/ogg")
         tg("sendMessage", chat_id=chat_id, text="ما قدرتش أضبط الصوت والموسيقى، بعتّ الصوت عادي.")
     print("MIX_DONE secs=%.1f bytes=%d fx_mixed=%d" % (time.time() - _t_mix, len(data), len(FXLOG)))
+    _trim()
     tg_voice(chat_id, data, f"{BRAND} | " + ("حوار متعدد الأصوات | " + ENG_NAMES[eng] if not solo else "مؤثرات وموسيقى | " + ENG_NAMES[eng]), mid, ext, ct)
 def autofx_kb(uid):
     on = bool(st(uid).get("autofx"))
@@ -4775,6 +4830,33 @@ def vd_receive(chat_id, uid, mid, m):
     st(uid)["aivd_at"] = time.time()
     VD_CTX[uid] = {"fid": fid, "size": size, "dur": dur, "at": time.time(), "await": None}
     tg("sendMessage", chat_id=chat_id, text="استلمت الفيديو. اختار اللي عايزه:", reply_markup=vd_ops_kb(), reply_to_message_id=mid)
+def _tg_stream_upload(method, head, field, fn, ctype, path):
+    """upload a file to Telegram by streaming it from disk (no whole-file read, no double copy)"""
+    import http.client as _hc
+    b = uuid.uuid4().hex
+    hb = b"".join(head)
+    hb += ('--%s\r\nContent-Disposition: form-data; name="%s"; filename="%s"\r\nContent-Type: %s\r\n\r\n' % (b, field, fn, ctype)).encode()
+    tail = ('\r\n--%s--\r\n' % b).encode()
+    size = os.path.getsize(path)
+    c = _hc.HTTPSConnection("api.telegram.org", timeout=300)
+    try:
+        c.putrequest("POST", "/bot" + TOKEN + "/" + method)
+        c.putheader("Content-Type", "multipart/form-data; boundary=" + b)
+        c.putheader("Content-Length", str(len(hb) + size + len(tail)))
+        c.endheaders()
+        c.send(hb)
+        with open(path, "rb") as f:
+            while True:
+                ch = f.read(1 << 16)
+                if not ch: break
+                c.send(ch)
+        c.send(tail)
+        r = c.getresponse(); body = r.read()
+    finally:
+        try: c.close()
+        except Exception: pass
+    return json.loads(body.decode("utf-8", "replace"))
+
 def vd_send_file(chat_id, path, kind, caption, reply_to):
     b = uuid.uuid4().hex
     field, method, ctype = {"video": ("video", "sendVideo", "video/mp4"), "audio": ("audio", "sendAudio", "audio/mpeg")}[kind]
@@ -4782,8 +4864,10 @@ def vd_send_file(chat_id, path, kind, caption, reply_to):
     def f(n, v): head.append(f'--{b}\r\nContent-Disposition: form-data; name="{n}"\r\n\r\n{v}\r\n'.encode())
     f("chat_id", chat_id); f("caption", caption); f("reply_to_message_id", reply_to); f("allow_sending_without_reply", "true")
     if kind == "video": f("supports_streaming", "true")
-    data = open(path, "rb").read()
     fn = "edited.mp4" if kind == "video" else "audio.mp3"
+    try: return _tg_stream_upload(method, head, field, fn, ctype, path)
+    except Exception as _se: print("VD_STREAM_FALLBACK", repr(_se)[:160])
+    data = open(path, "rb").read()
     body = b"".join(head) + (f'--{b}\r\nContent-Disposition: form-data; name="{field}"; filename="{fn}"\r\nContent-Type: {ctype}\r\n\r\n').encode() + data + f"\r\n--{b}--\r\n".encode()
     r = urllib.request.Request(API + method, body, {"Content-Type": f"multipart/form-data; boundary={b}"})
     try: return json.load(urllib.request.urlopen(r, timeout=180))
@@ -4824,6 +4908,11 @@ def vd_run_op(src, op, info, trim=None):
 def vd_job(chat_id, uid, mid, op, trim=None, local=None):
     if not VD_LOCK.acquire(blocking=False):
         tg("sendMessage", chat_id=chat_id, text="السيرفر بيشتغل على فيديو تاني دلوقتي. جرب بعد دقيقة."); return
+    try:
+        if _mem_busy(200)[0]:
+            VD_LOCK.release()
+            tg("sendMessage", chat_id=chat_id, text="السيرفر مشغول شوية دلوقتي. جرب بعد دقيقة."); return
+    except Exception: pass
     ctx = VD_CTX.get(uid) or {}
     src = None; out = None; stm = None
     try:
@@ -4871,6 +4960,7 @@ def vd_job(chat_id, uid, mid, op, trim=None, local=None):
                 try: os.remove(p_)
                 except Exception: pass
         VD_LOCK.release()
+        _trim()
         if stm:
             try: tg("deleteMessage", chat_id=chat_id, message_id=stm)
             except Exception: pass
@@ -5574,6 +5664,19 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 self.send_response(500); self.end_headers(); self.wfile.write(str(e)[:200].encode())
             return
+        if self.path == "/mem":
+            import hashlib as _hl2
+            _k2 = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hl2.sha256(_k2.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            _r, _c = _mem_mb(); _tm, _tn = _tmp_mb()
+            _o = {"rss_mb": _r, "cgroup_mb": _c, "cap_mb": _mem_cap_mb(), "threads": threading.active_count(),
+                  "users": len([k for k in state if not k.startswith("__")]), "fxlog": len(FXLOG),
+                  "tmp_mb": _tm, "tmp_files": _tn, "uptime_s": int(time.time() - _BOOT),
+                  "batch_chars": busage.get("chars", 0)}
+            _d2 = json.dumps(_o).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(_d2))); self.end_headers(); self.wfile.write(_d2); return
         if self.path == "/batch":
             import hashlib as _hl, io as _io, zipfile as _zip, concurrent.futures as _cf
             def _bout(code, data, ctype="application/json", extra=None):
@@ -5598,6 +5701,8 @@ class H(BaseHTTPRequestHandler):
             _total = sum(len(_t) for _t in _texts)
             if _total > 2000: return _bout(400, b'{"error":"max 2000 chars per request"}')
             _day_b()
+            if _mem_busy(150)[0]:
+                return _bout(503, b'{"error":"busy, retry shortly"}')
             if busage["chars"] + _total > BATCH_DAILY:
                 return _bout(429, json.dumps({"error": "daily batch cap reached", "cap": BATCH_DAILY, "used": busage["chars"]}).encode())
             busage["chars"] += _total
@@ -5639,7 +5744,7 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     load_edge()
-    clean_load(); threading.Thread(target=clean_loop, daemon=True).start()
+    clean_load(); threading.Thread(target=clean_loop, daemon=True).start(); threading.Thread(target=memwatch, daemon=True).start()
     pub = os.environ.get("PUBLIC_URL") or os.environ.get("RENDER_EXTERNAL_URL")
     if pub: tg("setWebhook", url=pub.rstrip("/")+"/"+SECRET, allowed_updates=["message","callback_query"], drop_pending_updates=False)
     try:

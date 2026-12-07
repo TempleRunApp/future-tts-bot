@@ -596,6 +596,14 @@ VOXA_USER_Q = int(os.environ.get("VOXA_USER_DAILY_CHARS", "4000"))
 VOXA_VOICES = {"sarah":"sarah (كل اللغات)","adrian":"adrian (كل اللغات)","yiyi":"yiyi","issam":"issam","huda":"huda","ads":"ads","amr":"amr","ghla":"ghla","egyptianm":"egyptianm (مصري)","yemenm":"yemenm (يمني)"}
 vusage = {"day": "", "u": {}}
 
+# ---- v133: owner-only batch TTS endpoint (ViSCO-Ai voices, one audio file per line) ----
+BATCH_KEY_SHA = "0d1d5c121b0a5fde1c1c3d1374001d30b2e97f8f4dec5ed33572f569e6eced1f"
+BATCH_DAILY = int(os.environ.get("BATCH_DAILY_CHARS", "8000"))
+busage = {"day": "", "chars": 0}
+def _day_b():
+    d = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7200))
+    if busage["day"] != d: busage.update(day=d, chars=0)
+
 OSS_USER_Q = int(os.environ.get("OSS_USER_DAILY_CHARS", "3000"))
 ousage = {"day": "", "u": {}}
 osem = threading.Semaphore(1)
@@ -5566,6 +5574,56 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 self.send_response(500); self.end_headers(); self.wfile.write(str(e)[:200].encode())
             return
+        if self.path == "/batch":
+            import hashlib as _hl, io as _io, zipfile as _zip, concurrent.futures as _cf
+            def _bout(code, data, ctype="application/json", extra=None):
+                try:
+                    self.send_response(code); self.send_header("Content-Type", ctype)
+                    if extra:
+                        for _k, _v in extra.items(): self.send_header(_k, _v)
+                    self.end_headers(); self.wfile.write(data)
+                except Exception: pass
+            _key = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hl.sha256(_key.encode()).hexdigest() != BATCH_KEY_SHA:
+                return _bout(401, b'{"error":"unauthorized"}')
+            try: _j = json.loads(body or b"{}")
+            except Exception: return _bout(400, b'{"error":"bad json"}')
+            _lines = _j.get("lines") or []
+            _voice = (_j.get("voice") or "issam").strip()
+            if not isinstance(_lines, list) or not _lines: return _bout(400, b'{"error":"lines required"}')
+            if len(_lines) > 40: return _bout(400, b'{"error":"max 40 lines per request"}')
+            if _voice not in VOXA_VOICES: return _bout(400, b'{"error":"unknown voice"}')
+            _texts = [str(_x).strip() for _x in _lines]
+            if any((len(_t) == 0 or len(_t) > 200) for _t in _texts): return _bout(400, b'{"error":"each line must be 1-200 chars"}')
+            _total = sum(len(_t) for _t in _texts)
+            if _total > 2000: return _bout(400, b'{"error":"max 2000 chars per request"}')
+            _day_b()
+            if busage["chars"] + _total > BATCH_DAILY:
+                return _bout(429, json.dumps({"error": "daily batch cap reached", "cap": BATCH_DAILY, "used": busage["chars"]}).encode())
+            busage["chars"] += _total
+            def _one(_i):
+                try:
+                    _raw, _mime = voxa_tts(_texts[_i], _voice)
+                    return _i, _raw, None
+                except Exception as _e:
+                    return _i, None, str(_e)[:120]
+            _res = [None] * len(_texts)
+            with _cf.ThreadPoolExecutor(max_workers=2) as _ex:
+                for _i, _raw, _err in _ex.map(_one, range(len(_texts))):
+                    _res[_i] = (_raw, _err)
+            _buf = _io.BytesIO()
+            _man = {"voice": _voice, "count": len(_texts), "files": []}
+            with _zip.ZipFile(_buf, "w", _zip.ZIP_DEFLATED) as _z:
+                for _i, (_raw, _err) in enumerate(_res):
+                    if _raw:
+                        _name = "%03d.ogg" % (_i + 1)
+                        _z.writestr(_name, _raw)
+                        _man["files"].append({"i": _i + 1, "file": _name, "text": _texts[_i], "bytes": len(_raw), "ok": True})
+                    else:
+                        _man["files"].append({"i": _i + 1, "text": _texts[_i], "ok": False, "error": _err})
+                _z.writestr("manifest.json", json.dumps(_man, ensure_ascii=False, indent=1).encode())
+            _okn = sum(1 for _r in _res if _r[0])
+            return _bout(200, _buf.getvalue(), "application/zip", {"X-Batch-Ok": str(_okn), "X-Batch-Count": str(len(_texts))})
         self.send_response(200); self.end_headers(); self.wfile.write(b"ok")
         if self.path != "/"+SECRET: return
         try: clean_tick()

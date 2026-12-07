@@ -627,6 +627,12 @@ def _trim():
         try: _ct.CDLL("libc.so.6").malloc_trim(0)
         except Exception: pass
     except Exception: pass
+def _mem_heavy():
+    """True when this process is already big enough that a long mix could push the container over its cap"""
+    try:
+        rss, cg = _mem_mb(); cap = _mem_cap_mb()
+        return (rss > 300) or (cg > cap - 40)
+    except Exception: return False
 def _mem_busy(need_mb=150):
     try:
         rss, cg = _mem_mb(); cap = _mem_cap_mb()
@@ -2363,6 +2369,11 @@ def assemble(pieces, music):
         wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(24000); wf.writeframes(b"".join(frames))
     tot = t
     if _fxend > tot: tot = _fxend + 0.15
+    if tot > 600 or _mem_heavy():
+        try:
+            import shutil as _sh3; _sh3.rmtree(d, True)
+        except Exception: pass
+        raise RuntimeError("toolong" if tot > 600 else "busy")
     spx = sp; _premixed = False
     if _np is not None and fxs:
         # v122: overlay the effects on the speech track in memory, so the final ffmpeg pass
@@ -2445,8 +2456,13 @@ def assemble(pieces, music):
     _nrm = ",loudnorm=I=-16:TP=-1.5:LRA=11"  # v60: same level target for every profile
     fl.append("".join(parts) + "amix=inputs=%d:duration=longest:normalize=0%s,alimiter=limit=0.95,atrim=0:%.3f[o]" % (len(parts), _nrm, tot))
     out = os.path.join(d, "o.ogg")
+    _trim()
     subprocess.run(["ffmpeg","-v","error","-y",*inputs,"-filter_complex",";".join(fl),"-map","[o]","-c:a","libopus","-b:a","48k",out], check=True, capture_output=True, timeout=300)
-    return open(out, "rb").read(), notes
+    _outb = open(out, "rb").read()
+    try:
+        import shutil as _sh4; _sh4.rmtree(d, True)
+    except Exception: pass
+    return _outb, notes
 
 POOLS = {
  "e": (MV, FV),
@@ -2741,12 +2757,15 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         if "music" in notes: tg("sendMessage", chat_id=chat_id, text="الموسيقى مش متاحة دلوقتي، بعتّ الصوت من غيرها.")
         if "fx" in notes: tg("sendMessage", chat_id=chat_id, text="بعض المؤثرات مش متاحة دلوقتي وتخطيتها.")
         ext, ct = "ogg", "audio/ogg"
-    except Exception:
+    except Exception as _ex:
         import traceback as _tb; _tb.print_exc()
         ok = all("mpeg" in m for r, m in allitems)
         data = b"".join(r for r, m in allitems) if ok else merge_ogg([to_ogg(r, m) for r, m in allitems])
         ext, ct = ("mp3", "audio/mpeg") if ok else ("ogg", "audio/ogg")
-        tg("sendMessage", chat_id=chat_id, text="ما قدرتش أضبط الصوت والموسيقى، بعتّ الصوت عادي.")
+        _em = "ما قدرتش أضبط الصوت والموسيقى، بعتّ الصوت عادي."
+        if str(_ex) == "toolong": _em = "النص طويل أوي على السيرفر المجاني، بعتّه من غير موسيقى ومؤثرات. لو محتاج المكس، اقسم النص لجزئين."
+        elif str(_ex) == "busy": _em = "السيرفر كان مشغول شوية، بعتّه من غير موسيقى ومؤثرات. جرّب تاني بعد دقيقة."
+        tg("sendMessage", chat_id=chat_id, text=_em)
     print("MIX_DONE secs=%.1f bytes=%d fx_mixed=%d" % (time.time() - _t_mix, len(data), len(FXLOG)))
     _trim()
     tg_voice(chat_id, data, f"{BRAND} | " + ("حوار متعدد الأصوات | " + ENG_NAMES[eng] if not solo else "مؤثرات وموسيقى | " + ENG_NAMES[eng]), mid, ext, ct)

@@ -256,6 +256,46 @@ def clean_loop():
         except Exception as e:
             print("CLEAN_ERR", str(e)[:200])
 
+# ---- v139: stale temp-file sweep on its own timer, independent of Telegram updates ----
+TMP_AGE_S = int(os.environ.get("TMP_AGE_S", "1800") or 1800)
+TMP_SWEEP_S = int(os.environ.get("TMP_SWEEP_S", "600") or 600)
+def tmp_sweep():
+    """Remove temp-dir entries older than TMP_AGE_S. Recent entries are kept so in-flight jobs are never touched."""
+    base = tempfile.gettempdir()
+    now = time.time()
+    n = 0; freed = 0
+    try: names = os.listdir(base)
+    except Exception: return 0, 0
+    for name in names:
+        p = os.path.join(base, name)
+        try: st = os.lstat(p)
+        except Exception: continue
+        if now - st.st_mtime < TMP_AGE_S: continue
+        try:
+            if os.path.isdir(p) and not os.path.islink(p):
+                sz = 0
+                for _r, _d, _fs in os.walk(p):
+                    for _f in _fs:
+                        try: sz += os.path.getsize(os.path.join(_r, _f))
+                        except Exception: pass
+                import shutil as _sht
+                _sht.rmtree(p, True)
+            else:
+                sz = st.st_size
+                os.remove(p)
+            n += 1; freed += sz
+        except Exception: continue
+    return n, freed // 1048576
+def tmp_loop():
+    while True:
+        time.sleep(TMP_SWEEP_S)
+        try:
+            n, mb = tmp_sweep()
+            tm, tn = _tmp_mb()
+            print("TMPSWEEP removed=%d freed=%dMB now=%dMB/%d age=%ds" % (n, mb, tm, tn, TMP_AGE_S), flush=True)
+        except Exception as e:
+            print("TMPSWEEP_ERR", str(e)[:200], flush=True)
+
 _NH = threading.local()
 def _NH_words():
     t = getattr(_NH, "text", "") or ""
@@ -5873,7 +5913,7 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     load_edge()
-    clean_load(); threading.Thread(target=clean_loop, daemon=True).start(); threading.Thread(target=memwatch, daemon=True).start()
+    clean_load(); threading.Thread(target=clean_loop, daemon=True).start(); threading.Thread(target=memwatch, daemon=True).start(); threading.Thread(target=tmp_loop, daemon=True).start()
     pub = os.environ.get("PUBLIC_URL") or os.environ.get("RENDER_EXTERNAL_URL")
     if pub: tg("setWebhook", url=pub.rstrip("/")+"/"+SECRET, allowed_updates=["message","callback_query"], drop_pending_updates=False)
     try:

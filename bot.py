@@ -258,7 +258,7 @@ def clean_loop():
 
 # ---- v139: stale temp-file sweep on its own timer, independent of Telegram updates ----
 TMP_AGE_S = int(os.environ.get("TMP_AGE_S", "1800") or 1800)
-TMP_SWEEP_S = int(os.environ.get("TMP_SWEEP_S", "600") or 600)
+TMP_SWEEP_S = int(os.environ.get("TMP_SWEEP_S", "300") or 300)
 def tmp_sweep():
     """Remove temp-dir entries older than TMP_AGE_S. Recent entries are kept so in-flight jobs are never touched."""
     base = tempfile.gettempdir()

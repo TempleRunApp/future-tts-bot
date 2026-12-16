@@ -6057,9 +6057,12 @@ def _lpcm(b64):
 
 def _lrelay(browser, buf, key, model, voice, system_text, max_seconds=1800):
     """Bridge a browser WebSocket to a Gemini Live session until either side closes."""
+    _ldiag("connecting")
     g, gbuf = _lopen_live(key)
+    _ldiag("connected")
     _lsend(g, _lsetup(model, voice, system_text))
     first = _lrecv(g, gbuf, 25)
+    _ldiag("setup", ("ok" if (first and "setupComplete" in first) else str(first)[:150]))
     if not first or "setupComplete" not in first:
         _lws_write(browser, json.dumps({"error": "live setup failed"}), 1, mask=False)
         try: g.close()
@@ -6119,6 +6122,12 @@ def _lrelay(browser, buf, key, model, voice, system_text, max_seconds=1800):
 
 
 LIVE_MODEL = os.environ.get("LIVE_MODEL", "gemini-3.8-live")
+LIVE_DIAG = {"stage": "idle", "err": "", "ts": 0.0, "n": 0}
+def _ldiag(stage, err=None):
+    LIVE_DIAG["stage"] = stage
+    if err is not None: LIVE_DIAG["err"] = str(err)[:300]
+    LIVE_DIAG["ts"] = time.time(); LIVE_DIAG["n"] += 1
+    print("LIVE_DIAG", stage, (str(err)[:200] if err else ""))
 LIVE_SYS = ("انت مساعد صوتي اسمه تقنيات المستقبل، من فريق تقنيات المستقبل، والمطوّر بتاعك محمد عبد المشرقي. "
             "اتكلم باللهجة المصرية الطبيعية، بإيجاز وبطبيعة زي مكالمة تليفون، وجاوب على قد السؤال. "
             "لو حد سأل عن اسمك قول إنك تقنيات المستقبل. لو سأل مين طوّرك قول: محمد عبد المشرقي من فريق تقنيات المستقبل.")
@@ -6135,6 +6144,9 @@ class H(BaseHTTPRequestHandler):
         self.send_response(200); self.end_headers(); self.wfile.write(b"ok keys-v1")
     def do_GET(self):
         if self.path.startswith("/live"):
+            if self.path.startswith("/live/diag"):
+                self.send_response(200); self.send_header("Content-Type", "application/json")
+                self.end_headers(); self.wfile.write(json.dumps(LIVE_DIAG).encode()); return
             if self.path.startswith("/live/ws"):
                 self._live_ws(); return
             self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -6148,9 +6160,13 @@ class H(BaseHTTPRequestHandler):
         try:
             _q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             voice = (_q.get("v") or ["Kore"])[0][:24] or "Kore"
+            _ldiag("accept")
             sock = _laccept(self)
+            _ldiag("accepted")
             _lrelay(sock, bytearray(), key, LIVE_MODEL, voice, LIVE_SYS)
+            _ldiag("relay_done")
         except Exception as e:
+            _ldiag("ws_err", repr(e))
             print("LIVE_WS_ERR", str(e)[:160])
 
     def do_POST(self):

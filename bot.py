@@ -5928,10 +5928,231 @@ def on_cb(q):
         st(uid)["style"] = d[2:]; save()
         tg("sendMessage", chat_id=chat_id, text=f"تم اختيار طريقة الإلقاء: {STYLES[d[2:]][0]}.")
 
+
+
+# ---- v153: Gemini Live relay (stdlib websockets) ----
+import socket as _lsock, ssl as _lssl, struct as _lstruct
+
+
+GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+
+
+# ---------------- low level frames ----------------
+def _recv_exact(sock, n, buf):
+    while len(buf) < n:
+        chunk = sock.recv(65536)
+        if not chunk: raise ConnectionError("closed")
+        buf.extend(chunk)
+    out = bytes(buf[:n]); del buf[:n]
+    return out
+
+
+def _l_lws_read(sock, buf):
+    """Return (opcode, payload) for one frame."""
+    h = _recv_exact(sock, 2, buf)
+    b1, b2 = h[0], h[1]
+    op = b1 & 0x0F
+    masked = b2 & 0x80
+    ln = b2 & 0x7F
+    if ln == 126:
+        ln = struct.unpack(">H", _recv_exact(sock, 2, buf))[0]
+    elif ln == 127:
+        ln = struct.unpack(">Q", _recv_exact(sock, 8, buf))[0]
+    mask = _recv_exact(sock, 4, buf) if masked else b""
+    data = _recv_exact(sock, ln, buf) if ln else b""
+    if masked and data:
+        data = bytes(d ^ mask[i % 4] for i, d in enumerate(data))
+    return op, data
+
+
+def _l_lws_write(sock, payload, opcode=1, mask=True, lock=None):
+    if isinstance(payload, str): payload = payload.encode()
+    n = len(payload)
+    hdr = bytearray([0x80 | opcode])
+    mbit = 0x80 if mask else 0
+    if n < 126: hdr.append(mbit | n)
+    elif n < 65536: hdr.append(mbit | 126); hdr += struct.pack(">H", n)
+    else: hdr.append(mbit | 127); hdr += struct.pack(">Q", n)
+    if mask:
+        m = os.urandom(4); hdr += m
+        payload = bytes(d ^ m[i % 4] for i, d in enumerate(payload))
+    blob = bytes(hdr) + payload
+    if lock:
+        with lock: sock.sendall(blob)
+    else:
+        sock.sendall(blob)
+
+
+# ---------------- client to Gemini ----------------
+def _lws_connect(host, path, headers=None, timeout=25):
+    ctx = ssl.create_default_context()
+    raw = socket.create_connection((host, 443), timeout=timeout)
+    sock = ctx.wrap_socket(raw, server_hostname=host)
+    key = base64.b64encode(os.urandom(16)).decode()
+    req = ["GET %s HTTP/1.1" % path, "Host: " + host, "Upgrade: websocket",
+           "Connection: Upgrade", "Sec-WebSocket-Key: " + key, "Sec-WebSocket-Version: 13"]
+    for k, v in (headers or {}).items(): req.append("%s: %s" % (k, v))
+    sock.sendall(("\r\n".join(req) + "\r\n\r\n").encode())
+    buf = bytearray()
+    while b"\r\n\r\n" not in buf:
+        chunk = sock.recv(4096)
+        if not chunk: raise ConnectionError("handshake closed")
+        buf.extend(chunk)
+    head, _, rest = bytes(buf).partition(b"\r\n\r\n")
+    if b" 101 " not in head.split(b"\r\n")[0]:
+        raise ConnectionError("handshake failed: " + head.split(b"\r\n")[0].decode("latin1"))
+    return sock, bytearray(rest)
+
+
+LIVE_HOST = "generativelanguage.googleapis.com"
+LIVE_PATH = "/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?key="
+
+
+def _l_lopen_live(key):
+    return ws_connect(LIVE_HOST, LIVE_PATH + key)
+
+
+def _lsend(sock, obj):
+    _lws_write(sock, json.dumps(obj), 1)
+
+
+def _lrecv(sock, buf, deadline=25.0):
+    t0 = time.time()
+    while time.time() - t0 < deadline:
+        op, data = _lws_read(sock, buf)
+        if op == 8: raise ConnectionError("gemini closed")
+        if op in (1, 2) and data:
+            try: return json.loads(data.decode("utf-8", "replace"))
+            except Exception: continue
+    return None
+
+
+# ---------------- server side upgrade ----------------
+def _laccept(handler):
+    """Upgrade the current http.server request to a WebSocket. Returns a sock-like object."""
+    key = handler.headers.get("Sec-WebSocket-Key", "")
+    if not key: raise ConnectionError("no ws key")
+    acc = base64.b64encode(hashlib.sha1((key + GUID).encode()).digest()).decode()
+    handler.wfile.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n"
+                         "Connection: Upgrade\r\nSec-WebSocket-Accept: %s\r\n\r\n" % acc).encode())
+    handler.wfile.flush()
+    return handler.connection
+
+
+# ---------------- relay ----------------
+def _lsetup(model, voice, system_text, modalities=("AUDIO",)):
+    return {"setup": {
+        "model": "models/" + model if not model.startswith("models/") else model,
+        "generationConfig": {"responseModalities": list(modalities),
+                             "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}},
+        "systemInstruction": {"parts": [{"text": system_text}]},
+        "outputAudioTranscription": {},
+        "inputAudioTranscription": {},
+    }}
+
+
+def _lpcm(b64):
+    return {"realtimeInput": {"mediaChunks": [{"mimeType": "audio/pcm;rate=16000", "data": b64}]}}
+
+
+def _lrelay(browser, buf, key, model, voice, system_text, max_seconds=1800):
+    """Bridge a browser WebSocket to a Gemini Live session until either side closes."""
+    g, gbuf = _lopen_live(key)
+    _lsend(g, _lsetup(model, voice, system_text))
+    first = _lrecv(g, gbuf, 25)
+    if not first or "setupComplete" not in first:
+        _lws_write(browser, json.dumps({"error": "live setup failed"}), 1, mask=False)
+        try: g.close()
+        except Exception: pass
+        return False
+    _lws_write(browser, json.dumps({"ready": True}), 1, mask=False)
+    wlock = threading.Lock()
+    stop = threading.Event()
+    t0 = time.time()
+
+    def down():
+        try:
+            while not stop.is_set() and time.time() - t0 < max_seconds:
+                op, data = _lws_read(g, gbuf)
+                if op == 8: break
+                if op in (1, 2) and data:
+                    try: j = json.loads(data.decode("utf-8", "replace"))
+                    except Exception: continue
+                    sc = j.get("serverContent") or {}
+                    out = {"type": "audio", "parts": []}
+                    for p in (sc.get("modelTurn") or {}).get("parts", []):
+                        if "inlineData" in p:
+                            out["parts"].append(p["inlineData"].get("data", ""))
+                    tr = (sc.get("outputTranscription") or {}).get("text")
+                    if tr: out["text"] = tr
+                    if sc.get("interrupted"): out["interrupted"] = True
+                    if sc.get("turnComplete"): out["turnComplete"] = True
+                    if out["parts"] or out.get("text") or out.get("turnComplete") or out.get("interrupted"):
+                        _lws_write(browser, json.dumps(out), 1, mask=False, lock=wlock)
+        except Exception:
+            pass
+        finally:
+            stop.set()
+
+    th = threading.Thread(target=down, daemon=True); th.start()
+    try:
+        while not stop.is_set() and time.time() - t0 < max_seconds:
+            op, data = _lws_read(browser, buf)
+            if op == 8: break
+            if op == 2 and data:                       # raw pcm16 from the page
+                _lsend(g, _lpcm(base64.b64encode(data).decode()))
+            elif op == 1 and data:
+                try: j = json.loads(data.decode("utf-8", "replace"))
+                except Exception: continue
+                if j.get("type") == "text":
+                    _lsend(g, {"clientContent": {"turns": [{"role": "user", "parts": [{"text": j.get("text", "")}]}], "turnComplete": True}})
+                elif j.get("type") == "end":
+                    break
+    except Exception:
+        pass
+    finally:
+        stop.set()
+        for s in (browser, g):
+            try: s.close()
+            except Exception: pass
+    return True
+
+
+LIVE_MODEL = os.environ.get("LIVE_MODEL", "gemini-3.8-live")
+LIVE_SYS = ("انت مساعد صوتي اسمه تقنيات المستقبل، من فريق تقنيات المستقبل، والمطوّر بتاعك محمد عبد المشرقي. "
+            "اتكلم باللهجة المصرية الطبيعية، بإيجاز وبطبيعة زي مكالمة تليفون، وجاوب على قد السؤال. "
+            "لو حد سأل عن اسمك قول إنك تقنيات المستقبل. لو سأل مين طوّرك قول: محمد عبد المشرقي من فريق تقنيات المستقبل.")
+
+def _live_key():
+    if _FK: return _FK[0]
+    return (GKEYS[0] if GKEYS else "")
+
+LIVE_PAGE = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1"><title>دردشة مع جيميني لايف</title>\n<style>\nbody{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0f1115;color:#f2f4f8;margin:0;padding:20px;text-align:center}\nh1{font-size:20px;margin:8px 0 18px}\n#state{font-size:26px;font-weight:700;margin:26px 0;min-height:38px}\nbutton{font-size:22px;padding:18px 28px;border-radius:16px;border:0;margin:8px;width:88%;max-width:420px}\n#start{background:#2f7d32;color:#fff}#end{background:#8e2323;color:#fff}\n#log{font-size:14px;opacity:.7;margin-top:18px;line-height:1.7;white-space:pre-wrap}\n:focus-visible{outline:4px solid #ffd54f;outline-offset:3px}\n</style></head><body>\n<h1>تقنيات المستقبل — دردشة مباشرة</h1>\n<div id="state" role="status" aria-live="assertive">جاهز. اضغط زر ابدأ المكالمة.</div>\n<button id="start" autofocus>ابدأ المكالمة</button>\n<button id="end">إنهاء المكالمة</button>\n<div id="log" role="log" aria-live="polite"></div>\n<script>\nconst S=document.getElementById(\'state\'), L=document.getElementById(\'log\'), B1=document.getElementById(\'start\'), B2=document.getElementById(\'end\');\nconst say=t=>{S.textContent=t;};\nconst log=t=>{L.textContent=(t+\'\\n\'+L.textContent).slice(0,600);};\nlet ws=null, ac=null, mic=null, node=null, playQ=[], playing=false;\nconst VOICE=new URLSearchParams(location.search).get(\'v\')||\'Kore\';\nfunction playChunk(b64){const bin=atob(b64);const buf=new Int16Array(bin.length/2);for(let i=0;i<buf.length;i++)buf[i]=(bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8))<<16>>16;playQ.push(buf);if(!playing)pump();}\nfunction pump(){if(!playQ.length){playing=false;say(\'بيسمعك\');return;}playing=true;say(\'بيتكلم\');\n const d=playQ.shift();const ab=ac.createBuffer(1,d.length,24000);const ch=ab.getChannelData(0);\n for(let i=0;i<d.length;i++)ch[i]=d[i]/32768;const src=ac.createBufferSource();src.buffer=ab;src.connect(ac.destination);src.onended=pump;src.start();}\nasync function start(){\n try{\n  say(\'بيفتح المكالمة...\');\n  ws=new WebSocket((location.protocol===\'https:\'?\'wss://\':\'ws://\')+location.host+\'/live/ws?v=\'+encodeURIComponent(VOICE));\n  ws.binaryType=\'arraybuffer\';\n  ws.onopen=()=>log(\'اتصل بالسيرفر\');\n  ws.onmessage=async ev=>{const j=JSON.parse(ev.data);\n    if(j.ready){say(\'المكالمة بدأت. اتكلم عادي.\');return;}\n    if(j.error){say(\'فيه مشكلة في المكالمة.\');log(j.error);return;}\n    if(j.text)log(\'هو: \'+j.text);\n    if(j.interrupted){playQ=[];say(\'بيسمعك\');}\n    if(j.parts&&j.parts.length)j.parts.forEach(playChunk);\n    if(j.turnComplete)say(\'بيسمعك\');\n  };\n  ws.onerror=()=>{say(\'النت قطع. جرب تاني.\');};\n  ws.onclose=()=>{say(\'المكالمة انتهت.\');stopMic();};\n  await new Promise(r=>{ws.onopen=r;setTimeout(r,4000);});\n  ac=new AudioContext({sampleRate:24000});\n  mic=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});\n  const src=ac.createMediaStreamSource(mic);\n  node=ac.createScriptProcessor(4096,1,1);\n  const rs=ac.sampleRate;\n  node.onaudioprocess=e=>{ if(!ws||ws.readyState!==1)return;\n    const f=e.inputBuffer.getChannelData(0); const n=Math.floor(f.length*16000/rs);\n    const out=new Int16Array(n); for(let i=0;i<n;i++){const s=f[Math.floor(i*rs/16000)]||0;out[i]=Math.max(-1,Math.min(1,s))*32767;}\n    ws.send(out.buffer);};\n  src.connect(node); node.connect(ac.destination);\n  say(\'المكالمة بدأت. اتكلم عادي.\');\n }catch(e){say(\'مش قادر أفتح المايك. لازم تسمح للموقع بالمايك.\');log(\'\'+e);}\n}\nfunction stopMic(){try{mic&&mic.getTracks().forEach(t=>t.stop());}catch(e){} try{node&&node.disconnect();}catch(e){}}\nfunction end(){try{ws&&ws.close();}catch(e){} stopMic(); playQ=[]; say(\'المكالمة انتهت.\');}\nB1.onclick=start; B2.onclick=end;\n</script></body></html>'
+
 class H(BaseHTTPRequestHandler):
     def log_message(self,*a): pass
     def do_GET(self):
         self.send_response(200); self.end_headers(); self.wfile.write(b"ok keys-v1")
+    def do_GET(self):
+        if self.path.startswith("/live"):
+            if self.path.startswith("/live/ws"):
+                self._live_ws(); return
+            self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers(); self.wfile.write(LIVE_PAGE.encode()); return
+        self.send_response(200); self.end_headers(); self.wfile.write(b"ok keys-v1")
+
+    def _live_ws(self):
+        key = _live_key()
+        if not key:
+            self.send_response(503); self.end_headers(); return
+        try:
+            _q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            voice = (_q.get("v") or ["Kore"])[0][:24] or "Kore"
+            sock = _laccept(self)
+            _lrelay(sock, bytearray(), key, LIVE_MODEL, voice, LIVE_SYS)
+        except Exception as e:
+            print("LIVE_WS_ERR", str(e)[:160])
+
     def do_POST(self):
         n = int(self.headers.get("Content-Length",0)); body = self.rfile.read(n)
         if self.path.startswith("/stats"):

@@ -5931,7 +5931,7 @@ def on_cb(q):
 
 
 # ---- v153: Gemini Live relay (stdlib websockets) ----
-import socket as _lsock, ssl as _lssl, struct as _lstruct
+import socket, ssl, struct
 
 
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"

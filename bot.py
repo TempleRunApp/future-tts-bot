@@ -3551,7 +3551,7 @@ def ai_say(chat_id, uid, mid, reply):
     tg("sendMessage", chat_id=chat_id, text="ViSCO-Ai كمان مش متاح دلوقتي، دي إجابة جيمناي مكتوبة:\\n\\n" + reply, reply_to_message_id=mid)
 
 def ai_menu_kb():
-    return {"inline_keyboard":[[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"تعديل فيديو","callback_data":"avd"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
+    return {"inline_keyboard":[[{"text":"دردشة مع جيميني لايف","url":"https://future-tts-bot.onrender.com/live"}],[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"تعديل فيديو","callback_data":"avd"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
 def ai_stop_kb():
     return {"inline_keyboard":[[{"text":"تغيير صوت الدردشة","callback_data":"avm"}],[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}
 def ai_on(uid):

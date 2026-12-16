@@ -1469,6 +1469,26 @@ def _emb_file(fn):
 # ================= end v48 =================
 
 
+# ================= v145: Stage A sounds (real recordings, CC0, source + licence on record) =================
+FX.update({
+ "streetcrowd": ["زحمة ناس", ["زحمه ناس", "زحمة شارع", "ناس في الشارع", "street crowd", "crowd noise"], "https://opengameart.org/sites/default/files/crowd_shouting.ogg", "https://opengameart.org/content/crowd-shoutingspeaking-ambience", 6.0, 0.55, "Crowd shouting/speaking ambience", "OpenGameArt - CC0"],
+ "traffic": ["شارع وعربيات", ["زحمة عربيات", "مرور", "street traffic", "traffic noise"], "https://opengameart.org/sites/default/files/gatve%20Varniu_2.ogg", "https://opengameart.org/content/high-traffic-road-sounds", 8.0, 0.5, "High traffic road sounds", "OpenGameArt - CC0"],
+ "pen": ["قلم على ورق", ["قلم", "كتابة بالقلم", "بيكتب", "pen on paper", "writing"], "https://opengameart.org/sites/default/files/pencil_write.ogg", "https://opengameart.org/content/pencil-sounds", 3.0, 1.0, "Pencil write", "OpenGameArt - CC0"],
+ "dooropen": ["فتح الباب", ["فتح الباب", "الباب اتفتح", "door open"], "https://opengameart.org/sites/default/files/montageAudio-20120408%40130003.mp3", "https://opengameart.org/content/door-open-door-close", 3.0, 0.8, "Door open, door close", "OpenGameArt - CC0"],
+ "fireworks": ["ألعاب نارية", ["العاب ناريه", "العاب نارية", "طوبة نار", "fireworks", "firecracker"], "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip", "https://opengameart.org/content/25-cc0-bang-firework-sfx", 2.5, 0.85, "25 CC0 bang/firework SFX", "OpenGameArt - CC0"],
+ "reload": ["تعبئة ذخيرة", ["ذخيره", "ذخيرة", "تعبئه", "تعبئة", "خرطوشه", "خرطوشة", "reload", "cock gun"], "https://opengameart.org/sites/default/files/assaultriflereload1_0.wav", "https://opengameart.org/content/gun-reload-sounds", 2.0, 0.9, "Assault rifle reload", "OpenGameArt - CC0"],
+})
+_STAGE_A = ("streetcrowd", "traffic", "pen", "dooropen", "fireworks", "reload")
+_AFX_STEMS.extend([
+ ("streetcrowd", ["زحمه ناس", "زحمه شارع", "زحمه", "ناس كتير"]),
+ ("traffic", ["زحمه عربيات", "شارع مزدحم"]),
+ ("pen", ["قلم", "اقلام", "بيكتب بالقلم"]),
+ ("dooropen", ["فتح الباب", "اتفتح الباب"]),
+ ("fireworks", ["العاب ناريه", "العاب نارية", "طوبه نار"]),
+ ("reload", ["ذخيره", "تعبئه ذخيره", "خرطوشه"]),
+])
+# ================= end v145 =================
+
 FXALIAS = {}
 for _k, _v in FX.items():
     for _a in _v[1]: FXALIAS[_a.lower()] = _k
@@ -2254,7 +2274,7 @@ def _v71_ok(ns, s, e, k):
 # ================= end v71 =================
 
 # ================= v72: an explicitly named everyday sound always gets its effect, in any section =================
-FX_UNIVERSAL = {"door","steps","rain","thunder","car","horn","phone","bell","applause","cheer","dog","dogs","cat","birds","wind","water",
+FX_UNIVERSAL = {"streetcrowd","traffic","pen","dooropen","fireworks","reload","door","steps","rain","thunder","car","horn","phone","bell","applause","cheer","dog","dogs","cat","birds","wind","water",
  "glass","clock","heartbeat","keys","paper","coins","fire","laugh","splash","typing","camera","msg","notify","ding","whoosh","click",
  "static","siren","alarm","slam","creak","horn","coins"}
 def _v72_pack(mood):

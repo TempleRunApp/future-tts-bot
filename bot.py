@@ -115,6 +115,32 @@ def save():
         except Exception: pass
 def st(uid):
     return state.setdefault(str(uid), {"voice":"g:Kore","style":"normal"})
+# ---- v151: maintenance mode (owner accounts only) ----
+MAINT_OK = {int(x) for x in (os.environ.get("MAINT_OK") or "8463580906").replace(" ", "").split(",") if x.strip().isdigit()}
+MAINT_TEXT = ("\U0001F6E0 البوت تحت الصيانة دلوقتي.\n"
+              "بنجرب تحديث جديد وهيرجع يشتغل في أقرب وقت.\n"
+              "شكرًا لصبرك.")
+_MC = [None, 0.0]
+def maint_on():
+    if _MC[0] is not None and time.time() - _MC[1] < 30: return _MC[0]
+    v = os.environ.get("MAINT", "").strip().lower() in ("1", "on", "yes", "true")
+    if SB_URL and SB_KEY:
+        try:
+            r = sb_req("GET", "/rest/v1/kv?k=eq.maint&select=v")
+            rows = json.loads(r.read().decode())
+            if rows: v = bool(json.loads(rows[0]["v"]).get("on"))
+        except Exception: pass
+    _MC[0] = v; _MC[1] = time.time(); return v
+def maint_set(v):
+    _MC[0] = bool(v); _MC[1] = time.time()
+    if SB_URL and SB_KEY:
+        try: sb_req("POST", "/rest/v1/kv", {"k": "maint", "v": json.dumps({"on": bool(v)})}, prefer="resolution=merge-duplicates,return=minimal")
+        except Exception: pass
+def maint_ok(uid):
+    try:
+        if int(uid) in MAINT_OK: return True
+    except Exception: pass
+    return not maint_on()
 # ---- per-user API keys: encrypted at rest, bound to one user ----
 def _sk():
     return hashlib.sha256((TOKEN + "|uk|v1").encode()).digest()
@@ -365,7 +391,18 @@ def edge_tts_run(text, voice, style):
         time.sleep(1)
     if not b: raise RuntimeError("empty")
     return b, "audio/mpeg"
-LANGNAMES = {"ar":"العربية","en":"English","fr":"Français","de":"Deutsch","es":"Español","tr":"Türkçe","it":"Italiano","ru":"Русский","fa":"فارسی","ur":"اردو","hi":"हिन्दी","pt":"Português","id":"Indonesia","zh":"中文","ja":"日本語","ko":"한국어"}
+LANGNAMES = {"ar":"العربية","en":"الإنجليزية","fr":"الفرنسية","de":"الألمانية","es":"الإسبانية","tr":"التركية","it":"الإيطالية","ru":"الروسية","fa":"الفارسية","ur":"الأردية","hi":"الهندية","pt":"البرتغالية","id":"الإندونيسية","zh":"الصينية","ja":"اليابانية","ko":"الكورية",
+ "nl":"الهولندية","pl":"البولندية","sv":"السويدية","cs":"التشيكية","ro":"الرومانية","el":"اليونانية","hu":"الهنغارية","da":"الدنماركية","fi":"الفنلندية","uk":"الأوكرانية","vi":"الفيتنامية","th":"التايلاندية","ms":"الماليزية","he":"العبرية","ca":"الكاتالونية","bg":"البلغارية","sk":"السلوفاكية","hr":"الكرواتية","lt":"الليتوانية","lv":"اللاتفية","et":"الإستونية","sl":"السلوفينية","nb":"النرويجية","no":"النرويجية","sr":"الصربية","bs":"البوسنية","mk":"المقدونية","sq":"الألبانية","hy":"الأرمنية","ka":"الجورجية","az":"الأذربيجانية","kk":"الكازاخية","uz":"الأوزبكية","bn":"البنغالية","ta":"التاميلية","te":"التيلوغوية","ml":"المالايالامية","mr":"الماراثية","gu":"الغوجاراتية","kn":"الكانادية","pa":"البنجابية","si":"السنهالية","ne":"النيبالية","my":"البورمية","km":"الخميرية","lo":"اللاوية","mn":"المنغولية","sw":"السواحيلية","af":"الأفريكانية","fil":"الفلبينية","tl":"الفلبينية","is":"الأيسلندية","ga":"الأيرلندية","cy":"الويلزية","mt":"المالطية","la":"اللاتينية","eo":"الإسبرانتو","gl":"الغاليسية","eu":"الباسكية","be":"البيلاروسية","ps":"الباشتو","ku":"الكردية","so":"الصومالية","am":"الأمهرية","yo":"اليوروبا","ig":"الإيبو","ha":"الهوسا","zu":"الزولو","xh":"الخوسا","st":"السوثو","rw":"الكينيارواندا","mg":"الملغاشية","lb":"اللوكسمبورغية","fo":"الفاروية","br":"البريتونية","oc":"الأوكسيتانية","tt":"التتارية","ba":"الباشكيرية","ce":"الشيشانية","cv":"التشوفاشية","ug":"الأويغورية","tk":"التركمانية","ky":"القيرغيزية","tg":"الطاجيكية","sd":"السندية","as":"الأسامية","or":"الأورية","jv":"الجاوية","su":"السوندية","ceb":"السيبوانية"}
+def lang_ar(c):
+    """اسم اللغة بالعربي دايمًا؛ مفيش زر من غير اسم."""
+    n = LANGNAMES.get(c)
+    if n: return n
+    for k, v in EDGE.items():
+        if k.startswith(c + "-"):
+            fn = (v or {}).get("FriendlyName", "") or ""
+            nm = fn.split(" - ")[-1].split(" (")[0].strip()
+            if nm: return nm
+    return c
 _ki = [0]
 _MS_SHAPE = [0]
 def _gbody(text, voice, style, speech, turns, shape):
@@ -542,10 +579,10 @@ def lang_codes():
 def lang_kb(page=0):
     main, rest = lang_codes()
     if page == 0:
-        its=[{"text":LANGNAMES[c],"callback_data":"L:"+c} for c in main]
+        its=[{"text":lang_ar(c),"callback_data":"L:"+c} for c in main]
         if rest: its.append({"text":"لغات أخرى","callback_data":"lp:1"})
         return {"inline_keyboard":kb_rows(its)+[[{"text":"الدردشة مع الذكاء الاصطناعي","callback_data":"aie"}],[{"text":"قسم الذكاء الاصطناعي","callback_data":"ai"}],[{"text":"مفاتيحي (API keys)","callback_data":"mk"},{"text":"تواصل","callback_data":"ct"}]]}
-    its=[{"text":c,"callback_data":"L:"+c} for c in rest]
+    its=[{"text":lang_ar(c),"callback_data":"L:"+c} for c in rest]
     return {"inline_keyboard":kb_rows(its,3)+[[{"text":"رجوع للغات الأساسية","callback_data":"lp:0"}]]}
 def edge_label(k,v):
     p=k.split("-"); name=p[2].replace("Neural","") if len(p)>2 else k
@@ -5415,6 +5452,12 @@ def on_message(m):
     chat_id = m["chat"]["id"]; uid = m["from"]["id"]; mid = m["message_id"]
     if m["chat"].get("type") != "private": return
     note_active(uid)
+    if uid in MAINT_OK and (m.get("text") or "").strip() in ("صيانة", "/صيانة", "/maint"):
+        _nv = not maint_on(); maint_set(_nv)
+        tg("sendMessage", chat_id=chat_id, text=("الصيانة اتشغلت. البوت مقفول على الكل ما عدا حسابك." if _nv else "الصيانة اتقفلت. البوت رجع للكل."), reply_to_message_id=mid)
+        return
+    if not maint_ok(uid):
+        tg("sendMessage", chat_id=chat_id, text=MAINT_TEXT, reply_to_message_id=mid); return
     text = m.get("text")
     doc = m.get("document")
     if not text and doc and doc_kind(doc):
@@ -5667,6 +5710,8 @@ def on_message(m):
 def on_cb(q):
     uid = q["from"]["id"]; chat_id = q["message"]["chat"]["id"]; d = q.get("data","")
     note_active(uid)
+    if not maint_ok(uid):
+        tg("answerCallbackQuery", callback_query_id=q["id"], text="البوت تحت الصيانة دلوقتي، هيرجع قريب.", show_alert=True); return
     if d == "chk":
         ok = is_member(uid)
         if ok: tg("answerCallbackQuery", callback_query_id=q["id"], text="تم التحقق"); tg("sendMessage", chat_id=chat_id, text=HELP); tg("sendMessage", chat_id=chat_id, text=LANG_PROMPT, reply_markup=lang_kb())

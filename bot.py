@@ -1479,14 +1479,6 @@ FX.update({
  "reload": ["تعبئة ذخيرة", ["ذخيره", "ذخيرة", "تعبئه", "تعبئة", "خرطوشه", "خرطوشة", "reload", "cock gun"], "https://opengameart.org/sites/default/files/assaultriflereload1_0.wav", "https://opengameart.org/content/gun-reload-sounds", 2.0, 0.9, "Assault rifle reload", "OpenGameArt - CC0"],
 })
 _STAGE_A = ("streetcrowd", "traffic", "pen", "dooropen", "fireworks", "reload")
-_AFX_STEMS.extend([
- ("streetcrowd", ["زحمه ناس", "زحمه شارع", "زحمه", "ناس كتير"]),
- ("traffic", ["زحمه عربيات", "شارع مزدحم"]),
- ("pen", ["قلم", "اقلام", "بيكتب بالقلم"]),
- ("dooropen", ["فتح الباب", "اتفتح الباب"]),
- ("fireworks", ["العاب ناريه", "العاب نارية", "طوبه نار"]),
- ("reload", ["ذخيره", "تعبئه ذخيره", "خرطوشه"]),
-])
 # ================= end v145 =================
 
 FXALIAS = {}
@@ -2032,6 +2024,15 @@ for _k, _v in FX.items():
         FXALIAS[_a.lower()] = _k
         FXALIAS[_anorm(_a).lower()] = _k
 
+# v146: Stage A stems added after _AFX_STEMS exists (v145 placed them before it and the boot failed)
+_AFX_STEMS.extend([
+ ("streetcrowd", ["زحمه ناس", "زحمه شارع", "زحمه", "ناس كتير"]),
+ ("traffic", ["زحمه عربيات", "شارع مزدحم"]),
+ ("pen", ["قلم", "اقلام", "بيكتب بالقلم"]),
+ ("dooropen", ["فتح الباب", "اتفتح الباب"]),
+ ("fireworks", ["العاب ناريه", "العاب نارية", "طوبه نار"]),
+ ("reload", ["ذخيره", "تعبئه ذخيره", "خرطوشه"]),
+])
 _AFX_RE = []
 for _k, _ws in _AFX_STEMS:
     _alts = "|".join(sorted({_re.escape(_anorm(w)) for w in _ws}, key=len, reverse=True))

@@ -5732,7 +5732,7 @@ def on_cb(q):
         tg("sendMessage", chat_id=chat_id, text=AI_MENU_TEXT, reply_markup=ai_menu_kb()); return
     if d == "gm":
         kb = {"inline_keyboard": [[{"text": "الدردشة مع Gemini (نص أو رسائل صوتية)", "callback_data": "aic"}],
-                                  [{"text": "الدردشة لايف", "web_app": {"url": "https://future-tts-bot.onrender.com/live"}}]]}
+                                  [{"text": "Live", "web_app": {"url": "https://future-tts-bot.onrender.com/live"}}]]}
         tg("sendMessage", chat_id=chat_id, text="Gemini: اختار الشكل اللي يناسبك.", reply_markup=kb); return
     if d == "gmv":
         tg("sendMessage", chat_id=chat_id, text="ابعت رسالة صوتية هنا وهترد عليك بنفس لهجتك، أو اكتب رسالتك عادي."); return
@@ -6141,6 +6141,7 @@ def _lrelay(browser, buf, key, model, voice, system_text, max_seconds=1800):
 
 LIVE_MODEL = os.environ.get("LIVE_MODEL", "gemini-3.8-live")
 LIVE_DIAG = {"stage": "idle", "err": "", "ts": 0.0, "n": 0}
+TG_NAME_DIAG = {"r": ""}
 def _ldiag(stage, err=None):
     LIVE_DIAG["stage"] = stage
     if err is not None: LIVE_DIAG["err"] = str(err)[:300]
@@ -6164,7 +6165,7 @@ class H(BaseHTTPRequestHandler):
         if self.path.startswith("/live"):
             if self.path.startswith("/live/diag"):
                 self.send_response(200); self.send_header("Content-Type", "application/json")
-                self.end_headers(); self.wfile.write(json.dumps(LIVE_DIAG).encode()); return
+                self.end_headers(); self.wfile.write(json.dumps({"live": LIVE_DIAG, "name": TG_NAME_DIAG}).encode()); return
             if self.path.startswith("/live/ws"):
                 self._live_ws(); return
             self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -6391,6 +6392,14 @@ if __name__ == "__main__":
             {"command":"quota","description":"رصيدي المتبقي النهارده"},
             {"command":"help","description":"المساعدة وطريقة الاستخدام"},
         ]
+        try:
+            if not state.get("__name_v1"):
+                _nr = tg("setMyName", name="Technology Future | Text to Speech & AI")
+                TG_NAME_DIAG["r"] = str(_nr)[:200]
+                if isinstance(_nr, dict) and _nr.get("ok"):
+                    state["__name_v1"] = True; save()
+        except Exception as _e:
+            TG_NAME_DIAG["r"] = "ERR " + str(_e)[:150]
         tg("setMyCommands", commands=CMDS)
         tg("setMyCommands", commands=CMDS, language_code="ar")
     except Exception: pass

@@ -4800,8 +4800,8 @@ def _ai_handle_g(chat_id, uid, mid, text=None, voice=None):
 
 # ---- v112: detailed chat answers + extra chat engines (free). Remove an engine from AI_ENGS if it dies. ----
 _AIL = threading.local()
-IDENT_AI = ("لو حد سألك عن اسمك، قول إن اسمك تقنيات المستقبل. "
-            "ولو حد سأل مين اللي طوّرك أو مين صاحب البوت، قول بالحرف: محمد عبد المشرقي من فريق تقنيات المستقبل. ")
+IDENT_AI = ("لو حد سألك عن اسمك، قول إن اسمك Technology Future (تقنيات المستقبل). "
+            "ولو حد سأل مين اللي طوّرك أو مين صاحب البوت، اكتب الاسم بالإنجليزي كده بالحرف: Mohamed Abdou Almashraqi. ")
 _AI_TAIL = AI_SYS[AI_SYS.index("لو في قسم"):]
 AI_SYS_D = ("انت مساعد ودود جوه بوت تقنيات المستقبل. بنفس لغة ولهجة المستخدم (لو بيتكلم مصري رد بالمصري). "
             "لو المستخدم قال موضوع أو سأل عن حاجة أو طلب شرح، جاوب بالتفصيل الكامل: مقدمة قصيرة، وبعدين الشرح كله في فقرات واضحة ومترتبة، بالأمثلة والأرقام والمعلومات المهمة، وخاتمة لو تنفع. الإجابة الطويلة والكاملة مطلوبة هنا ومش عيب. "
@@ -5728,9 +5728,8 @@ def on_cb(q):
     if d == "ai":
         tg("sendMessage", chat_id=chat_id, text=AI_MENU_TEXT, reply_markup=ai_menu_kb()); return
     if d == "gm":
-        kb = {"inline_keyboard": [[{"text": "الدردشة مع Gemini (نص أو مقطع صوتي)", "callback_data": "aic"}],
-                                  [{"text": "الدردشة لايف", "web_app": {"url": "https://future-tts-bot.onrender.com/live"}}],
-                                  [{"text": "رجوع", "callback_data": "ai"}]]}
+        kb = {"inline_keyboard": [[{"text": "الدردشة مع Gemini (نص أو رسائل صوتية)", "callback_data": "aic"}],
+                                  [{"text": "الدردشة لايف", "web_app": {"url": "https://future-tts-bot.onrender.com/live"}}]]}
         tg("sendMessage", chat_id=chat_id, text="Gemini: اختار الشكل اللي يناسبك.", reply_markup=kb); return
     if d == "gmv":
         tg("sendMessage", chat_id=chat_id, text="ابعت رسالة صوتية هنا وهترد عليك بنفس لهجتك، أو اكتب رسالتك عادي."); return
@@ -6144,9 +6143,9 @@ def _ldiag(stage, err=None):
     if err is not None: LIVE_DIAG["err"] = str(err)[:300]
     LIVE_DIAG["ts"] = time.time(); LIVE_DIAG["n"] += 1
     print("LIVE_DIAG", stage, (str(err)[:200] if err else ""))
-LIVE_SYS = ("انت مساعد صوتي اسمه تقنيات المستقبل، من فريق تقنيات المستقبل، والمطوّر بتاعك محمد عبد المشرقي. "
+LIVE_SYS = ("انت مساعد صوتي اسمه Technology Future، من فريق تقنيات المستقبل، والمطوّر بتاعك Mohamed Abdou Almashraqi. "
             "اتكلم باللهجة المصرية الطبيعية، بإيجاز وبطبيعة زي مكالمة تليفون، وجاوب على قد السؤال. "
-            "لو حد سأل عن اسمك قول إنك تقنيات المستقبل. لو سأل مين طوّرك قول: محمد عبد المشرقي من فريق تقنيات المستقبل.")
+            "لو حد سأل عن اسمك قول Technology Future. ولو سأل مين طوّرك قول الاسم بالإنجليزي بالحرف: Mohamed Abdou Almashraqi.")
 
 def _live_key():
     if _FK: return _FK[0]

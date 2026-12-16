@@ -3551,7 +3551,7 @@ def ai_say(chat_id, uid, mid, reply):
     tg("sendMessage", chat_id=chat_id, text="ViSCO-Ai كمان مش متاح دلوقتي، دي إجابة جيمناي مكتوبة:\\n\\n" + reply, reply_to_message_id=mid)
 
 def ai_menu_kb():
-    return {"inline_keyboard":[[{"text":"الدردشة مع Gemini","callback_data":"gm"}],[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"تعديل فيديو","callback_data":"avd"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
+    return {"inline_keyboard":[[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"تعديل فيديو","callback_data":"avd"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
 def ai_stop_kb():
     return {"inline_keyboard":[[{"text":"تغيير صوت الدردشة","callback_data":"avm"}],[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}
 def ai_on(uid):
@@ -4832,8 +4832,11 @@ AI_ENG_NOTE = ("محركات الدردشة المتاحة (كلها مجاني�
   "MiniMax M3.1 و Step 5 و Kimi K3.1: مجانية للكل عبر NVIDIA، بالنص أو بالرسائل الصوتية (بيرد بصوت لو بعتله صوت).\n"
   "ch.at و Pollinations: خدمات عامة مجانية، ممكن تبطئ أو تقف، ولو وقفت بتتخفى لوحدها.\nالمحركات الجديدة بتتضاف لما يتوفر ليها طريق مجاني ثابت.\nكل مستخدم ليه حد يومي، ولو محرك وقف بيتخفى لوحده.\n\nاختار المحرك:")
 def ai_eng_kb():
-    its = [{"text": v[0], "callback_data": "ae:" + k} for k, v in AI_ENGS.items() if k == "g" or k == "o" and k not in AO_OFF or ao_live(k) or (v[1] == "groq" and k not in AO_OFF)]
-    return {"inline_keyboard": [[i] for i in its] + [[{"text": "رجوع", "callback_data": "lp:0"}]]}
+    rest = [{"text": v[0], "callback_data": "ae:" + k} for k, v in AI_ENGS.items() if k not in ("g", "o") and (ao_live(k) or (v[1] == "groq" and k not in AO_OFF))]
+    its = [[{"text": "الدردشة مع Gemini", "callback_data": "gm"}]]
+    if "o" not in AO_OFF: its.append([{"text": AI_ENGS["o"][0], "callback_data": "ae:o"}])
+    its += [[i] for i in rest]
+    return {"inline_keyboard": its + [[{"text": "رجوع", "callback_data": "lp:0"}]]}
 AO_USER_Q = int(os.environ.get("AO_USER_DAILY", "30"))
 ao_use = {"day": "", "u": {}}
 def _ao_count(uid):
@@ -5725,7 +5728,7 @@ def on_cb(q):
     if d == "ai":
         tg("sendMessage", chat_id=chat_id, text=AI_MENU_TEXT, reply_markup=ai_menu_kb()); return
     if d == "gm":
-        kb = {"inline_keyboard": [[{"text": "الدردشة مع Gemini (نص أو مقطع صوتي)", "callback_data": "aie"}],
+        kb = {"inline_keyboard": [[{"text": "الدردشة مع Gemini (نص أو مقطع صوتي)", "callback_data": "aic"}],
                                   [{"text": "الدردشة لايف", "web_app": {"url": "https://future-tts-bot.onrender.com/live"}}],
                                   [{"text": "رجوع", "callback_data": "ai"}]]}
         tg("sendMessage", chat_id=chat_id, text="Gemini: اختار الشكل اللي يناسبك.", reply_markup=kb); return

@@ -61,6 +61,10 @@ CHANNELS = [c.strip() for c in os.environ.get("REQUIRED_CHANNELS", "").split(","
 CH_LINKS = [c.strip() for c in os.environ.get("CHANNEL_LINKS", "").split(",") if c.strip()]
 BRAND = "تقنيات المستقبل"
 MODELS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"]
+_FK = [k.strip() for k in os.environ.get("GEM_FRIEND_KEY", "").split(",") if k.strip()]
+_FKMODELS = ["gemini-3.1-flash-tts-preview", "gemini-3.8-flash-lite-tts"]
+_fk_down = [0.0]
+_FK_COOL = 900
 API = f"https://api.telegram.org/bot{TOKEN}/"
 MAXCH = 900
 PER_MIN = 6
@@ -380,7 +384,39 @@ def _gbody(text, voice, style, speech, turns, shape):
         parts = [part]
         sc = {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}
     return {"contents": [{"role": "user", "parts": parts}], "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": sc}}
+def _fk_tts(text, voice, style, speech, turns):
+    """صوت جيميني من مفتاح صاحب المستخدم: موديلات مجرّبة بس، ولو رجع 401/403/429 نقفل عليه ربع ساعة."""
+    if not _FK: return None
+    if time.time() - _fk_down[0] < _FK_COOL: return None
+    for model in _FKMODELS:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        shapes = [_MS_SHAPE[0], 1 - _MS_SHAPE[0]] if turns else [0]
+        for sh in shapes:
+            body = _gbody(text, voice, style, speech, turns, sh)
+            r = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type":"application/json","x-goog-api-key":_FK[0]})
+            try:
+                j = json.load(urllib.request.urlopen(r, timeout=60))
+                for p in j["candidates"][0]["content"]["parts"]:
+                    if "inlineData" in p:
+                        if turns: _MS_SHAPE[0] = sh
+                        return base64.b64decode(p["inlineData"]["data"]), p["inlineData"].get("mimeType","")
+                continue
+            except urllib.error.HTTPError as e:
+                try: _b = e.read().decode("utf-8","replace")[:200]
+                except Exception: _b = ""
+                print("FKEY_ERR", model, e.code, sh, _b.replace("\n"," "))
+                if e.code in (401, 403, 429):
+                    _fk_down[0] = time.time()
+                    return None
+                continue
+            except Exception as e:
+                print("FKEY_EXC", model, str(e)[:120])
+                continue
+    return None
+
 def gemini_tts(text, voice, style, own=None, speech=None, turns=None):
+    _f = _fk_tts(text, voice, style, speech, turns)
+    if _f: return _f[0], _f[1]
     pool = own if (isinstance(own, list) and own) else [own] if (own and not isinstance(own, list)) else GKEYS
     last = None
     for model in MODELS:

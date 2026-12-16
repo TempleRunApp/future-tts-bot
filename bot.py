@@ -1129,7 +1129,7 @@ def is_latin(t):
     a = sum(1 for ch in t if ch.isalpha()); l = sum(1 for ch in t if ch.isascii() and ch.isalpha())
     return a > 0 and l / a > 0.6
 MUSIC = {"energetic": ["حماسي", "https://opengameart.org/sites/default/files/megasong_0.mp3", "https://opengameart.org/content/megasong", "Megasong", "emmama"], "calm": ["هادي", "https://opengameart.org/sites/default/files/007_Synthwave_421k.mp3", "https://opengameart.org/content/calm-relax-1-synthwave-421k", "Calm Relax 1 (Synthwave 421k)", "cynicmusic"], "sad": ["حزين", "https://opengameart.org/sites/default/files/Snowfall%20%28Looped%20ver.%29_0.ogg", "https://opengameart.org/content/snowfall", "Snowfall", "kistol"], "epic": ["ملحمي", "https://opengameart.org/sites/default/files/Juhani%20Junkala%20-%20Epic%20Boss%20Battle%20%5BSeamlessly%20Looping%5D.wav", "https://opengameart.org/content/boss-battle-music", "Boss Battle Music", "subspaceaudio"], "battle": ["قتالي", "https://opengameart.org/sites/default/files/CleytonRX%20-%20Battle%20RPG%20Theme_1.mp3", "https://opengameart.org/content/boss-battle-theme", "Boss Battle Theme", "cleytonkauffman"], "suspense": ["تشويق وغموض", "https://opengameart.org/sites/default/files/Night%20of%20the%20Streets_0.mp3", "https://opengameart.org/content/night-of-the-streets-horrorsuspense", "Night of the Streets [Horror/Suspense]", "nene"], "lofi": ["لو-فاي هادئ", "https://opengameart.org/sites/default/files/ChillLofiR_0.mp3", "https://opengameart.org/content/chill-lofi-inspired", "Chill lofi inspired", "omfgdude"], "kids": ["أطفال ومرح", "https://opengameart.org/sites/default/files/carnivalrides.ogg", "https://opengameart.org/content/carnival-rides", "Carnival Rides", "%C3%A9crivain"], "victory": ["انتصار وإيجابي", "https://opengameart.org/sites/default/files/ForgottenVictory.ogg", "https://opengameart.org/content/forgotten-victory", "Forgotten Victory", "yd"], "serene": ["تأمل وصفاء", "https://opengameart.org/sites/default/files/025_A_New_Town.mp3", "https://opengameart.org/content/a-new-town-rpg-theme", "A New Town (RPG Theme)", "cynicmusic"]}
-FX = {"door": ["باب", ["باب", "door"], "https://opengameart.org/sites/default/files/door_preview.ogg", "https://opengameart.org/content/4-door-closes", 3.0, 0.8, "4 Door Closes", "starninjas"], "steps": ["خطوات", ["خطوات", "steps"], "https://opengameart.org/sites/default/files/01-footstep.ogg", "https://opengameart.org/content/footsteps-0", 2.0, 0.9, "Footsteps", "gboxmikefozzy"], "wind": ["رياح", ["رياح", "wind"], "https://opengameart.org/sites/default/files/wind%20woosh%20loop.ogg", "https://opengameart.org/content/wind-whoosh-loop", 3.5, 0.5, "wind whoosh loop", "sketchman3"], "applause": ["تصفيق", ["تصفيق", "applause"], "https://opengameart.org/sites/default/files/applause-clapping-church-crowd-immersive.wav", "https://opengameart.org/content/applause-in-a-large-hall-or-church", 4.0, 0.6, "Applause in a large hall or church", "expl0it3r"], "rain": ["مطر", ["مطر", "rain"], "https://opengameart.org/sites/default/files/audio_preview/1_7.mp3.ogg", "https://opengameart.org/content/rain-loopable", 6.0, 0.5, "Rain (loopable)", "ylmir"], "birds": ["طيور", ["طيور", "birds"], "https://opengameart.org/sites/default/files/birds-isaiah658_0.ogg", "https://opengameart.org/content/ambient-bird-sounds", 6.0, 0.5, "Ambient Bird Sounds", "isaiah658"], "car": ["سيارة", ["سيارة", "car"], "https://opengameart.org/sites/default/files/car_acceleration.ogg", "https://opengameart.org/content/car-sound-effects-pack-low-quality", 3.0, 0.7, "Car Sound Effects Pack (Low Quality)", "ggbotnet"], "phone": ["جرس الباب", ["جرس الباب", "doorbell"], "https://opengameart.org/sites/default/files/doorbell-old-tring.ogg", "https://opengameart.org/content/doorbell-ring", 4.3, 0.8, "Doorbell ring", "?"], "bell": ["جرس", ["جرس", "bell"], "https://opengameart.org/sites/default/files/24.wav", "https://opengameart.org/content/bell-arpeggio-24", 2.6, 0.7, "Bell Arpeggio 24", "cynicmusic"], "water": ["قطرات ماء", ["قطرات", "ماء", "water"], "https://opengameart.org/sites/default/files/audio_preview/atmo.mp3.ogg", "https://opengameart.org/content/dripping-water-loop", 5.0, 0.5, "Dripping water loop", "?"], "fire": ["نار", ["نار", "fire"], "https://opengameart.org/sites/default/files/fire.wav", "https://opengameart.org/content/fireplace-sound-loop", 6.0, 0.5, "Fireplace Sound loop", "pagdev"]}
+FX = {"door": ["باب", ["باب", "door"], "https://opengameart.org/sites/default/files/door_preview.ogg", "https://opengameart.org/content/4-door-closes", 3.0, 0.8, "4 Door Closes", "starninjas"], "steps": ["خطوات", ["خطوات", "steps"], "https://opengameart.org/sites/default/files/01-footstep.ogg", "https://opengameart.org/content/footsteps-0", 2.0, 0.9, "Footsteps", "gboxmikefozzy"], "wind": ["رياح", ["رياح", "wind"], "https://opengameart.org/sites/default/files/wind%20woosh%20loop.ogg", "https://opengameart.org/content/wind-whoosh-loop", 3.5, 0.5, "wind whoosh loop", "sketchman3"], "applause": ["تصفيق", ["تصفيق", "applause"], "https://opengameart.org/sites/default/files/applause-clapping-church-crowd-immersive.wav", "https://opengameart.org/content/applause-in-a-large-hall-or-church", 4.0, 0.6, "Applause in a large hall or church", "expl0it3r"], "rain": ["مطر", ["مطر", "rain"], "https://opengameart.org/sites/default/files/1_7.mp3", "https://opengameart.org/content/rain-loopable", 6.0, 0.5, "Rain (loopable) - full 192k recording", "Ylmir - CC0"], "birds": ["طيور", ["طيور", "birds"], "https://opengameart.org/sites/default/files/birds-isaiah658_0.ogg", "https://opengameart.org/content/ambient-bird-sounds", 6.0, 0.5, "Ambient Bird Sounds", "isaiah658"], "car": ["سيارة", ["سيارة", "car"], "https://opengameart.org/sites/default/files/car_acceleration.ogg", "https://opengameart.org/content/car-sound-effects-pack-low-quality", 3.0, 0.7, "Car Sound Effects Pack (Low Quality)", "ggbotnet"], "phone": ["جرس الباب", ["جرس الباب", "doorbell"], "https://opengameart.org/sites/default/files/doorbell-old-tring.ogg", "https://opengameart.org/content/doorbell-ring", 4.3, 0.8, "Doorbell ring", "?"], "bell": ["جرس", ["جرس", "bell"], "https://opengameart.org/sites/default/files/24.wav", "https://opengameart.org/content/bell-arpeggio-24", 2.6, 0.7, "Bell Arpeggio 24", "cynicmusic"], "water": ["قطرات ماء", ["قطرات", "ماء", "water"], "https://opengameart.org/sites/default/files/audio_preview/atmo.mp3.ogg", "https://opengameart.org/content/dripping-water-loop", 5.0, 0.5, "Dripping water loop", "?"], "fire": ["نار", ["نار", "fire"], "https://opengameart.org/sites/default/files/fire.wav", "https://opengameart.org/content/fireplace-sound-loop", 6.0, 0.5, "Fireplace Sound loop", "pagdev"]}
 
 TRACKS = {"energetic": [["https://opengameart.org/sites/default/files/megasong_0.mp3", "https://opengameart.org/content/megasong", "Megasong", "emmama"], ["https://opengameart.org/sites/default/files/happy_adveture.mp3", "https://opengameart.org/content/happy-adventure-loop", "Happy Adventure (Loop)", "TinyWorlds"], ["https://opengameart.org/sites/default/files/8bit%20attempt.ogg", "https://opengameart.org/content/summer-park-8bit-tune-loop", "Summer Park - 8bit tune (loop)", "Scribe"], ["https://opengameart.org/sites/default/files/S31-Winning%20the%20Race.ogg", "https://opengameart.org/content/winning-the-race", "Winning the Race", "section31"]], "calm": [["https://opengameart.org/sites/default/files/007_Synthwave_421k.mp3", "https://opengameart.org/content/calm-relax-1-synthwave-421k", "Calm Relax 1 (Synthwave 421k)", "cynicmusic"], ["https://opengameart.org/sites/default/files/TownTheme.mp3", "https://opengameart.org/content/town-theme-rpg", "Town Theme RPG", "cynicmusic"], ["https://opengameart.org/sites/default/files/The_Old_Tower_Inn.mp3", "https://opengameart.org/content/medieval-the-old-tower-inn", "Medieval: The Old Tower Inn", "RandomMind"], ["https://opengameart.org/sites/default/files/013_Another_August_0.mp3", "https://opengameart.org/content/another-august", "Another August", "cynicmusic"]], "sad": [["https://opengameart.org/sites/default/files/Snowfall%20%28Looped%20ver.%29_0.ogg", "https://opengameart.org/content/snowfall", "Snowfall", "kistol"], ["https://opengameart.org/sites/default/files/Piano%20Loop.wav", "https://opengameart.org/content/emotional-piano-loop", "Emotional piano loop", "extenz"], ["https://opengameart.org/sites/default/files/Sadness_0.ogg", "https://opengameart.org/content/sadness", "Sadness", "Kistol"]], "epic": [["https://opengameart.org/sites/default/files/Juhani%20Junkala%20-%20Epic%20Boss%20Battle%20%5BSeamlessly%20Looping%5D.wav", "https://opengameart.org/content/boss-battle-music", "Boss Battle Music", "subspaceaudio"], ["https://opengameart.org/sites/default/files/battleThemeB.mp3", "https://opengameart.org/content/battle-theme-b-for-rpg", "Battle Theme B for RPG", "cynicmusic"]], "battle": [["https://opengameart.org/sites/default/files/CleytonRX%20-%20Battle%20RPG%20Theme_1.mp3", "https://opengameart.org/content/boss-battle-theme", "Boss Battle Theme", "cleytonkauffman"], ["https://opengameart.org/sites/default/files/battleThemeA.mp3", "https://opengameart.org/content/battle-theme-a", "Battle Theme A", "cynicmusic"], ["https://opengameart.org/sites/default/files/fight_looped.wav", "https://opengameart.org/content/fast-fight-battle-music-looped", "Fast fight / battle music (looped)", "XCVG"], ["https://opengameart.org/sites/default/files/Fighting%20is%20not%20an%20option.ogg", "https://opengameart.org/content/rpg-battle-theme-ii", "RPG Battle Theme II", "CleytonKauffman"]], "suspense": [["https://opengameart.org/sites/default/files/Night%20of%20the%20Streets_0.mp3", "https://opengameart.org/content/night-of-the-streets-horrorsuspense", "Night of the Streets [Horror/Suspense]", "nene"], ["https://opengameart.org/sites/default/files/Horror%20Clich%C3%A9_0.mp3", "https://opengameart.org/content/horror-cliche", "Horror Cliche", "Indieteur"], ["https://opengameart.org/sites/default/files/Darkest%20Hour_0.mp3", "https://opengameart.org/content/darkest-hour", "Darkest Hour", "Indieteur"], ["https://opengameart.org/sites/default/files/MonsterVania%20-%20Ghost%20Land.mp3", "https://opengameart.org/content/monstervania-ghost-land", "MonsterVania - Ghost Land", "HydroGene"], ["https://opengameart.org/sites/default/files/Spacearray_0.ogg", "https://opengameart.org/content/deep-space-array", "Deep Space Array", "Tozan"]], "lofi": [["https://opengameart.org/sites/default/files/ChillLofiR_0.mp3", "https://opengameart.org/content/chill-lofi-inspired", "Chill lofi inspired", "omfgdude"], ["https://opengameart.org/sites/default/files/lofihiphop.ogg", "https://opengameart.org/content/lofi-hip-hop", "lofi hip hop", "omfgdude"], ["https://opengameart.org/sites/default/files/lofiagain.ogg", "https://opengameart.org/content/lofi-again", "Lofi again", "omfgdude"]], "kids": [["https://opengameart.org/sites/default/files/carnivalrides.ogg", "https://opengameart.org/content/carnival-rides", "Carnival Rides", "%C3%A9crivain"], ["https://opengameart.org/sites/default/files/TootToot_0.ogg", "https://opengameart.org/content/toottoot", "TootToot", "Tozan"], ["https://opengameart.org/sites/default/files/snow_globe_shorter_original.ogg", "https://opengameart.org/content/snow-globe", "Snow Globe", "Bobjt"]], "victory": [["https://opengameart.org/sites/default/files/ForgottenVictory.ogg", "https://opengameart.org/content/forgotten-victory", "Forgotten Victory", "yd"], ["https://opengameart.org/sites/default/files/8bitvictory_0.ogg", "https://opengameart.org/content/8-bit-victory-loop", "8-Bit Victory Loop", "Wolfgang_"], ["https://opengameart.org/sites/default/files/Victory1_1.mp3", "https://opengameart.org/content/victory-theme-for-rpg", "Victory Theme for RPG", "cynicmusic"]], "serene": [["https://opengameart.org/sites/default/files/025_A_New_Town.mp3", "https://opengameart.org/content/a-new-town-rpg-theme", "A New Town (RPG Theme)", "cynicmusic"], ["https://opengameart.org/sites/default/files/Contemplation.mp3", "https://opengameart.org/content/contemplation-0", "Contemplation", "Joth"], ["https://opengameart.org/sites/default/files/Mirror%20Lake.mp3", "https://opengameart.org/content/mirror-lake", "Mirror Lake", "Joth"], ["https://opengameart.org/sites/default/files/Rising_Moon_0.mp3", "https://opengameart.org/content/fantasy-rising-moon", "Fantasy: Rising Moon", "RandomMind"]]}
 MUSIC.update({"horror": ["رعب", "https://opengameart.org/sites/default/files/CrEEP.ogg", "https://opengameart.org/content/creepy", "Creepy", "TokyoGeisha"], "romantic": ["رومانسي", "https://opengameart.org/sites/default/files/gasmask_love_loop.mp3", "https://opengameart.org/content/gasmask-love-loop", "Gasmask Love (Loop)", "kani chow"], "funny": ["مرح وكوميدي", "https://opengameart.org/sites/default/files/the_fridge_is_hungry.ogg", "https://opengameart.org/content/the-fridge-is-hungry", "The Fridge is Hungry", "congusbongus"], "scifi": ["خيال علمي", "https://opengameart.org/sites/default/files/magic%20space.mp3", "https://opengameart.org/content/magic-space", "Magic Space", "CodeManu"], "jazz": ["جاز وهدوء", "https://opengameart.org/sites/default/files/8bit%20Bossa.mp3", "https://opengameart.org/content/bossa-nova", "Bossa Nova", "Joth"], "detective": ["تحقيق وغموض", "https://opengameart.org/sites/default/files/Unsolved-Investigation-isaiah658_0.ogg", "https://opengameart.org/content/unsolved-investigation", "Unsolved Investigation", "isaiah658"], "nature": ["طبيعة", "https://opengameart.org/sites/default/files/nature_comes_sharp.ogg", "https://opengameart.org/content/nature-comes", "Nature Comes", "Écrivain"], "drama": ["درامي", "https://opengameart.org/sites/default/files/Heavy%20Concept%20A%20Bass%20Master.wav", "https://opengameart.org/content/dramatic-boss-encounter", "Dramatic Boss Encounter", "cynicmusic"]})
@@ -1300,7 +1300,9 @@ FX_VARIANTS.update({
  "animals": [_fxpv("animals_%d.mp3" % i, "animals %d" % i) for i in (1, 2)],
  "engage": [_fxpv("engage_%d.mp3" % i, "engage %d" % i) for i in range(1, 21) if i != 11],
  "applause": [_v0("applause")] + [_fxpv("applause_%d.mp3" % i, "applause %d" % i) for i in (1, 2, 3, 4)],
- "rain": [_v0("rain")] + [_fxpv("rain_%d.mp3" % i, "rain %d" % i) for i in (1, 2)],
+ "rain": [_v0("rain"),
+          ("https://opengameart.org/sites/default/files/rain_on_window_loop.mp3", "https://opengameart.org/content/rain-on-window-loop", "Rain on Window", "alxl - CC0"),
+          ("https://opengameart.org/sites/default/files/rain-gutter-loop_0.mp3", "https://opengameart.org/content/rain-gutter-loop", "Rain in the Gutter", "Ogrebane - CC0")],  # v143: real recordings only
  "birds": [_v0("birds")] + [_fxpv("birds_%d.mp3" % i, "birds %d" % i) for i in (1, 2)],
  "wind": [_v0("wind"), _fxpv("wind_1.mp3", "wind 1")],
  "steps": [_v0("steps"), _fxpv("steps_1.mp3", "steps 1")],  # v76: steps_2 (cartoonish walk) removed for good
@@ -2627,7 +2629,7 @@ def gem_run(uid, run, cast, style, state):
     for nm, t in run:
         if nm not in names: names.append(nm)
     gstyle = STYLES[style][1] if style in STYLES else ""
-    ms = MOOD_STYLE.get(MOOD_NOW.get(uid) or "", "")
+    ms = MOOD_STYLE.get(MOOD_NOW.get(uid) or (PROFILES.get(PROF_NOW.get(uid) or "") or {}).get("mood") or "", "")
     stl = ", ".join(x for x in (ms, gstyle) if x)
     if len(names) == 1:
         text = "\n".join(t for _, t in run)
@@ -2696,25 +2698,19 @@ def _scream_gender(uid, nm):
 def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_force=None):
     s = st(uid); lines = lines[:80]
     _pf = PROF_NOW.get(uid)
-    _sel = MOOD_NOW.get(uid) or s.get("music")
+    _sel = MOOD_NOW.get(uid) or s.get("music")  # v143: typed track word, or the pick from /music
+    if _sel == "auto": _sel = None
     _news_solo = bool(solo and _sel == "news")
     if _news_solo:
         _paras = [p.strip() for p in _re.split(r"\n\s*\n", text) if p.strip()]
         if len(_paras) > 1: lines = [("*", p) for p in _paras[:40]]
     _scene_meta = []
-    if solo and not _news_solo and _sel and (_sel == "auto" or _sel in MUSIC):
+    if solo and not _news_solo and _sel in MUSIC:
         _sc = scene_split(text)
         if len(_sc) > 1:
             lines = [("*", p) for p in _sc]
-            _tm = [_scene_tag_mood(p) for p in _sc]
-            _moods = [t or auto_mood(p) for t, p in zip(_tm, _sc)]
-            if _sel == "auto":
-                _cnt = {}
-                for k in _moods: _cnt[k] = _cnt.get(k, 0) + 1
-                _top = [k for k, _ in sorted(_cnt.items(), key=lambda x: -x[1])[:3]]
-                _moods = [k if (k in _top or _tm[i]) else _top[0] for i, k in enumerate(_moods)]
-            else:
-                _moods = [_tm[i] or (_sel if _sel in MUSIC else _moods[0]) for i in range(len(_sc))]
+            _tm = [_scene_tag_mood(p) for p in _sc]  # an explicitly typed [tag] can change the track for that scene
+            _moods = [_tm[i] or _sel for i in range(len(_sc))]  # v143: never chosen from the text itself
             _mtr = {}
             for k in _moods:
                 if k not in _mtr and TRACKS.get(k):
@@ -2776,8 +2772,8 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         names = ["*"]
     else:
         cast = multi_cast(uid, names, eng)
-    mk = MOOD_NOW.get(uid) or s.get("music")
-    if mk == "auto": mk = auto_mood(" ".join(x[2] for x in speech))
+    mk = MOOD_NOW.get(uid) or s.get("music")  # v143: typed track word, or the pick from /music
+    if mk == "auto": mk = None
     mi = 0
     if mk in MUSIC:
         _t = s.get("mtrack") if mk == s.get("music") else None; n_t = len(TRACKS[mk])
@@ -2856,7 +2852,7 @@ def autofx_kb(uid):
     return {"inline_keyboard": [[{"text": "مؤثرات تلقائية: " + ("شغالة (اضغط للإيقاف)" if on else "مقفولة (اضغط للتشغيل)"), "callback_data": "af:t"}]]}
 def music_kb():
     its = [{"text": "" + v[0], "callback_data": "mu:" + k} for k, v in MUSIC.items()]
-    return {"inline_keyboard": [[{"text": "تلقائي حسب النص", "callback_data": "mu:auto"}]] + kb_rows(its, 2) + [[{"text": "بدون موسيقى", "callback_data": "mu:none"}]]}
+    return {"inline_keyboard": kb_rows(its, 2) + [[{"text": "بدون موسيقى", "callback_data": "mu:none"}]]}
 EFFECTS_TEXT = ("المؤثرات الصوتية\n\nاكتب اسم المؤثر بين قوسين مربعين في النص، وهو بيتحط بعد الكلام اللي قبله (أو قبل الكلام لو كتبته أول السطر). مثال:\nالراوي: دخل أحمد البيت [باب]\n\nالمؤثرات المتاحة:\n" + "\n".join("• [" + v[0] + "] أو [" + v[1][-1] + "]" for v in FX.values()) + "\n\nأي وسم مش معروف بيتشال ومش بيتقري. شغال مع الوضع العادي ووضع الحوار.")
 CREDITS_TEXT = ("مصادر الموسيقى والمؤثرات\n"
  "موسيقى Kevin MacLeod (incompetech.com) برخصة CC BY 4.0 (creativecommons.org/licenses/by/4.0)\n"
@@ -2866,7 +2862,7 @@ CREDITS_TEXT = ("مصادر الموسيقى والمؤثرات\n"
  + "\n" + "\n".join(f"• {x[2]} - {x[3]}" for vv in FX_VARIANTS.values() for x in vv))
 TYPES_HELP = ("\u0634\u0631\u062d \u0633\u0631\u064a\u0639\n\n"
  "\u0661) \u0627\u0644\u0646\u0648\u0639 \u0645\u0646 \u0623\u0648\u0644 \u0643\u0644\u0645\u0629\n"
- "\u0627\u0643\u062a\u0628 \u0623\u0648\u0644 \u0643\u0644\u0645\u0629 \u0641\u064a \u0627\u0644\u0646\u0635: \u0623\u062e\u0628\u0627\u0631 \u0623\u0648 \u0631\u0639\u0628 \u0623\u0648 \u062f\u0631\u0627\u0645\u0627 \u0623\u0648 \u0627\u0643\u0634\u0646\u060c \u0648\u0627\u0644\u0628\u0648\u062a \u064a\u062e\u062a\u0627\u0631 \u0627\u0644\u0645\u0648\u0633\u064a\u0642\u0649 \u0648\u0627\u0644\u0645\u0624\u062b\u0631\u0627\u062a \u0639\u0644\u0649 \u062d\u0633\u0628 \u0627\u0644\u0646\u0648\u0639\u060c \u0648\u0627\u0644\u0643\u0644\u0645\u0629 \u0645\u0634 \u0628\u062a\u062a\u0642\u0631\u064a.\n"
+ "\u0627\u0643\u062a\u0628 \u0623\u0648\u0644 \u0643\u0644\u0645\u0629 \u0641\u064a \u0627\u0644\u0646\u0635: \u0623\u062e\u0628\u0627\u0631 \u0623\u0648 \u0631\u0639\u0628 \u0623\u0648 \u062f\u0631\u0627\u0645\u0627 \u0623\u0648 \u0627\u0643\u0634\u0646\u060c \u0648\u0627\u0644\u0628\u0648\u062a \u064a\u062e\u062a\u0627\u0631 \u0627\u0644\u0645\u0624\u062b\u0631\u0627\u062a \u0639\u0644\u0649 \u062d\u0633\u0628 \u0627\u0644\u0646\u0648\u0639\u060c \u0648\u0627\u0644\u0643\u0644\u0645\u0629 \u0645\u0634 \u0628\u062a\u062a\u0642\u0631\u064a. \u0627\u0644\u0645\u0648\u0633\u064a\u0642\u0649 \u0628\u062a\u062a\u062d\u0637 \u0644\u0648 \u0627\u062e\u062a\u0631\u062a\u0647\u0627 \u0645\u0646 /music \u0623\u0648 \u0643\u062a\u0628\u062a \u0627\u0633\u0645\u0647\u0627 \u0641\u064a \u0623\u0648\u0644 \u0627\u0644\u0646\u0635.\n"
  "\u2022 \u0623\u062e\u0628\u0627\u0631: \u0646\u0634\u0631\u0629 \u0647\u0627\u062f\u064a\u0629 \u0628\u0645\u0648\u0633\u064a\u0642\u0649 \u0623\u062e\u0628\u0627\u0631 \u0648\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0642\u0635\u064a\u0631\u0629\n"
  "\u2022 \u0631\u0639\u0628: \u0645\u0648\u0633\u064a\u0642\u0649 \u0645\u0631\u0639\u0628\u0629 \u0648\u0623\u0635\u0648\u0627\u062a \u0632\u064a \u0628\u0627\u0628\u060c \u062e\u0637\u0648\u0627\u062a\u060c \u0631\u0639\u062f\u060c \u0635\u0631\u0627\u062e\n"
  "\u2022 \u062f\u0631\u0627\u0645\u0627: \u0645\u0648\u0633\u064a\u0642\u0649 \u062f\u0631\u0627\u0645\u064a\u0629 \u0648\u0623\u0635\u0648\u0627\u062a \u0632\u064a \u0645\u0637\u0631\u060c \u0628\u0627\u0628\u060c \u0633\u0627\u0639\u0629\n"
@@ -3029,13 +3025,13 @@ def speak(chat_id, uid, text, mid):
         prof = profile_of(text)
         mood, text2 = lead_mood(text)
         if prof:
-            mood = PROFILES[prof]["mood"]
             _t = text.lstrip(); _m = _re.match(r"\[\s*[^\]\n]{1,24}?\s*\]\s*", _t)
             _t = _t[_m.end():] if _m else _t.partition("\n")[2]
             text2 = _t.strip() or text
             PROF_NOW[uid] = prof
+        # v143: a track name typed at the start still applies that track; a content profile adds no music
         if mood: MOOD_NOW[uid] = mood
-        try: return _speak_impl(chat_id, uid, text2 if mood else text, mid)
+        try: return _speak_impl(chat_id, uid, text2 if (mood or prof) else text, mid)
         finally:
             MOOD_NOW.pop(uid, None); PROF_NOW.pop(uid, None)
 def _speak_impl(chat_id, uid, text, mid):
@@ -5399,7 +5395,7 @@ def on_message(m):
         st(uid)["multi"] = False; save(); tg("sendMessage", chat_id=chat_id, text=LANG_PROMPT, reply_markup=lang_kb())
     elif cmd == "/music":
         cur = st(uid).get("music")
-        tg("sendMessage", chat_id=chat_id, text="الموسيقى الخلفية: " + (("شغالة (" + MUSIC[cur][0] + ")") if cur in MUSIC else "مقفولة") + "\nاختار نوع الموسيقى اللي تحبها تحت الصوت. بتتقص على طول الكلام وبتنزل لما حد يتكلم.\nأو اكتب كلمة المود في أول النص (رعب، حماسي، هادي، رومانسي، اخباري، سحري، مغامرة) والموسيقى بتتحط لوحدها، والكلمة مش بتتقري.", reply_markup=music_kb())
+        tg("sendMessage", chat_id=chat_id, text="الموسيقى الخلفية: " + (("شغالة (" + MUSIC[cur][0] + ")") if cur in MUSIC else "مقفولة") + "\nاختار نوع الموسيقى اللي تحبها تحت الصوت. بتتقص على طول الكلام وبتنزل لما حد يتكلم.\nمفيش موسيقى تلقائية: بتيجي من اختيارك هنا، أو لو كتبت اسم المقطوعة في أول النص (رعب، حماسي، هادي، رومانسي، اخباري، سحري، مغامرة)، والكلمة مش بتتقري.", reply_markup=music_kb())
     elif cmd in ("/effects","/sfx"):
         _et = EFFECTS_TEXT + "\n\nالمؤثرات التلقائية: " + ("شغالة" if st(uid).get("autofx") else "مقفولة") + ". لما تشغلها البوت يقرا النص ويحط المؤثر المناسب لوحده (عصافير، باب، مطر، وغيرهم)."
         _b = ""
@@ -5670,7 +5666,7 @@ def on_cb(q):
     if d.startswith("mu:"):
         k = d[3:]; s = st(uid)
         if k == "none": s["music"] = None; save(); tg("sendMessage", chat_id=chat_id, text="تمام، من غير موسيقى.")
-        elif k == "auto": s["music"] = "auto"; s["mtrack"] = None; save(); tg("sendMessage", chat_id=chat_id, text="تمام، البوت هيقرا النص ويختار الموسيقى المناسبة لوحده. وتقدر في أي وقت تكتب كلمة المود في أول النص (مثلا: رعب) وهي بتحدد الموسيقى ومش بتتقري.")
+        elif k == "auto": s["music"] = None; s["mtrack"] = None; save(); tg("sendMessage", chat_id=chat_id, text="مفيش موسيقى تلقائية. الموسيقى بتيجي من اختيارك من القائمة، أو لو كتبت اسم المقطوعة في أول النص.")
         elif k in MUSIC:
             s["music"] = k; s["mtrack"] = None; save()
             tg("sendMessage", chat_id=chat_id, text="تمام، الموسيقى: " + MUSIC[k][0] + ". بيتختار مقطع مناسب كل مرة، وبتتحط تحت الصوت وبتتقص على طوله. لإيقافها: /music وبدون موسيقى.")

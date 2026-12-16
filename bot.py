@@ -6143,6 +6143,7 @@ def _lrelay(browser, buf, key, model, voice, system_text, max_seconds=1800):
 LIVE_MODEL = os.environ.get("LIVE_MODEL", "gemini-3.8-live")
 LIVE_DIAG = {"stage": "idle", "err": "", "ts": 0.0, "n": 0}
 TG_NAME_DIAG = {"r": ""}
+FT = {}
 def _ldiag(stage, err=None):
     LIVE_DIAG["stage"] = stage
     if err is not None: LIVE_DIAG["err"] = str(err)[:300]
@@ -6219,6 +6220,61 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 self.send_response(500); self.end_headers(); self.wfile.write(str(e)[:200].encode())
             return
+        if self.path.startswith("/fulltest"):
+            import hashlib as _hf2, threading as _th2, uuid as _uu2
+            _kf2 = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hf2.sha256(_kf2.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            _parts2 = self.path.split("/")
+            if self.path.startswith("/fulltestinfo/") or self.path.startswith("/fulltestaudio/"):
+                _jid = _parts2[-1]
+                _job = FT.get(_jid)
+                if not _job:
+                    self.send_response(404); self.end_headers(); self.wfile.write(b'{"error":"no job"}'); return
+                if self.path.startswith("/fulltestinfo/"):
+                    _out = {"status": _job["status"], "err": _job.get("err"), "msgs": _job.get("msgs", []),
+                            "fx": _job.get("fx", []), "caption": _job.get("caption"), "secs": _job.get("secs"),
+                            "bytes": len(_job.get("audio") or b"")}
+                    _ob = json.dumps(_out, ensure_ascii=False).encode()
+                    self.send_response(200); self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
+                if _job["status"] != "done" or not _job.get("audio"):
+                    self.send_response(409); self.end_headers(); self.wfile.write(b'{"error":"not ready"}'); return
+                self.send_response(200); self.send_header("Content-Type", _job.get("ct") or "audio/ogg")
+                self.send_header("Content-Length", str(len(_job["audio"]))); self.end_headers(); self.wfile.write(_job["audio"]); return
+            try: _jf2 = json.loads(body or b"{}")
+            except Exception:
+                self.send_response(400); self.end_headers(); self.wfile.write(b'{"error":"bad json"}'); return
+            _txt2 = str(_jf2.get("text") or "")
+            if not _txt2.strip():
+                self.send_response(400); self.end_headers(); self.wfile.write(b'{"error":"text required"}'); return
+            _jid2 = _uu2.uuid4().hex[:12]
+            FT[_jid2] = {"status": "running", "msgs": [], "fx": []}
+            def _runft(_id=_jid2, _t=_txt2):
+                _J = FT[_id]; _t0 = time.time()
+                _otg2 = globals().get("tg"); _otv2 = globals().get("tg_voice")
+                def _ctg2(method, **p):
+                    try: _J["msgs"].append(str(p.get("text") or "")[:400])
+                    except Exception: pass
+                    return {"ok": True, "result": {"message_id": 1}}
+                def _ctv2(chat_id, ogg, caption, reply_to, ext="ogg", ct="audio/ogg"):
+                    _J["audio"] = ogg; _J["ct"] = ct; _J["caption"] = caption; return {"ok": True}
+                try:
+                    _f0 = len(FXLOG)
+                    globals()["tg"] = _ctg2; globals()["tg_voice"] = _ctv2
+                    speak(0, "fulltest", _t, 0)
+                    _J["fx"] = [list(x) for x in FXLOG[_f0:]]
+                    _J["status"] = "done" if _J.get("audio") else "error"
+                    if not _J.get("audio"): _J["err"] = "no audio produced"
+                except Exception as _e2:
+                    import traceback as _tb2; _tb2.print_exc(); _J["status"] = "error"; _J["err"] = str(_e2)[:300]
+                finally:
+                    globals()["tg"] = _otg2; globals()["tg_voice"] = _otv2
+                    _J["secs"] = round(time.time() - _t0, 1)
+            _th2.Thread(target=_runft, daemon=True).start()
+            _ob2 = json.dumps({"id": _jid2}).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(_ob2))); self.end_headers(); self.wfile.write(_ob2); return
         if self.path == "/mem":
             import hashlib as _hl2
             _k2 = self.headers.get("X-Batch-Key", "") or ""

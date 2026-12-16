@@ -6009,7 +6009,7 @@ LIVE_PATH = "/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGene
 
 
 def _lopen_live(key):
-    return ws_connect(LIVE_HOST, LIVE_PATH + key)
+    return _lws_connect(LIVE_HOST, LIVE_PATH + key)
 
 
 def _lsend(sock, obj):

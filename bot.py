@@ -5947,7 +5947,7 @@ def _recv_exact(sock, n, buf):
     return out
 
 
-def _l_lws_read(sock, buf):
+def _lws_read(sock, buf):
     """Return (opcode, payload) for one frame."""
     h = _recv_exact(sock, 2, buf)
     b1, b2 = h[0], h[1]
@@ -5965,7 +5965,7 @@ def _l_lws_read(sock, buf):
     return op, data
 
 
-def _l_lws_write(sock, payload, opcode=1, mask=True, lock=None):
+def _lws_write(sock, payload, opcode=1, mask=True, lock=None):
     if isinstance(payload, str): payload = payload.encode()
     n = len(payload)
     hdr = bytearray([0x80 | opcode])
@@ -6008,7 +6008,7 @@ LIVE_HOST = "generativelanguage.googleapis.com"
 LIVE_PATH = "/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?key="
 
 
-def _l_lopen_live(key):
+def _lopen_live(key):
     return ws_connect(LIVE_HOST, LIVE_PATH + key)
 
 

@@ -3551,7 +3551,7 @@ def ai_say(chat_id, uid, mid, reply):
     tg("sendMessage", chat_id=chat_id, text="ViSCO-Ai كمان مش متاح دلوقتي، دي إجابة جيمناي مكتوبة:\\n\\n" + reply, reply_to_message_id=mid)
 
 def ai_menu_kb():
-    return {"inline_keyboard":[[{"text":"جيميني — دردشة نصية وصوتية","callback_data":"aie"}],[{"text":"دردشة مباشرة مع جيميني (لايف)","url":"https://future-tts-bot.onrender.com/live"}],[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"تعديل فيديو","callback_data":"avd"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
+    return {"inline_keyboard":[[{"text":"الدردشة مع Gemini","callback_data":"gm"}],[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"تعديل فيديو","callback_data":"avd"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
 def ai_stop_kb():
     return {"inline_keyboard":[[{"text":"تغيير صوت الدردشة","callback_data":"avm"}],[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}
 def ai_on(uid):
@@ -5725,11 +5725,10 @@ def on_cb(q):
     if d == "ai":
         tg("sendMessage", chat_id=chat_id, text=AI_MENU_TEXT, reply_markup=ai_menu_kb()); return
     if d == "gm":
-        kb = {"inline_keyboard": [[{"text": "دردشة نصية", "callback_data": "aie"}],
-                                  [{"text": "رسالة صوتية", "callback_data": "gmv"}],
-                                  [{"text": "دردشة مباشرة (لايف)", "url": "https://future-tts-bot.onrender.com/live"}],
+        kb = {"inline_keyboard": [[{"text": "الدردشة مع Gemini (نص أو مقطع صوتي)", "callback_data": "aie"}],
+                                  [{"text": "الدردشة لايف", "web_app": {"url": "https://future-tts-bot.onrender.com/live"}}],
                                   [{"text": "رجوع", "callback_data": "ai"}]]}
-        tg("sendMessage", chat_id=chat_id, text="جيميني: اختار الشكل اللي يناسبك.", reply_markup=kb); return
+        tg("sendMessage", chat_id=chat_id, text="Gemini: اختار الشكل اللي يناسبك.", reply_markup=kb); return
     if d == "gmv":
         tg("sendMessage", chat_id=chat_id, text="ابعت رسالة صوتية هنا وهترد عليك بنفس لهجتك، أو اكتب رسالتك عادي."); return
     if d == "aii":
@@ -6066,7 +6065,7 @@ def _lsetup(model, voice, system_text, modalities=("AUDIO",)):
 
 
 def _lpcm(b64):
-    return {"realtimeInput": {"mediaChunks": [{"mimeType": "audio/pcm;rate=16000", "data": b64}]}}
+    return {"realtimeInput": {"audio": {"mimeType": "audio/pcm;rate=16000", "data": b64}}}
 
 
 def _lrelay(browser, buf, key, model, voice, system_text, max_seconds=1800):

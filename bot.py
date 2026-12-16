@@ -1302,7 +1302,7 @@ FX_VARIANTS.update({
  "applause": [_v0("applause")] + [_fxpv("applause_%d.mp3" % i, "applause %d" % i) for i in (1, 2, 3, 4)],
  "rain": [_v0("rain"),
           ("https://opengameart.org/sites/default/files/rain_on_window_loop.mp3", "https://opengameart.org/content/rain-on-window-loop", "Rain on Window", "alxl - CC0"),
-          ("https://opengameart.org/sites/default/files/rain-gutter-loop_0.mp3", "https://opengameart.org/content/rain-gutter-loop", "Rain in the Gutter", "Ogrebane - CC0")],  # v143: real recordings only
+          ("https://opengameart.org/sites/default/files/rain-gutter-loop_0.mp3", "https://opengameart.org/content/rain-gutter-loop", "Rain in the Gutter", "Ogrebane - CC0")],  # v144: real recordings only
  "birds": [_v0("birds")] + [_fxpv("birds_%d.mp3" % i, "birds %d" % i) for i in (1, 2)],
  "wind": [_v0("wind"), _fxpv("wind_1.mp3", "wind 1")],
  "steps": [_v0("steps"), _fxpv("steps_1.mp3", "steps 1")],  # v76: steps_2 (cartoonish walk) removed for good
@@ -2629,7 +2629,7 @@ def gem_run(uid, run, cast, style, state):
     for nm, t in run:
         if nm not in names: names.append(nm)
     gstyle = STYLES[style][1] if style in STYLES else ""
-    ms = MOOD_STYLE.get(MOOD_NOW.get(uid) or (PROFILES.get(PROF_NOW.get(uid) or "") or {}).get("mood") or "", "")
+    ms = MOOD_STYLE.get(MOOD_NOW.get(uid) or "", "")
     stl = ", ".join(x for x in (ms, gstyle) if x)
     if len(names) == 1:
         text = "\n".join(t for _, t in run)
@@ -2698,8 +2698,8 @@ def _scream_gender(uid, nm):
 def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_force=None):
     s = st(uid); lines = lines[:80]
     _pf = PROF_NOW.get(uid)
-    _sel = MOOD_NOW.get(uid) or s.get("music")  # v143: typed track word, or the pick from /music
-    if _sel == "auto": _sel = None
+    _sel = MOOD_NOW.get(uid) or s.get("music")  # v144: typed track word, or the pick from /music
+    if _sel in (None, "auto"): _sel = auto_mood(text)  # otherwise pick the track from what the text is about
     _news_solo = bool(solo and _sel == "news")
     if _news_solo:
         _paras = [p.strip() for p in _re.split(r"\n\s*\n", text) if p.strip()]
@@ -2710,7 +2710,7 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         if len(_sc) > 1:
             lines = [("*", p) for p in _sc]
             _tm = [_scene_tag_mood(p) for p in _sc]  # an explicitly typed [tag] can change the track for that scene
-            _moods = [_tm[i] or _sel for i in range(len(_sc))]  # v143: never chosen from the text itself
+            _moods = [_tm[i] or _sel for i in range(len(_sc))]  # v144: one track for the clip, chosen from its content
             _mtr = {}
             for k in _moods:
                 if k not in _mtr and TRACKS.get(k):
@@ -2772,8 +2772,8 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         names = ["*"]
     else:
         cast = multi_cast(uid, names, eng)
-    mk = MOOD_NOW.get(uid) or s.get("music")  # v143: typed track word, or the pick from /music
-    if mk == "auto": mk = None
+    mk = MOOD_NOW.get(uid) or s.get("music")  # v144: typed track word, or the pick from /music
+    if mk in (None, "auto"): mk = auto_mood(" ".join(x[2] for x in speech))  # else from the text content
     mi = 0
     if mk in MUSIC:
         _t = s.get("mtrack") if mk == s.get("music") else None; n_t = len(TRACKS[mk])
@@ -2852,7 +2852,7 @@ def autofx_kb(uid):
     return {"inline_keyboard": [[{"text": "مؤثرات تلقائية: " + ("شغالة (اضغط للإيقاف)" if on else "مقفولة (اضغط للتشغيل)"), "callback_data": "af:t"}]]}
 def music_kb():
     its = [{"text": "" + v[0], "callback_data": "mu:" + k} for k, v in MUSIC.items()]
-    return {"inline_keyboard": kb_rows(its, 2) + [[{"text": "بدون موسيقى", "callback_data": "mu:none"}]]}
+    return {"inline_keyboard": kb_rows(its, 2) + [[{"text": "تلقائي حسب النص", "callback_data": "mu:auto"}], [{"text": "بدون موسيقى", "callback_data": "mu:none"}]]}
 EFFECTS_TEXT = ("المؤثرات الصوتية\n\nاكتب اسم المؤثر بين قوسين مربعين في النص، وهو بيتحط بعد الكلام اللي قبله (أو قبل الكلام لو كتبته أول السطر). مثال:\nالراوي: دخل أحمد البيت [باب]\n\nالمؤثرات المتاحة:\n" + "\n".join("• [" + v[0] + "] أو [" + v[1][-1] + "]" for v in FX.values()) + "\n\nأي وسم مش معروف بيتشال ومش بيتقري. شغال مع الوضع العادي ووضع الحوار.")
 CREDITS_TEXT = ("مصادر الموسيقى والمؤثرات\n"
  "موسيقى Kevin MacLeod (incompetech.com) برخصة CC BY 4.0 (creativecommons.org/licenses/by/4.0)\n"
@@ -2862,7 +2862,7 @@ CREDITS_TEXT = ("مصادر الموسيقى والمؤثرات\n"
  + "\n" + "\n".join(f"• {x[2]} - {x[3]}" for vv in FX_VARIANTS.values() for x in vv))
 TYPES_HELP = ("\u0634\u0631\u062d \u0633\u0631\u064a\u0639\n\n"
  "\u0661) \u0627\u0644\u0646\u0648\u0639 \u0645\u0646 \u0623\u0648\u0644 \u0643\u0644\u0645\u0629\n"
- "\u0627\u0643\u062a\u0628 \u0623\u0648\u0644 \u0643\u0644\u0645\u0629 \u0641\u064a \u0627\u0644\u0646\u0635: \u0623\u062e\u0628\u0627\u0631 \u0623\u0648 \u0631\u0639\u0628 \u0623\u0648 \u062f\u0631\u0627\u0645\u0627 \u0623\u0648 \u0627\u0643\u0634\u0646\u060c \u0648\u0627\u0644\u0628\u0648\u062a \u064a\u062e\u062a\u0627\u0631 \u0627\u0644\u0645\u0624\u062b\u0631\u0627\u062a \u0639\u0644\u0649 \u062d\u0633\u0628 \u0627\u0644\u0646\u0648\u0639\u060c \u0648\u0627\u0644\u0643\u0644\u0645\u0629 \u0645\u0634 \u0628\u062a\u062a\u0642\u0631\u064a. \u0627\u0644\u0645\u0648\u0633\u064a\u0642\u0649 \u0628\u062a\u062a\u062d\u0637 \u0644\u0648 \u0627\u062e\u062a\u0631\u062a\u0647\u0627 \u0645\u0646 /music \u0623\u0648 \u0643\u062a\u0628\u062a \u0627\u0633\u0645\u0647\u0627 \u0641\u064a \u0623\u0648\u0644 \u0627\u0644\u0646\u0635.\n"
+ "\u0627\u0643\u062a\u0628 \u0623\u0648\u0644 \u0643\u0644\u0645\u0629 \u0641\u064a \u0627\u0644\u0646\u0635: \u0623\u062e\u0628\u0627\u0631 \u0623\u0648 \u0631\u0639\u0628 \u0623\u0648 \u062f\u0631\u0627\u0645\u0627 \u0623\u0648 \u0627\u0643\u0634\u0646\u060c \u0648\u0627\u0644\u0628\u0648\u062a \u064a\u062e\u062a\u0627\u0631 \u0627\u0644\u0645\u0648\u0633\u064a\u0642\u0649 \u0648\u0627\u0644\u0645\u0624\u062b\u0631\u0627\u062a \u0639\u0644\u0649 \u062d\u0633\u0628 \u0627\u0644\u0646\u0648\u0639\u060c \u0648\u0627\u0644\u0643\u0644\u0645\u0629 \u0645\u0634 \u0628\u062a\u062a\u0642\u0631\u064a.\n"
  "\u2022 \u0623\u062e\u0628\u0627\u0631: \u0646\u0634\u0631\u0629 \u0647\u0627\u062f\u064a\u0629 \u0628\u0645\u0648\u0633\u064a\u0642\u0649 \u0623\u062e\u0628\u0627\u0631 \u0648\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0642\u0635\u064a\u0631\u0629\n"
  "\u2022 \u0631\u0639\u0628: \u0645\u0648\u0633\u064a\u0642\u0649 \u0645\u0631\u0639\u0628\u0629 \u0648\u0623\u0635\u0648\u0627\u062a \u0632\u064a \u0628\u0627\u0628\u060c \u062e\u0637\u0648\u0627\u062a\u060c \u0631\u0639\u062f\u060c \u0635\u0631\u0627\u062e\n"
  "\u2022 \u062f\u0631\u0627\u0645\u0627: \u0645\u0648\u0633\u064a\u0642\u0649 \u062f\u0631\u0627\u0645\u064a\u0629 \u0648\u0623\u0635\u0648\u0627\u062a \u0632\u064a \u0645\u0637\u0631\u060c \u0628\u0627\u0628\u060c \u0633\u0627\u0639\u0629\n"
@@ -3025,13 +3025,13 @@ def speak(chat_id, uid, text, mid):
         prof = profile_of(text)
         mood, text2 = lead_mood(text)
         if prof:
+            mood = PROFILES[prof]["mood"]
             _t = text.lstrip(); _m = _re.match(r"\[\s*[^\]\n]{1,24}?\s*\]\s*", _t)
             _t = _t[_m.end():] if _m else _t.partition("\n")[2]
             text2 = _t.strip() or text
             PROF_NOW[uid] = prof
-        # v143: a track name typed at the start still applies that track; a content profile adds no music
         if mood: MOOD_NOW[uid] = mood
-        try: return _speak_impl(chat_id, uid, text2 if (mood or prof) else text, mid)
+        try: return _speak_impl(chat_id, uid, text2 if mood else text, mid)
         finally:
             MOOD_NOW.pop(uid, None); PROF_NOW.pop(uid, None)
 def _speak_impl(chat_id, uid, text, mid):
@@ -5395,7 +5395,7 @@ def on_message(m):
         st(uid)["multi"] = False; save(); tg("sendMessage", chat_id=chat_id, text=LANG_PROMPT, reply_markup=lang_kb())
     elif cmd == "/music":
         cur = st(uid).get("music")
-        tg("sendMessage", chat_id=chat_id, text="الموسيقى الخلفية: " + (("شغالة (" + MUSIC[cur][0] + ")") if cur in MUSIC else "مقفولة") + "\nاختار نوع الموسيقى اللي تحبها تحت الصوت. بتتقص على طول الكلام وبتنزل لما حد يتكلم.\nمفيش موسيقى تلقائية: بتيجي من اختيارك هنا، أو لو كتبت اسم المقطوعة في أول النص (رعب، حماسي، هادي، رومانسي، اخباري، سحري، مغامرة)، والكلمة مش بتتقري.", reply_markup=music_kb())
+        tg("sendMessage", chat_id=chat_id, text="الموسيقى الخلفية: " + (("شغالة (" + MUSIC[cur][0] + ")") if cur in MUSIC else "مقفولة") + "\nالموسيقى بتتختار حسب النص لوحده: أخبار لموسيقى أخبار، دراما لدراما، رعب لرعب. بتتقص على طول الكلام وبتنزل لما حد يتكلم.\nعايز تثبت مقطوعة معينة؟ اختارها من هنا. أو اكتب اسمها في أول النص (رعب، حماسي، هادي، رومانسي، اخباري، سحري، مغامرة)، والكلمة مش بتتقري.", reply_markup=music_kb())
     elif cmd in ("/effects","/sfx"):
         _et = EFFECTS_TEXT + "\n\nالمؤثرات التلقائية: " + ("شغالة" if st(uid).get("autofx") else "مقفولة") + ". لما تشغلها البوت يقرا النص ويحط المؤثر المناسب لوحده (عصافير، باب، مطر، وغيرهم)."
         _b = ""
@@ -5666,7 +5666,7 @@ def on_cb(q):
     if d.startswith("mu:"):
         k = d[3:]; s = st(uid)
         if k == "none": s["music"] = None; save(); tg("sendMessage", chat_id=chat_id, text="تمام، من غير موسيقى.")
-        elif k == "auto": s["music"] = None; s["mtrack"] = None; save(); tg("sendMessage", chat_id=chat_id, text="مفيش موسيقى تلقائية. الموسيقى بتيجي من اختيارك من القائمة، أو لو كتبت اسم المقطوعة في أول النص.")
+        elif k == "auto": s["music"] = "auto"; s["mtrack"] = None; save(); tg("sendMessage", chat_id=chat_id, text="تمام، البوت هيقرا النص ويختار الموسيقى المناسبة لوحده: أخبار لموسيقى أخبار، دراما لدراما، رعب لرعب. وتقدر في أي وقت تكتب اسم المقطوعة في أول النص (مثلا: رعب) وهي بتتطبق ومش بتتقري.")
         elif k in MUSIC:
             s["music"] = k; s["mtrack"] = None; save()
             tg("sendMessage", chat_id=chat_id, text="تمام، الموسيقى: " + MUSIC[k][0] + ". بيتختار مقطع مناسب كل مرة، وبتتحط تحت الصوت وبتتقص على طوله. لإيقافها: /music وبدون موسيقى.")

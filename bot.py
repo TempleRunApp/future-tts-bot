@@ -6173,6 +6173,25 @@ class H(BaseHTTPRequestHandler):
                 self._live_ws(); return
             self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers(); self.wfile.write(LIVE_PAGE.encode()); return
+        if self.path.startswith("/fulltestinfo/") or self.path.startswith("/fulltestaudio/"):
+            import hashlib as _hg
+            _kg = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hg.sha256(_kg.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            _jg = FT.get(self.path.split("/")[-1].split("?")[0])
+            if not _jg:
+                self.send_response(404); self.end_headers(); self.wfile.write(b'{"error":"no job"}'); return
+            if self.path.startswith("/fulltestinfo/"):
+                _o3 = json.dumps({"status": _jg["status"], "err": _jg.get("err"), "msgs": _jg.get("msgs", []),
+                                  "fx": _jg.get("fx", []), "caption": _jg.get("caption"), "secs": _jg.get("secs"),
+                                  "bytes": len(_jg.get("audio") or b"")}, ensure_ascii=False).encode()
+                self.send_response(200); self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(_o3))); self.end_headers(); self.wfile.write(_o3); return
+            if _jg["status"] != "done" or not _jg.get("audio"):
+                self.send_response(409); self.end_headers(); self.wfile.write(b'{"error":"not ready"}'); return
+            _ag = _jg["audio"]
+            self.send_response(200); self.send_header("Content-Type", _jg.get("ct") or "audio/ogg")
+            self.send_header("Content-Length", str(len(_ag))); self.end_headers(); self.wfile.write(_ag); return
         self.send_response(200); self.end_headers(); self.wfile.write(b"ok keys-v1")
 
     def _live_ws(self):

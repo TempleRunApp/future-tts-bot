@@ -5821,7 +5821,13 @@ def on_cb(q):
         tg("sendMessage", chat_id=chat_id, text=AI_ENG_NOTE, reply_markup=ai_eng_kb()); return
     if d.startswith("ae:") and d[3:] in AI_ENGS:
         _e = d[3:]
-        if _e == "g": st(uid)["aieng"] = "g"; save(); d = "aic"
+        if _e == "g":
+            if not ukey(uid, "g"):
+                tg("sendMessage", chat_id=chat_id, text=AI_NOKEY, reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
+            if not st(uid).get("chosen"):
+                tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
+            st(uid)["aieng"] = "g"; img_stop(uid); ai_start(uid)
+            tg("sendMessage", chat_id=chat_id, text=AI_INTRO, reply_markup=ai_stop_kb()); return
         else:
             if AI_ENGS[_e][1] == "groq" and not ukey(uid, "q") and not AO_GROQ_SHARED:
                 tg("sendMessage", chat_id=chat_id, text="المحرك ده بيشتغل على مفتاح Groq المجاني بتاعك. اضغط مفاتيحي وضيف المفتاح (مجاني من console.groq.com)، وبعدين اختاره تاني.", reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return

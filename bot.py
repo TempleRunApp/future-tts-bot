@@ -3247,8 +3247,8 @@ CREDITS_TEXT = ("مصادر الموسيقى والمؤثرات\n"
  "موسيقى Kevin MacLeod (incompetech.com) برخصة CC BY 4.0 (creativecommons.org/licenses/by/4.0)\n"
  "موسيقى ومؤثرات من OpenGameArt برخصة CC0، ومن SoundBible برخصة CC BY 3.0 أو Public Domain\n"
  + "\n".join(f"• {x[2]} - {x[3]}" for v in TRACKS.values() for x in v)
- + "\n" + "\n".join(f"• {v[6]} - {v[7]}" for k, v in FX.items() if k not in FX_VARIANTS)
- + "\n" + "\n".join(f"• {x[2]} - {x[3]}" for vv in FX_VARIANTS.values() for x in vv))
+ + "\n" + "\n".join(f"• {v[6]} - {v[7]}" + (f" - {v[3]}" if str(v[3]).startswith("http") else "") for k, v in FX.items() if k not in FX_VARIANTS)
+ + "\n" + "\n".join(f"• {x[2]} - {x[3]}" + (f" - {x[1]}" if str(x[1]).startswith("http") else "") for vv in FX_VARIANTS.values() for x in vv))
 TYPES_HELP = ("\u0634\u0631\u062d \u0633\u0631\u064a\u0639\n\n"
  "\u0661) \u0627\u0644\u0646\u0648\u0639 \u0645\u0646 \u0623\u0648\u0644 \u0643\u0644\u0645\u0629\n"
  "\u0627\u0643\u062a\u0628 \u0623\u0648\u0644 \u0643\u0644\u0645\u0629 \u0641\u064a \u0627\u0644\u0646\u0635: \u0623\u062e\u0628\u0627\u0631 \u0623\u0648 \u0631\u0639\u0628 \u0623\u0648 \u062f\u0631\u0627\u0645\u0627 \u0623\u0648 \u0627\u0643\u0634\u0646\u060c \u0648\u0627\u0644\u0628\u0648\u062a \u064a\u062e\u062a\u0627\u0631 \u0627\u0644\u0645\u0648\u0633\u064a\u0642\u0649 \u0648\u0627\u0644\u0645\u0624\u062b\u0631\u0627\u062a \u0639\u0644\u0649 \u062d\u0633\u0628 \u0627\u0644\u0646\u0648\u0639\u060c \u0648\u0627\u0644\u0643\u0644\u0645\u0629 \u0645\u0634 \u0628\u062a\u062a\u0642\u0631\u064a.\n"

@@ -1573,6 +1573,8 @@ def _emb_file(fn):
 
 # ================= v147: brand sounds (OEM system media, credited in /credits) =================
 FX.update({
+ "sampon": ["تشغيل سامسونج", ["تشغيل سامسونج", "بدء تشغيل سامسونج", "power on samsung", "samsung poweron", "نغمة تشغيل سامسونج"], "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/PowerOn.ogg", "oem", 6.6, 0.9, "Samsung PowerOn", "Samsung official system sound (OEM)"],
+ "sampoff": ["إطفاء سامسونج", ["إطفاء سامسونج", "قفل سامسونج", "power off samsung", "samsung poweroff", "نغمة إطفاء سامسونج"], "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/PowerOff.ogg", "oem", 4.5, 0.9, "Samsung PowerOff", "Samsung official system sound (OEM)"],
  "callstart": ["بداية مكالمة", ["بداية مكالمة", "بدايه مكالمه", "call connect", "call start"], "fxp:sui_call_connect.ogg", "pack", 1.2, 1.0, "Samsung One UI Call_Connect", "Samsung One UI system sounds (OEM)"],
  "callend": ["نهاية مكالمة", ["نهاية مكالمة", "نهايه مكالمه", "قفل المكالمة", "call end"], "fxp:sui_call_end.ogg", "pack", 1.2, 1.0, "Samsung One UI TW_Call_Disconnect", "Samsung One UI system sounds (OEM)"],
  "phonetouch": ["لمس الموبايل", ["لمس الموبايل", "لمس الشاشة", "تاتش", "touch sound"], "fxp:sui_touch.ogg", "pack", 0.6, 1.0, "Samsung One UI TW_Touch", "Samsung One UI system sounds (OEM)"],
@@ -2444,7 +2446,7 @@ def _v71_ok(ns, s, e, k):
 # ================= end v71 =================
 
 # ================= v72: an explicitly named everyday sound always gets its effect, in any section =================
-FX_UNIVERSAL = {"ringtecno","ringinfinix","callstart","callend","phonetouch","phonelock","ringsamsung","ringxiaomi","streetcrowd","traffic","pen","dooropen","fireworks","reload","door","steps","rain","thunder","car","horn","phone","bell","applause","cheer","dog","dogs","cat","birds","wind","water",
+FX_UNIVERSAL = {"ringtecno","ringinfinix","sampon","sampoff","callstart","callend","phonetouch","phonelock","ringsamsung","ringxiaomi","streetcrowd","traffic","pen","dooropen","fireworks","reload","door","steps","rain","thunder","car","horn","phone","bell","applause","cheer","dog","dogs","cat","birds","wind","water",
  "glass","clock","heartbeat","keys","paper","coins","fire","laugh","splash","typing","camera","msg","notify","ding","whoosh","click",
  "static","siren","alarm","slam","creak","horn","coins"}
 def _v72_pack(mood):

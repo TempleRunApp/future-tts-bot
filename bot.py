@@ -328,7 +328,9 @@ def _ns_translate(items, uid="8463580906"):
               "Liverpool=ليفربول، Arsenal=آرسنال، Chelsea=تشيلسي، Tottenham=توتنهام، Bayern=بايرن، "
               "Dortmund=دورتموند، Juventus=يوفنتوس، Milan=ميلان، Inter=إنتر، Napoli=نابولي، Roma=روما، "
               "Lazio=لاتسيو، PSG=باريس سان جيرمان، Atletico=أتلتيكو، Sevilla=إشبيلية، Benfica=بنفيكا، Porto=بورتو.\n"
-              "أي اسم غير موجود في القايمة: اكتبه بالحروف العربية زي ما بيتنطق (Como=كومو) بدل ما تسيبه لاتيني.")
+              "أي اسم غير موجود في القايمة: اكتبه بالحروف العربية زي ما بيتنطق (Como=كومو) بدل ما تسيبه لاتيني.\n"
+              "قاعدة صارمة: ممنوع تحذف أي اسم علم أو رقم من العنوان. كل اسم لازم يظهر في الترجمة — لو مش متأكد من نطقه سيبه لاتيني، لكن متحذفهوش أبدًا. "
+              "مثال: \"Como sign exciting winger as Milan thrash Napoli\" = \"كومو يتعاقد مع جناح مثير بينما سحق ميلان نابولي\".")
         r = None
         for _m7 in ("llama-3.3-70b-versatile", "openai/gpt-oss-120b", "openai/gpt-oss-20b"):
             try:

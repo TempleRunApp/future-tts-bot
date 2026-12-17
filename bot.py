@@ -6331,6 +6331,38 @@ class H(BaseHTTPRequestHandler):
             _ob4 = json.dumps(_o4, ensure_ascii=False).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(_ob4))); self.end_headers(); self.wfile.write(_ob4); return
+        if self.path.startswith("/askq"):
+            import hashlib as _hq, urllib.parse as _upq
+            _kq = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hq.sha256(_kq.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            _qp = _upq.parse_qs(_upq.urlparse(self.path).query)
+            _q = (_qp.get("q") or [""])[0]
+            _u = (_qp.get("uid") or ["8463580906"])[0]
+            _out = {"q": _q, "engines": []}
+            try:
+                _nw = news_context(_q) or ""
+                _sres = web_lookup(_q, _u) if needs_search(_q) else ""
+                if _sres: _nw = (_sres + "\n\n" + _nw).strip()
+                _out["search"] = bool(_sres); _out["search_head"] = (_sres or "")[:300]
+                _rep = None
+                for _k2, _v2 in AI_ENGS.items():
+                    try:
+                        if _v2[1] == "groq": _rep = _ao_groq(_u, _v2[2], [], _q, _nw); _out["engines"].append(_k2)
+                        elif _v2[1] == "nv": _rep = _ao_nv(_v2[2], [], _q, _nw); _out["engines"].append(_k2)
+                        else: continue
+                        if _rep: break
+                    except Exception as _e3:
+                        _out["engines"].append(_k2 + ":err:" + str(_e3)[:40]); _rep = None
+                if not _rep:
+                    try: _rep = _ao_relay(_u, [], _q, _nw); _out["engines"].append("relay")
+                    except Exception as _e4: _out["engines"].append("relay:err:" + str(_e4)[:40])
+                _out["reply"] = _rep or ""
+            except Exception as _e5:
+                _out["err"] = str(_e5)[:200]
+            _obq = json.dumps(_out, ensure_ascii=False).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(_obq))); self.end_headers(); self.wfile.write(_obq); return
         if self.path.startswith("/searchq"):
             import hashlib as _hs, urllib.parse as _ups
             _ks = self.headers.get("X-Batch-Key", "") or ""

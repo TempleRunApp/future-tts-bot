@@ -1,4 +1,5 @@
 import os, asyncio, json, base64, hashlib, subprocess, threading, time, urllib.request, urllib.parse, uuid, tempfile, io
+import email.utils as _email_utils
 
 import sys
 import re as _re_em
@@ -136,6 +137,112 @@ def maint_set(v):
     if SB_URL and SB_KEY:
         try: sb_req("POST", "/rest/v1/kv", {"k": "maint", "v": json.dumps({"on": bool(v)})}, prefer="resolution=merge-duplicates,return=minimal")
         except Exception: pass
+# ---- v190: news store (periodic RSS harvest, Arabic translation, 7-day retention) ----
+NEWS_STORE = {"items": [], "t": 0.0, "loaded": False}
+NEWS_LOCK = threading.Lock()
+NEWS_QUERIES = [
+    ("tech", "(site:9to5mac.com OR site:theverge.com OR site:arstechnica.com OR site:androidauthority.com)"),
+    ("ai", "\u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064a"),
+    ("tech_ar", "\u0623\u062e\u0628\u0627\u0631 \u0627\u0644\u062a\u0642\u0646\u064a\u0629"),
+    ("sports", "\u0627\u0644\u0623\u0647\u0644\u064a OR \u0627\u0644\u0632\u0645\u0627\u0644\u0643 OR \u0627\u0644\u062f\u0648\u0631\u064a \u0627\u0644\u0645\u0635\u0631\u064a"),
+    ("general", "\u0623\u062e\u0628\u0627\u0631 \u0645\u0635\u0631"),
+]
+def _ns_load():
+    if NEWS_STORE["loaded"]: return
+    NEWS_STORE["loaded"] = True
+    if not (SB_URL and SB_KEY): return
+    try:
+        r = sb_req("GET", "/rest/v1/kv?k=eq.news&select=v")
+        rows = json.loads(r.read().decode())
+        if rows and rows[0].get("v"):
+            d = json.loads(rows[0]["v"]); NEWS_STORE["items"] = d.get("items") or []; NEWS_STORE["t"] = float(d.get("t") or 0)
+    except Exception as e: print("NS_LOAD_ERR", str(e)[:120])
+def _ns_save():
+    if not (SB_URL and SB_KEY): return
+    try:
+        with _save_lock:
+            sb_req("POST", "/rest/v1/kv", {"k": "news", "v": json.dumps({"items": NEWS_STORE["items"][-600:], "t": NEWS_STORE["t"]})}, prefer="resolution=merge-duplicates,return=minimal")
+    except Exception as e: print("NS_SAVE_ERR", str(e)[:120])
+def _ns_parse(xml, tag):
+    out = []
+    for it in _re.findall(r"<item>(.*?)</item>", xml, _re.S):
+        mt = _re.search(r"<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>", it, _re.S)
+        ml = _re.search(r"<link>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</link>", it, _re.S)
+        md = _re.search(r"<pubDate>(.*?)</pubDate>", it, _re.S)
+        ms = _re.search(r"<source[^>]*>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</source>", it, _re.S)
+        if not (mt and ml): continue
+        t = mt.group(1).strip()
+        src = (ms.group(1).strip() if ms else "")
+        if " - " in t and not src:
+            t, src = t.rsplit(" - ", 1)
+        ts = time.time()
+        if md:
+            try:
+                ts = _email_utils.parsedate_to_datetime(md.group(1).strip()).timestamp()
+            except Exception:
+                try:
+                    _mm2 = _re.match(r"\w{3},\s+(\d{1,2})\s+(\w{3})\s+(\d{4})\s+(\d{2}):(\d{2}):(\d{2})", md.group(1).strip())
+                    if _mm2:
+                        _MON = {"Jan":1,"Feb":2,"Mar":3,"Apr":4,"May":5,"Jun":6,"Jul":7,"Aug":8,"Sep":9,"Oct":10,"Nov":11,"Dec":12}
+                        ts = time.mktime((int(_mm2.group(3)), _MON.get(_mm2.group(2),1), int(_mm2.group(1)), int(_mm2.group(4)), int(_mm2.group(5)), int(_mm2.group(6)), 0, 0, 0)) - time.timezone
+                except Exception: pass
+        out.append({"t": t[:220], "src": src[:60], "ts": int(ts), "u": ml.group(1).strip()[:300], "c": tag})
+    return out
+def news_store_refresh():
+    got = []
+    for tag, q in NEWS_QUERIES:
+        for hl, gl, ceid in (("ar", "EG", "EG:ar"), ("en", "US", "US:en")):
+            try:
+                u = "https://news.google.com/rss/search?q=" + urllib.parse.quote(q) + "&hl=" + hl + "&gl=" + gl + "&ceid=" + ceid
+                got += _ns_parse(_dl(u).decode("utf-8", "replace"), tag)
+            except Exception as e:
+                print("NS_RSS_ERR", tag, hl, str(e)[:80])
+    with NEWS_LOCK:
+        _ns_load()
+        old = NEWS_STORE["items"]
+        seen = {x.get("u") for x in old}
+        for x in got:
+            if x["u"] not in seen:
+                old.append(x); seen.add(x["u"])
+        cut = time.time() - 7 * 86400
+        old = [x for x in old if x.get("ts", 0) >= cut]
+        old.sort(key=lambda x: -x.get("ts", 0))
+        NEWS_STORE["items"] = old[:600]; NEWS_STORE["t"] = time.time()
+        _ns_save()
+    print("NS_REFRESH", len(got), "total", len(NEWS_STORE["items"]))
+    return len(NEWS_STORE["items"])
+def news_store_find(q, n=5):
+    _ns_load()
+    toks = [w for w in _re.findall(r"[\w\u0600-\u06FF]{3,}", q or "") if w.lower() not in ("\u0627\u0644\u064a", "the", "and", "what", "when")]
+    if not toks: return []
+    scored = []
+    for x in NEWS_STORE["items"]:
+        t = x.get("t") or ""
+        sc = sum(1 for w in toks if w in t)
+        if sc: scored.append((sc, x.get("ts", 0), x))
+    scored.sort(key=lambda z: (-z[0], -z[1]))
+    return [z[2] for z in scored[:n]]
+def _ns_loop():
+    time.sleep(20)
+    while True:
+        try: news_store_refresh()
+        except Exception as e: print("NS_LOOP_ERR", str(e)[:120])
+        time.sleep(2400)
+def _ns_translate(items, uid="8463580906"):
+    need = [x for x in items if _re.search(r"[A-Za-z]{4,}", x.get("t") or "") and not x.get("ta")]
+    if not need: return
+    try:
+        lines = "\n".join("%d) %s" % (i + 1, x["t"][:180]) for i, x in enumerate(need))
+        p = ("\u062a\u0631\u062c\u0645 \u0647\u0630\u0647 \u0627\u0644\u0639\u0646\u0627\u0648\u064a\u0646 \u0627\u0644\u0623\u062e\u0628\u0627\u0631 \u0644\u0644\u0639\u0631\u0628\u064a\u0629 \u0628\u062f\u0648\u0646 \u0634\u0631\u062d \u0625\u0636\u0627\u0641\u064a. \u0623\u0631\u062c\u0639 \u0633\u0637\u0631\u064b\u0627 \u0644\u0643\u0644 \u0639\u0646\u0648\u0627\u0646 \u0628\u0627\u0644\u0634\u0643\u0644: \u0631\u0642\u0645) \u0627\u0644\u0639\u0646\u0648\u0627\u0646 \u0628\u0627\u0644\u0639\u0631\u0628\u064a\u0629\n" + lines)
+        r = _ao_groq(uid, "openai/gpt-oss-20b", [], p, "")
+        for ln in (r or "").split("\n"):
+            m = _re.match(r"\s*(\d+)\s*[\)\.\-]\s*(.+)", ln)
+            if m:
+                i = int(m.group(1)) - 1
+                if 0 <= i < len(need): need[i]["ta"] = m.group(2).strip()[:220]
+        _ns_save()
+    except Exception as e:
+        print("NS_TR_ERR", str(e)[:100])
 def maint_ok(uid):
     try:
         if int(uid) in MAINT_OK: return True
@@ -3508,6 +3615,17 @@ def web_lookup(q, uid=None):
     _now = time.time()
     _c = SEARCH_CACHE.get(q)
     if _c and _now - _c[0] < 900: return _c[1]
+    try:
+        _st5 = news_store_find(q, 5)
+        if len(_st5) >= 3:
+            _ns_translate(_st5)
+            _lines5 = ["- %s | %s | %s | %s" % (x.get("ta") or x.get("t"), x.get("src") or "\u0645\u0635\u062f\u0631", time.strftime("%Y-%m-%d", time.gmtime(x.get("ts", 0) + 7200)), x.get("u")) for x in _st5]
+            _out5 = ("\u0623\u062e\u0628\u0627\u0631 \u0645\u0646 \u0645\u062e\u0632\u0648\u0646 \u0627\u0644\u0628\u0648\u062a \u0628\u062a\u0627\u0631\u064a\u062e \u0627\u0644\u064a\u0648\u0645 " + time.strftime("%Y-%m-%d") + " (\u0627\u0633\u062a\u062e\u062f\u0645\u0647\u0627 \u0648\u0627\u0630\u0643\u0631 \u0627\u0644\u0645\u0635\u062f\u0631 \u0648\u0627\u0644\u062a\u0627\u0631\u064a\u062e\u060c \u0648\u0644\u0648 \u0645\u0641\u064a\u0634 \u0646\u062a\u064a\u062c\u0629 \u0642\u0648\u0644 \u0645\u0634 \u0645\u062a\u0623\u0643\u062f):\n" + "\n".join(_lines5))
+            SEARCH_CACHE[q] = (_now, _out5)
+            SEARCH_LOG.append((round(_now, 1), q, "ok:store:%d" % len(_st5)))
+            return _out5
+    except Exception as _e6:
+        SEARCH_LOG.append((round(_now, 1), q, "store_err:" + str(_e6)[:60]))
     _kv = []
     try:
         _q2 = urllib.parse.quote(q)
@@ -6336,6 +6454,24 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Cache-Control", "no-store, max-age=0")
             self.end_headers(); self.wfile.write(LIVE_PAGE.encode()); return
+        if self.path.startswith("/newsdb"):
+            import hashlib as _hn, urllib.parse as _upn
+            _kn = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hn.sha256(_kn.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            _qn = _upn.parse_qs(_upn.urlparse(self.path).query)
+            if (_qn.get("refresh") or [""])[0] == "1":
+                try: news_store_refresh()
+                except Exception as _en: print("NS_REFRESH_ERR", str(_en)[:120])
+            _ns_load()
+            _o6 = {"count": len(NEWS_STORE["items"]), "t": NEWS_STORE["t"], "q": (_qn.get("q") or [""])[0]}
+            if _o6["q"]:
+                _f6 = news_store_find(_o6["q"], 5)
+                _ns_translate(_f6)
+                _o6["found"] = [{"t": x.get("t"), "ta": x.get("ta"), "src": x.get("src"), "ts": x.get("ts")} for x in _f6]
+            _ob6 = json.dumps(_o6, ensure_ascii=False).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(_ob6))); self.end_headers(); self.wfile.write(_ob6); return
         if self.path.startswith("/maint"):
             import hashlib as _hm, urllib.parse as _upm
             _km = self.headers.get("X-Batch-Key", "") or ""
@@ -6718,4 +6854,7 @@ if __name__ == "__main__":
         tg("setMyCommands", commands=CMDS)
         tg("setMyCommands", commands=CMDS, language_code="ar")
     except Exception: pass
-    ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("PORT","10000"))), H).serve_forever()
+    try:
+        threading.Thread(target=_ns_loop, daemon=True).start()
+    except Exception: pass
+ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("PORT","10000"))), H).serve_forever()

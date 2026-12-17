@@ -3508,6 +3508,36 @@ def web_lookup(q, uid=None):
     _now = time.time()
     _c = SEARCH_CACHE.get(q)
     if _c and _now - _c[0] < 900: return _c[1]
+    _tv = (os.environ.get("TAVILY_API_KEY") or "").strip()
+    _bv = (os.environ.get("BRAVE_API_KEY") or "").strip()
+    if _tv or _bv:
+        try:
+            if _tv:
+                _b = json.dumps({"api_key": _tv, "query": q, "max_results": 5, "include_answer": False,
+                                 "search_depth": "basic"}).encode()
+                _r = urllib.request.Request("https://api.tavily.com/search", _b,
+                                            {"Content-Type": "application/json", "User-Agent": "TTSBot/1.0"})
+            else:
+                _u2 = "https://api.search.brave.com/res/v1/web/search?q=" + urllib.parse.quote(q) + "&count=5"
+                _r = urllib.request.Request(_u2, headers={"Accept": "application/json",
+                                                          "X-Subscription-Token": _bv, "User-Agent": "TTSBot/1.0"})
+            _j = json.load(urllib.request.urlopen(_r, timeout=30))
+            _items = []
+            if _tv:
+                for x in (_j.get("results") or [])[:5]:
+                    _items.append("- %s | %s | %s" % ((x.get("title") or "")[:120], (x.get("url") or "")[:120], (x.get("content") or "")[:300]))
+            else:
+                for x in (((_j.get("web") or {}).get("results")) or [])[:5]:
+                    _items.append("- %s | %s | %s" % ((x.get("title") or "")[:120], (x.get("url") or "")[:120], (x.get("description") or "")[:300]))
+            if _items:
+                _out = ("نتائج بحث ويب حقيقية بتاريخ " + time.strftime("%Y-%m-%d") + " (استخدمها واذكر التاريخ، ولو مش موجودة قول مش متأكد):\n" + "\n".join(_items))
+                SEARCH_CACHE[q] = (_now, _out)
+                SEARCH_LOG.append((round(_now, 1), q, "ok:" + ("tavily" if _tv else "brave")))
+                if len(SEARCH_LOG) > 60: del SEARCH_LOG[:20]
+                return _out
+            SEARCH_LOG.append((round(_now, 1), q, "empty:api"))
+        except Exception as _e:
+            SEARCH_LOG.append((round(_now, 1), q, "err:api:" + str(_e)[:80]))
     _k = _gkey_any(uid)
     if not _k:
         SEARCH_LOG.append((round(_now, 1), q, "nokey")); return ""

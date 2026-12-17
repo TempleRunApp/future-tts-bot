@@ -3477,6 +3477,54 @@ def _news_cats(question):
         if _re.search(ws.lower(), q): out.append(c)
     return out
 _NEWS_FILL = set("ايه إيه نتيجة مباراة ماتش النهارده النهاردة اليوم امبارح أمس اخر آخر اخبار أخبار خبر جديد حاليا دلوقتي الان الآن لسه حصل اتحصل قولي عايز عاوز عايزة ممكن لو سمحت كان كانت كام هو هي".split())
+SEARCH_CACHE = {}
+_SRCH_HINTS = ("أحدث", "احدث", "آخر", "اخر", "دلوقتي", "الآن", "الان", "امتى", "إمتى", "مين كسب", "سعر", "أسعار", "اسعار", "إصدار", "اصدار", "موديل", "نسخة", "متاح", "موعد", "مباراة", "ماتش", "نتيجة", "latest", "newest", "price", "release", "who won")
+def needs_search(q):
+    t = (q or "").strip()
+    if len(t) < 4: return False
+    low = t.lower()
+    if any(h in low for h in _SRCH_HINTS): return True
+    if _re.search(r"20(2[5-9]|3\d)", t): return True
+    return False
+def _gkey_any(uid=None):
+    try:
+        if uid:
+            _k = ukey(uid, "g")
+            if _k: return _k
+    except Exception: pass
+    return (GKEYS[0] if GKEYS else "")
+SEARCH_LOG = []
+def web_lookup(q, uid=None):
+    """real web search through Gemini Google-Search grounding; returns a prompt block or ''"""
+    q = " ".join((q or "").split())[:200]
+    if len(q) < 4: return ""
+    _now = time.time()
+    _c = SEARCH_CACHE.get(q)
+    if _c and _now - _c[0] < 900: return _c[1]
+    _k = _gkey_any(uid)
+    if not _k:
+        SEARCH_LOG.append((round(_now, 1), q, "nokey")); return ""
+    _p = ("ابحث في الويب دلوقتي عن: " + q + "\n"
+          "رجّع من 3 لـ5 نتائج حقيقية حديثة، ولكل نتيجة: العنوان | المصدر | التاريخ | مقتطف سطرين. "
+          "لو مفيش نتائج حديثة اكتب: مفيش نتائج حديثة. متألفش أي معلومة ومتخمنش.")
+    _body = {"contents": [{"parts": [{"text": _p}]}], "tools": [{"google_search": {}}],
+             "generationConfig": {"temperature": 0.2, "maxOutputTokens": 800}}
+    for _m in (AI_MODELS[0], "gemini-2.5-flash", AI_MODELS[-1]):
+        try:
+            _r = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % _m,
+                                        json.dumps(_body).encode(), {"Content-Type": "application/json", "x-goog-api-key": _k})
+            _j = json.load(urllib.request.urlopen(_r, timeout=45))
+            _t = "".join(x.get("text", "") for x in _j["candidates"][0]["content"]["parts"] if "text" in x).strip()
+            if _t:
+                _out = ("نتائج بحث ويب حقيقية بتاريخ " + time.strftime("%Y-%m-%d") + " (استخدمها واذكر التاريخ، ولو مش موجودة قول مش متأكد):\n" + _t[:1800])
+                SEARCH_CACHE[q] = (_now, _out)
+                SEARCH_LOG.append((round(_now, 1), q, "ok:" + _m))
+                if len(SEARCH_LOG) > 60: del SEARCH_LOG[:20]
+                return _out
+            SEARCH_LOG.append((round(_now, 1), q, "empty:" + _m))
+        except Exception as _e:
+            SEARCH_LOG.append((round(_now, 1), q, "err:" + _m + ":" + str(_e)[:60]))
+    return ""
 def news_context(question=None):
     """returns text block (no outlet names) or ''. Parallel free RSS + Google News search for the typed question + category feeds."""
     now = time.time(); q = None; extra = []
@@ -4782,6 +4830,9 @@ def _ai_handle_g(chat_id, uid, mid, text=None, voice=None):
     try:
         _t0 = time.time()
         _nw = news_context(text) if text is not None else news_context(None)
+        if text and needs_search(text):
+            _ws = web_lookup(text, uid)
+            if _ws: _nw = (_ws + "\n\n" + (_nw or "")).strip()
         _t1 = time.time()
         tr, reply = ai_call(keys, s.get("aihist") or [], text=text, audio=audio, mime=mime, news=_nw)
         print("AITIME news=%.1fs gemini=%.1fs" % (_t1 - _t0, time.time() - _t1))
@@ -5014,6 +5065,9 @@ def _ai_other(chat_id, uid, mid, text, eng, vo=False):
     tg("sendChatAction", chat_id=chat_id, action="typing")
     try:
         nw = news_context(text)
+        if text and needs_search(text):
+            _ws2 = web_lookup(text, uid)
+            if _ws2: nw = (_ws2 + "\n\n" + (nw or "")).strip()
         hist = s.get("aihist") or []
         if spec[1] == "groq":
             _chain = [eng] + [k for k, v in AI_ENGS.items() if v[1] == "groq" and k != eng and ao_live(k)]
@@ -6177,6 +6231,18 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Cache-Control", "no-store, max-age=0")
             self.end_headers(); self.wfile.write(LIVE_PAGE.encode()); return
+        if self.path.startswith("/searchq"):
+            import hashlib as _hs, urllib.parse as _ups
+            _ks = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hs.sha256(_ks.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            _qs = (_ups.parse_qs(_ups.urlparse(self.path).query).get("q") or [""])[0]
+            _t0s = time.time()
+            _res = web_lookup(_qs)
+            _ob = json.dumps({"q": _qs, "need": needs_search(_qs), "secs": round(time.time() - _t0s, 1),
+                              "res": _res, "log": SEARCH_LOG[-4:]}, ensure_ascii=False).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
         if self.path.startswith("/fulltestinfo/") or self.path.startswith("/fulltestaudio/"):
             import hashlib as _hg
             _kg = self.headers.get("X-Batch-Key", "") or ""

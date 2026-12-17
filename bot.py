@@ -2309,30 +2309,12 @@ if "gun_auto" in FX:
     FX["gun_auto"][7] = "Internet Archive - Great 78 Project"
 
 
-# ================= v198i: real door sounds (Commons, licensed) replace the fake pack ones =================
-_A_DOOR = "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/"
-_C_DOOR = "https://commons.wikimedia.org/wiki/File:"
-FX["door"] = ["باب", ["باب", "door"], _A_DOOR + "door_close.mp3", _C_DOOR + "Close_bathroom_door_(Gravity_Sound).wav", 1.94, 0.95, "باب بيتقفل (تسجيل حقيقي)", "Gravity Sound - CC BY 4.0"]
-FX["dooropen"] = ["فتح الباب", ["فتح الباب", "الباب اتفتح", "door open"], _A_DOOR + "door_open.mp3", _C_DOOR + "Open_bathroom_door_(Gravity_Sound).wav", 2.66, 0.95, "باب بيتفتح (تسجيل حقيقي)", "Gravity Sound - CC BY 4.0"]
-FX["doorslam"] = ["رزع الباب", ["رزع الباب", "خبط جامد", "door slam", "slam"], _A_DOOR + "door_slam.mp3", _C_DOOR + "Slam_closet_door_(Gravity_Sound).wav", 1.50, 0.95, "رزع الباب (تسجيل حقيقي)", "Gravity Sound - CC BY 4.0"]
-FX["doorlock"] = ["قفل الباب", ["قفل الباب", "الترباس", "ترباس", "door lock", "lock door"], _A_DOOR + "door_lock.mp3", _C_DOOR + "Tight_door_lock_(Gravity_Sound).wav", 1.85, 0.95, "قفل الباب (تسجيل حقيقي)", "Gravity Sound - CC BY 4.0"]
-FX["knock"] = ["دق على الباب", ["دق", "دقة", "دقات", "طرق", "خبط", "knock"], _A_DOOR + "knock.mp3", _C_DOOR + "Knock_on_door_(Gravity_Sound).wav", 2.95, 0.95, "دق على الباب (تسجيل حقيقي)", "Gravity Sound - CC BY 4.0"]
-FX_VARIANTS["door"] = [
- (_A_DOOR + "metal_door.mp3", _C_DOOR + "Springlocked_cellar_door.ogg", "باب حديد تقيل", "stephan - Public domain"),
- (_A_DOOR + "door_slam.mp3", _C_DOOR + "Slam_closet_door_(Gravity_Sound).wav", "رزع الباب", "Gravity Sound - CC BY 4.0"),
-]
-FX_VARIANTS["dooropen"] = [
- (_A_DOOR + "door_open_squeaky.mp3", _C_DOOR + "Open_squeaky_door_(Gravity_Sound).wav", "باب خشب قديم بصريص", "Gravity Sound - CC BY 4.0"),
-]
-FX_VARIANTS["knock"] = [
- (_A_DOOR + "knock_simple.mp3", _C_DOOR + "Knock_on_door.wav", "3 دقات منتظمة", "Asud12 - CC0"),
-]
-
-
-# ================= v198k: user rejected the door sounds except knock — turn the rest off =================
-for _dk in ("door", "dooropen", "doorslam", "doorlock"):
-    FX.pop(_dk, None)
-    FX_VARIANTS.pop(_dk, None)
+# ================= v198l: add a real knock effect on top of everything else (nothing removed) =================
+_A_K = "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/"
+_C_K = "https://commons.wikimedia.org/wiki/File:"
+FX["knock"] = ["دق على الباب", ["دق", "دقة", "دقات", "دق على الباب", "طرق", "طرق الباب", "knock"], _A_K + "knock.mp3", _C_K + "Knock_on_door_(Gravity_Sound).wav", 2.95, 0.95, "دق على الباب (تسجيل حقيقي)", "Gravity Sound - CC BY 4.0"]
+FX_VARIANTS["knock"] = [(_A_K + "knock_simple.mp3", _C_K + "Knock_on_door.wav", "3 دقات منتظمة", "Asud12 - CC0")]
+_AFX_STEMS.append(("knock", ["دق", "دقات", "دق على الباب", "طرق الباب", "knock"]))
 
 FX_VARIANTS.setdefault("reload", []).extend([_fxpv("w_reload_2.mp3", "شحن السلاح"), _fxpv("w_reload_3.mp3", "تركيب مخزن")])
 FX_VARIANTS.setdefault("click", []).extend([_fxpv("u_click_2.mp3", "نقرة كيبورد")])
@@ -3253,8 +3235,8 @@ CREDITS_TEXT = ("مصادر الموسيقى والمؤثرات\n"
  "موسيقى Kevin MacLeod (incompetech.com) برخصة CC BY 4.0 (creativecommons.org/licenses/by/4.0)\n"
  "موسيقى ومؤثرات من OpenGameArt برخصة CC0، ومن SoundBible برخصة CC BY 3.0 أو Public Domain\n"
  + "\n".join(f"• {x[2]} - {x[3]}" for v in TRACKS.values() for x in v)
- + "\n" + "\n".join(f"• {v[6]} - {v[7]}" + (f" - {v[3]}" if str(v[3]).startswith("http") else "") for k, v in FX.items() if k not in FX_VARIANTS)
- + "\n" + "\n".join(f"• {x[2]} - {x[3]}" + (f" - {x[1]}" if str(x[1]).startswith("http") else "") for vv in FX_VARIANTS.values() for x in vv))
+ + "\n" + "\n".join(f"• {v[6]} - {v[7]}" for k, v in FX.items() if k not in FX_VARIANTS)
+ + "\n" + "\n".join(f"• {x[2]} - {x[3]}" for vv in FX_VARIANTS.values() for x in vv))
 TYPES_HELP = ("\u0634\u0631\u062d \u0633\u0631\u064a\u0639\n\n"
  "\u0661) \u0627\u0644\u0646\u0648\u0639 \u0645\u0646 \u0623\u0648\u0644 \u0643\u0644\u0645\u0629\n"
  "\u0627\u0643\u062a\u0628 \u0623\u0648\u0644 \u0643\u0644\u0645\u0629 \u0641\u064a \u0627\u0644\u0646\u0635: \u0623\u062e\u0628\u0627\u0631 \u0623\u0648 \u0631\u0639\u0628 \u0623\u0648 \u062f\u0631\u0627\u0645\u0627 \u0623\u0648 \u0627\u0643\u0634\u0646\u060c \u0648\u0627\u0644\u0628\u0648\u062a \u064a\u062e\u062a\u0627\u0631 \u0627\u0644\u0645\u0648\u0633\u064a\u0642\u0649 \u0648\u0627\u0644\u0645\u0624\u062b\u0631\u0627\u062a \u0639\u0644\u0649 \u062d\u0633\u0628 \u0627\u0644\u0646\u0648\u0639\u060c \u0648\u0627\u0644\u0643\u0644\u0645\u0629 \u0645\u0634 \u0628\u062a\u062a\u0642\u0631\u064a.\n"
@@ -6964,8 +6946,6 @@ def speak(chat_id, uid, text, mid):
         import traceback as _tbh; _tbh.print_exc()
         try: tg("sendMessage", chat_id=chat_id, text="الخدمة مشغولة دلوقتي، جرّب بعد شوية.")
         except Exception: pass
-
-FX_UNIVERSAL -= {"door", "dooropen", "doorslam", "doorlock"}  # v198k: no effect for these any more
 
 if __name__ == "__main__":
     load_edge()

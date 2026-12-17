@@ -6876,7 +6876,8 @@ class H(BaseHTTPRequestHandler):
             try:
                 if "message" in u: on_message(u["message"])
                 elif "callback_query" in u: on_cb(u["callback_query"])
-            except Exception: pass
+            except Exception:
+                import traceback as _tbd; _tbd.print_exc()  # v198d: never swallow handler errors silently
         threading.Thread(target=run, daemon=True).start()
 
 if __name__ == "__main__":

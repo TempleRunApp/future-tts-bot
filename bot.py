@@ -201,7 +201,15 @@ def _ns_parse(xml, tag):
                         _MON = {"Jan":1,"Feb":2,"Mar":3,"Apr":4,"May":5,"Jun":6,"Jul":7,"Aug":8,"Sep":9,"Oct":10,"Nov":11,"Dec":12}
                         ts = time.mktime((int(_mm2.group(3)), _MON.get(_mm2.group(2),1), int(_mm2.group(1)), int(_mm2.group(4)), int(_mm2.group(5)), int(_mm2.group(6)), 0, 0, 0)) - time.timezone
                 except Exception: pass
-        out.append({"t": t[:220], "src": src[:60], "ts": int(ts), "u": ml.group(1).strip()[:300], "c": tag})
+        _bd = ""
+        for _rx in (r"(?is)<content:encoded>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</content:encoded>", r"(?is)<description>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</description>"):
+            _mb = _re.search(_rx, it)
+            if _mb:
+                _cand = _re.sub(r"(?s)<[^>]+>", " ", _mb.group(1))
+                _cand = _re.sub(r"&nbsp;|&#160;", " ", _cand).replace("&amp;", "&")
+                _cand = _re.sub(r"\s+", " ", _cand).strip()
+                if len(_cand) > len(_bd): _bd = _cand
+        out.append({"t": t[:220], "src": src[:60], "ts": int(ts), "u": ml.group(1).strip()[:300], "c": tag, "b": _bd[:1800]})
     return out
 def _ns_get(u, t=12):
     return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "futuretts/1.0"}), timeout=t).read()
@@ -267,6 +275,7 @@ def news_store_refresh():
             _ex = _map.get(x["u"])
             if _ex is not None:
                 _ex["ts"] = x["ts"]; _ex["t"] = x["t"]; _ex["src"] = x["src"] or _ex.get("src"); _ex["c"] = x["c"]
+                if x.get("b") and len(x["b"]) > len(_ex.get("b") or ""): _ex["b"] = x["b"]  # v198o: keep the fullest text
             else:
                 old.append(x); _map[x["u"]] = x; _added += 1
         cut = time.time() - 7 * 86400

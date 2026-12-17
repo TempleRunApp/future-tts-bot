@@ -145,6 +145,10 @@ NEWS_QUERIES = [
     ("ai", "\u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064a"),
     ("tech_ar", "\u0623\u062e\u0628\u0627\u0631 \u0627\u0644\u062a\u0642\u0646\u064a\u0629"),
     ("sports", "\u0627\u0644\u0623\u0647\u0644\u064a OR \u0627\u0644\u0632\u0645\u0627\u0644\u0643 OR \u0627\u0644\u062f\u0648\u0631\u064a \u0627\u0644\u0645\u0635\u0631\u064a"),
+    ("sport_eg", "(site:yallakora.com OR site:filgoal.com OR site:kooora.com)"),
+    ("sport_ar", "(site:youm7.com OR site:masrawy.com OR site:aljazeera.net) \u0631\u064a\u0627\u0636\u0629"),
+    ("sport_world", "(site:espn.com OR site:skysports.com OR site:marca.com OR site:as.com OR site:gazzetta.it)"),
+
     ("general", "\u0623\u062e\u0628\u0627\u0631 \u0645\u0635\u0631"),
 ]
 def _ns_load():
@@ -161,8 +165,18 @@ def _ns_save():
     if not (SB_URL and SB_KEY): return
     try:
         with _save_lock:
-            sb_req("POST", "/rest/v1/kv", {"k": "news", "v": json.dumps({"items": NEWS_STORE["items"][-600:], "t": NEWS_STORE["t"]})}, prefer="resolution=merge-duplicates,return=minimal")
+            sb_req("POST", "/rest/v1/kv", {"k": "news", "v": json.dumps({"items": NEWS_STORE["items"][-900:], "t": NEWS_STORE["t"]})}, prefer="resolution=merge-duplicates,return=minimal")
     except Exception as e: print("NS_SAVE_ERR", str(e)[:120])
+NEWS_FEEDS = [
+    ("sport_world", "https://feeds.bbci.co.uk/sport/rss.xml"),
+    ("sport_world", "https://www.skysports.com/rss/12040"),
+    ("sport_world", "https://e00-marca.uecdn.es/rss/portada.xml"),
+    ("sport_world", "https://www.gazzetta.it/rss/home.xml"),
+    ("tech", "https://9to5mac.com/feed/"),
+    ("tech", "https://www.theverge.com/rss/index.xml"),
+    ("tech", "https://feeds.arstechnica.com/arstechnica/index"),
+    ("tech", "https://www.androidauthority.com/feed/"),
+]
 def _ns_parse(xml, tag):
     out = []
     for it in _re.findall(r"<item>(.*?)</item>", xml, _re.S):
@@ -197,6 +211,11 @@ def news_store_refresh():
                 got += _ns_parse(_dl(u).decode("utf-8", "replace"), tag)
             except Exception as e:
                 print("NS_RSS_ERR", tag, hl, str(e)[:80])
+    for _tag3, _fu3 in NEWS_FEEDS:
+        try:
+            got += _ns_parse(_dl(_fu3).decode("utf-8", "replace"), _tag3)
+        except Exception as e:
+            print("NS_FEED_ERR", _fu3[:40], str(e)[:80])
     with NEWS_LOCK:
         _ns_load()
         old = NEWS_STORE["items"]
@@ -210,7 +229,7 @@ def news_store_refresh():
         cut = time.time() - 7 * 86400
         old = [x for x in old if x.get("ts", 0) >= cut]
         old.sort(key=lambda x: -x.get("ts", 0))
-        NEWS_STORE["items"] = old[:600]; NEWS_STORE["t"] = time.time()
+        NEWS_STORE["items"] = old[:900]; NEWS_STORE["t"] = time.time()
         _ns_save()
     print("NS_REFRESH", len(got), "total", len(NEWS_STORE["items"]))
     return len(NEWS_STORE["items"])

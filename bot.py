@@ -1,4 +1,5 @@
 import os, asyncio, json, base64, hashlib, subprocess, threading, time, urllib.request, urllib.parse, uuid, tempfile, io
+import email.utils as _email_utils
 
 import sys
 import re as _re_em
@@ -174,11 +175,17 @@ def _ns_parse(xml, tag):
         src = (ms.group(1).strip() if ms else "")
         if " - " in t and not src:
             t, src = t.rsplit(" - ", 1)
-        try:
-            dt = email.utils.parsedate_to_datetime(md.group(1).strip()) if md else None
-            ts = dt.timestamp() if dt else time.time()
-        except Exception:
-            ts = time.time()
+        ts = time.time()
+        if md:
+            try:
+                ts = _email_utils.parsedate_to_datetime(md.group(1).strip()).timestamp()
+            except Exception:
+                try:
+                    _mm2 = _re.match(r"\w{3},\s+(\d{1,2})\s+(\w{3})\s+(\d{4})\s+(\d{2}):(\d{2}):(\d{2})", md.group(1).strip())
+                    if _mm2:
+                        _MON = {"Jan":1,"Feb":2,"Mar":3,"Apr":4,"May":5,"Jun":6,"Jul":7,"Aug":8,"Sep":9,"Oct":10,"Nov":11,"Dec":12}
+                        ts = time.mktime((int(_mm2.group(3)), _MON.get(_mm2.group(2),1), int(_mm2.group(1)), int(_mm2.group(4)), int(_mm2.group(5)), int(_mm2.group(6)), 0, 0, 0)) - time.timezone
+                except Exception: pass
         out.append({"t": t[:220], "src": src[:60], "ts": int(ts), "u": ml.group(1).strip()[:300], "c": tag})
     return out
 def news_store_refresh():

@@ -200,10 +200,13 @@ def news_store_refresh():
     with NEWS_LOCK:
         _ns_load()
         old = NEWS_STORE["items"]
-        seen = {x.get("u") for x in old}
+        _map = {x.get("u"): x for x in old}
         for x in got:
-            if x["u"] not in seen:
-                old.append(x); seen.add(x["u"])
+            _ex = _map.get(x["u"])
+            if _ex is not None:
+                _ex["ts"] = x["ts"]; _ex["t"] = x["t"]; _ex["src"] = x["src"] or _ex.get("src"); _ex["c"] = x["c"]
+            else:
+                old.append(x); _map[x["u"]] = x
         cut = time.time() - 7 * 86400
         old = [x for x in old if x.get("ts", 0) >= cut]
         old.sort(key=lambda x: -x.get("ts", 0))

@@ -2312,7 +2312,7 @@ if "gun_auto" in FX:
 # ================= v198l: add a real knock effect on top of everything else (nothing removed) =================
 _A_K = "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/"
 _C_K = "https://commons.wikimedia.org/wiki/File:"
-FX["knock"] = ["دق على الباب", ["دق", "دقة", "دقات", "دق على الباب", "طرق", "طرق الباب", "knock"], _A_K + "knock.mp3", _C_K + "Knock_on_door_(Gravity_Sound).wav", 2.95, 0.95, "دق على الباب (تسجيل حقيقي)", "Gravity Sound - CC BY 4.0"]
+FX["knock"] = ["دق على الباب", ["دق", "دقة", "دقات", "دق على الباب", "طرق", "طرق الباب", "خبط", "خبط على الباب", "خبطه", "خبطات", "knock"], _A_K + "knock.mp3", _C_K + "Knock_on_door_(Gravity_Sound).wav", 2.95, 0.95, "دق على الباب (تسجيل حقيقي)", "Gravity Sound - CC BY 4.0"]
 FX_VARIANTS["knock"] = [(_A_K + "knock_simple.mp3", _C_K + "Knock_on_door.wav", "3 دقات منتظمة", "Asud12 - CC0")]
 _AFX_STEMS.append(("knock", ["دق", "دقات", "دق على الباب", "طرق الباب", "knock"]))
 
@@ -2460,6 +2460,13 @@ _V68_ADD = {
  "chains": "سلاسل سلسله اصفاد chains",
  "glass": "زجاج زجاجه تكسير شظايا glass",
 }
+# v198m: "خبط" belongs to the knock effect now, not the old door effect
+try:
+    _V68_ADD["door"] = " ".join(w for w in _V68_ADD["door"].split() if not w.startswith("خبط"))
+    _AFX_STEMS[:] = [(k, [w for w in ws if w != "خبط"]) if k == "door" else (k, ws) for k, ws in _AFX_STEMS]
+    _AFX_STEMS.append(("knock", ["خبط", "خبطه", "خبطات", "يخبط", "بيخبط", "بتخبط", "خبط على الباب"]))
+except Exception:
+    import traceback as _tbm; _tbm.print_exc()
 def _v68_stems():
     d = {}
     for k, ws in _AFX_STEMS:

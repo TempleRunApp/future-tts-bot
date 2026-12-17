@@ -139,7 +139,7 @@ def maint_set(v):
         except Exception: pass
 # ---- v190: news store (periodic RSS harvest, Arabic translation, 7-day retention) ----
 NEWS_STORE = {"items": [], "t": 0.0, "loaded": False}
-NEWS_LOCK = threading.Lock()
+NEWS_ST_LOCK = threading.Lock()
 NEWS_QUERIES = [
     ("tech", "(site:9to5mac.com OR site:theverge.com OR site:arstechnica.com OR site:androidauthority.com)"),
     ("ai", "\u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064a"),
@@ -167,7 +167,7 @@ def _ns_save():
         with _save_lock:
             sb_req("POST", "/rest/v1/kv", {"k": "news", "v": json.dumps({"items": NEWS_STORE["items"][-900:], "t": NEWS_STORE["t"]})}, prefer="resolution=merge-duplicates,return=minimal")
     except Exception as e: print("NS_SAVE_ERR", str(e)[:120])
-NEWS_FEEDS = [
+NEWS_RSS_FEEDS = [
     ("sport_world", "https://feeds.bbci.co.uk/sport/rss.xml"),
     ("sport_world", "https://www.skysports.com/rss/12040"),
     ("sport_world", "https://e00-marca.uecdn.es/rss/portada.xml"),
@@ -210,7 +210,7 @@ def news_store_refresh():
     for tag, q in NEWS_QUERIES:
         for hl, gl, ceid in (("ar", "EG", "EG:ar"), ("en", "US", "US:en")):
             urls.append((tag, "https://news.google.com/rss/search?q=" + urllib.parse.quote(q) + "&hl=" + hl + "&gl=" + gl + "&ceid=" + ceid))
-    for _tag3, _fu3 in NEWS_FEEDS:
+    for _tag3, _fu3 in NEWS_RSS_FEEDS:
         urls.append((_tag3, _fu3))
     got = []
     def _one(item):
@@ -225,7 +225,7 @@ def news_store_refresh():
                 got += part
     except Exception as e:
         print("NS_POOL_ERR", str(e)[:100])
-    with NEWS_LOCK:
+    with NEWS_ST_LOCK:
         _ns_load()
         old = NEWS_STORE["items"]
         _map = {x.get("u"): x for x in old}

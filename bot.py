@@ -172,6 +172,7 @@ NEWS_RSS_FEEDS = [
     ("sport_world", "https://www.skysports.com/rss/12040"),
     ("sport_world", "https://e00-marca.uecdn.es/rss/portada.xml"),
     ("sport_world", "https://www.gazzetta.it/rss/home.xml"),
+    ("sport_eg", "https://www.youm7.com/rss/SectionRss?SectionID=298"),
     ("tech", "https://9to5mac.com/feed/"),
     ("tech", "https://www.theverge.com/rss/index.xml"),
     ("tech", "https://feeds.arstechnica.com/arstechnica/index"),
@@ -204,6 +205,38 @@ def _ns_parse(xml, tag):
     return out
 def _ns_get(u, t=12):
     return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "futuretts/1.0"}), timeout=t).read()
+
+def _ns_body(url, t=10):
+    """v198n: pull the article text so any detail the user asks about is in the store."""
+    try:
+        raw = _ns_get(url, t).decode("utf-8", "replace")
+    except Exception:
+        return ""
+    raw = _re.sub(r"(?is)<(script|style|noscript)[^>]*>.*?</\1>", " ", raw)
+    txt = _re.sub(r"(?s)<[^>]+>", " ", raw)
+    txt = _re.sub(r"&nbsp;|&#160;", " ", txt)
+    txt = txt.replace("&amp;", "&")
+    txt = _re.sub(r"\s+", " ", txt).strip()
+    return txt[:1800]
+
+def _ns_fill_bodies(limit=25):
+    """v198n: fetch full text for the newest items that have none yet."""
+    _ns_load()
+    todo = [x for x in NEWS_STORE["items"] if not x.get("b")][:limit]
+    if not todo: return 0
+    import concurrent.futures as _cf
+    def _one(x):
+        try: return x, _ns_body(x.get("u") or "")
+        except Exception: return x, ""
+    n = 0
+    with _cf.ThreadPoolExecutor(max_workers=6) as ex:
+        for x, b in ex.map(_one, todo):
+            if b and len(b) > 200:
+                x["b"] = b; n += 1
+    if n: _ns_save()
+    print("NS_BODIES filled=%d" % n)
+    return n
+
 def news_store_refresh():
     import concurrent.futures as _cf
     urls = []
@@ -243,6 +276,8 @@ def news_store_refresh():
         NEWS_STORE["got"] = len(got); NEWS_STORE["added"] = _added
         _ns_save()
     print("NS_REFRESH got=%d added=%d total=%d" % (len(got), NEWS_STORE.get("added", 0), len(NEWS_STORE["items"])))
+    try: _ns_fill_bodies(25)
+    except Exception as e: print("NS_BODY_ERR", str(e)[:100])
     return len(NEWS_STORE["items"])
 def news_store_find(q, n=5):
     _ns_load()
@@ -250,8 +285,8 @@ def news_store_find(q, n=5):
     if not toks: return []
     scored = []
     for x in NEWS_STORE["items"]:
-        t = x.get("t") or ""
-        sc = sum(1 for w in toks if w in t)
+        t = (x.get("t") or "") + " " + (x.get("b") or "")
+        sc = sum((3 if w in (x.get("t") or "") else 1) for w in toks if w in t)
         if sc: scored.append((sc, x.get("ts", 0), x))
     scored.sort(key=lambda z: (-z[0], -z[1]))
     return [z[2] for z in scored[:n]]
@@ -260,7 +295,7 @@ def _ns_loop():
     while True:
         try: news_store_refresh()
         except Exception as e: print("NS_LOOP_ERR", str(e)[:120])
-        time.sleep(2400)
+        time.sleep(1200)
 def _ns_translate(items, uid="8463580906"):
     need = [x for x in items if _re.search(r"[A-Za-z]{4,}", x.get("t") or "") and not x.get("ta")]
     if not need: return
@@ -274,6 +309,17 @@ def _ns_translate(items, uid="8463580906"):
      "Mourinho=\u0645\u0648\u0631\u064a\u0646\u064a\u0648\u060c Real Madrid=\u0631\u064a\u0627\u0644 \u0645\u062f\u0631\u064a\u062f\u060c Barcelona=\u0628\u0631\u0634\u0644\u0648\u0646\u0629\u060c Liverpool=\u0644\u064a\u0641\u0631\u0628\u0648\u0644\u060c Manchester United=\u0645\u0627\u0646\u0634\u0633\u062a\u0631 \u064a\u0648\u0646\u0627\u064a\u062a\u062f\u060c Manchester City=\u0645\u0627\u0646\u0634\u0633\u062a\u0631 \u0633\u064a\u062a\u064a\u060c Arsenal=\u0623\u0631\u0633\u0646\u0627\u0644\u060c Chelsea=\u062a\u0634\u064a\u0644\u0633\u064a\u060c Bayern Munich=\u0628\u0627\u064a\u0631\u0646 \u0645\u064a\u0648\u0646\u062e\u060c Juventus=\u064a\u0648\u0641\u0646\u062a\u0648\u0633\u060c Inter=\u0625\u0646\u062a\u0631\u060c Milan=\u0645\u064a\u0644\u0627\u0646\u060c PSG=\u0628\u0627\u0631\u064a\u0633 \u0633\u0627\u0646 \u062c\u064a\u0631\u0645\u0627\u0646\u060c Valladolid=\u0628\u0644\u062f \u0627\u0644\u0648\u0644\u064a\u062f\u060c Mallorca=\u0645\u0627\u064a\u0648\u0631\u0643\u0627\u060c Sevilla=\u0625\u0634\u0628\u064a\u0644\u064a\u0629\u060c Al Ahly=\u0627\u0644\u0623\u0647\u0644\u064a\u060c Zamalek=\u0627\u0644\u0632\u0645\u0627\u0644\u0643. "
      "\u0623\u064a \u0627\u0633\u0645 \u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f \u0641\u064a \u0627\u0644\u0642\u0627\u064a\u0645\u0629 \u0648\u0645\u0634 \u0645\u0634\u0647\u0648\u0631 \u0628\u0627\u0644\u0639\u0631\u0628\u064a: \u0633\u064a\u0628\u0647 \u0644\u0627\u062a\u064a\u0646\u064a \u0632\u064a \u0645\u0627 \u0647\u0648 (\u0645\u062a\u0639\u0631\u0628\u0648\u0634 \u0627\u0644\u0623\u0633\u0645\u0627\u0621 \u063a\u0644\u0637). "
 "\u0623\u0631\u062c\u0639 \u0633\u0637\u0631\u064b\u0627 \u0644\u0643\u0644 \u0639\u0646\u0648\u0627\u0646 \u0628\u0627\u0644\u0634\u0643\u0644 \u0628\u0627\u0644\u0638\u0628\u0637: \u0631\u0642\u0645) \u0627\u0644\u0639\u0646\u0648\u0627\u0646 \u0628\u0627\u0644\u0639\u0631\u0628\u064a\u0629\u060c \u0648\u0645\u0641\u064a\u0634 \u0623\u064a \u0643\u0644\u0627\u0645 \u0632\u064a\u0627\u062f\u0629.\n" + lines)
+        p += ("\nتعبيرات رياضية شائعة: sells out=نفدت التذاكر، sold out=نفدت، beat=تغلب على، "
+              "thrash=سحق، edge past=تجاوز بصعوبة، draw=تعادل، hold on=صمد، comeback=عودة قوية، "
+              "brace=هدفين، hat-trick=هاتريك، injury time=الوقت بدل الضائع، kick-off=انطلاق المباراة، "
+              "transfer window=فترة الانتقالات، sack=إقالة، contract extension=تمديد عقد، qualifier=تصفيات.\n"
+              "أسماء أندية ولاعبين: Al Ahly=الأهلي، Zamalek=الزمالك، Pyramids=بيراميدز، Ismaily=الإسماعيلي، "
+              "Raja=الرجاء، Wydad=الوداد، Esperance=الترجي، Egypt=مصر، Salah=صلاح، Trezeguet=تريزيجيه، "
+              "Zizo=زيزو، Marmoush=مرموش، Manchester United=مانشستر يونايتد، Manchester City=مانشستر سيتي، "
+              "Liverpool=ليفربول، Arsenal=آرسنال، Chelsea=تشيلسي، Tottenham=توتنهام، Bayern=بايرن، "
+              "Dortmund=دورتموند، Juventus=يوفنتوس، Milan=ميلان، Inter=إنتر، Napoli=نابولي، Roma=روما، "
+              "Lazio=لاتسيو، PSG=باريس سان جيرمان، Atletico=أتلتيكو، Sevilla=إشبيلية، Benfica=بنفيكا، Porto=بورتو.\n"
+              "أي اسم غير موجود في القايمة: اكتبه بالحروف العربية زي ما بيتنطق (Como=كومو) بدل ما تسيبه لاتيني.")
         r = None
         for _m7 in ("llama-3.3-70b-versatile", "openai/gpt-oss-120b", "openai/gpt-oss-20b"):
             try:
@@ -3695,9 +3741,9 @@ def web_lookup(q, uid=None):
     if _c and _now - _c[0] < 900: return _c[1]
     try:
         _st5 = news_store_find(q, 5)
-        if len(_st5) >= 3:
+        if len(_st5) >= 1:
             _ns_translate(_st5)
-            _lines5 = ["- %s | %s | %s | %s" % (x.get("ta") or x.get("t"), x.get("src") or "\u0645\u0635\u062f\u0631", time.strftime("%Y-%m-%d", time.gmtime(x.get("ts", 0) + 7200)), x.get("u")) for x in _st5]
+            _lines5 = ["- %s | %s | %s | %s | %s" % (x.get("ta") or x.get("t"), x.get("src") or "\u0645\u0635\u062f\u0631", time.strftime("%Y-%m-%d", time.gmtime(x.get("ts", 0) + 7200)), x.get("u"), (x.get("b") or "")[:500]) for x in _st5]
             _out5 = ("\u0623\u062e\u0628\u0627\u0631 \u0645\u0646 \u0645\u062e\u0632\u0648\u0646 \u0627\u0644\u0628\u0648\u062a \u0628\u062a\u0627\u0631\u064a\u062e \u0627\u0644\u064a\u0648\u0645 " + time.strftime("%Y-%m-%d") + " (\u0627\u0633\u062a\u062e\u062f\u0645\u0647\u0627 \u0648\u0627\u0630\u0643\u0631 \u0627\u0644\u0645\u0635\u062f\u0631 \u0648\u0627\u0644\u062a\u0627\u0631\u064a\u062e\u060c \u0648\u0644\u0648 \u0645\u0641\u064a\u0634 \u0646\u062a\u064a\u062c\u0629 \u0642\u0648\u0644 \u0645\u0634 \u0645\u062a\u0623\u0643\u062f):\n" + "\n".join(_lines5))
             SEARCH_CACHE[q] = (_now, _out5)
             SEARCH_LOG.append((round(_now, 1), q, "ok:store:%d" % len(_st5)))

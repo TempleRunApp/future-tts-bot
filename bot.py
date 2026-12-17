@@ -6537,6 +6537,29 @@ class H(BaseHTTPRequestHandler):
             _ob6 = json.dumps(_o6, ensure_ascii=False).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(_ob6))); self.end_headers(); self.wfile.write(_ob6); return
+        if self.path.startswith("/diag/webhook"):
+            import hashlib as _hwd, json as _jwd
+            _kwd = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hwd.sha256(_kwd.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            try:
+                _tokw = os.environ.get("BOT_TOKEN", "")
+                _rwd = urllib.request.Request("https://api.telegram.org/bot" + _tokw + "/getWebhookInfo", headers={"User-Agent": "futuretts/1.0"})
+                _jwd2 = json.loads(urllib.request.urlopen(_rwd, timeout=20).read().decode("utf-8", "replace"))
+                _rw = ((_jwd2.get("result") or {}) if isinstance(_jwd2, dict) else {})
+                _ow = {"ok": bool(_jwd2.get("ok")), "token_present": bool(_tokw),
+                        "token_hint": (_tokw[:6] + "..." + _tokw[-4:]) if _tokw else "",
+                        "url": _rw.get("url"), "has_custom_certificate": _rw.get("has_custom_certificate"),
+                        "pending_update_count": _rw.get("pending_update_count"),
+                        "last_error_date": _rw.get("last_error_date"), "last_error_message": _rw.get("last_error_message"),
+                        "ip_address": _rw.get("ip_address"), "max_connections": _rw.get("max_connections"),
+                        "allowed_updates": _rw.get("allowed_updates"),
+                        "expected_url": (os.environ.get("PUBLIC_URL") or os.environ.get("RENDER_EXTERNAL_URL") or "").rstrip("/") + "/" + SECRET}
+            except Exception as _ewd:
+                _ow = {"ok": False, "err": str(_ewd)[:200]}
+            _obw = json.dumps(_ow, ensure_ascii=False).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(_obw))); self.end_headers(); self.wfile.write(_obw); return
         if self.path.startswith("/maint"):
             import hashlib as _hm, urllib.parse as _upm
             _km = self.headers.get("X-Batch-Key", "") or ""

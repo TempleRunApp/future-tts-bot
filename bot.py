@@ -202,36 +202,47 @@ def _ns_parse(xml, tag):
                 except Exception: pass
         out.append({"t": t[:220], "src": src[:60], "ts": int(ts), "u": ml.group(1).strip()[:300], "c": tag})
     return out
+def _ns_get(u, t=12):
+    return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "futuretts/1.0"}), timeout=t).read()
 def news_store_refresh():
-    got = []
+    import concurrent.futures as _cf
+    urls = []
     for tag, q in NEWS_QUERIES:
         for hl, gl, ceid in (("ar", "EG", "EG:ar"), ("en", "US", "US:en")):
-            try:
-                u = "https://news.google.com/rss/search?q=" + urllib.parse.quote(q) + "&hl=" + hl + "&gl=" + gl + "&ceid=" + ceid
-                got += _ns_parse(_dl(u).decode("utf-8", "replace"), tag)
-            except Exception as e:
-                print("NS_RSS_ERR", tag, hl, str(e)[:80])
+            urls.append((tag, "https://news.google.com/rss/search?q=" + urllib.parse.quote(q) + "&hl=" + hl + "&gl=" + gl + "&ceid=" + ceid))
     for _tag3, _fu3 in NEWS_FEEDS:
+        urls.append((_tag3, _fu3))
+    got = []
+    def _one(item):
+        tag, u = item
         try:
-            got += _ns_parse(_dl(_fu3).decode("utf-8", "replace"), _tag3)
+            return _ns_parse(_ns_get(u, 12).decode("utf-8", "replace"), tag)
         except Exception as e:
-            print("NS_FEED_ERR", _fu3[:40], str(e)[:80])
+            print("NS_FETCH_ERR", tag, u[:50], str(e)[:60]); return []
+    try:
+        with _cf.ThreadPoolExecutor(max_workers=8) as ex:
+            for part in ex.map(_one, urls):
+                got += part
+    except Exception as e:
+        print("NS_POOL_ERR", str(e)[:100])
     with NEWS_LOCK:
         _ns_load()
         old = NEWS_STORE["items"]
         _map = {x.get("u"): x for x in old}
+        _added = 0
         for x in got:
             _ex = _map.get(x["u"])
             if _ex is not None:
                 _ex["ts"] = x["ts"]; _ex["t"] = x["t"]; _ex["src"] = x["src"] or _ex.get("src"); _ex["c"] = x["c"]
             else:
-                old.append(x); _map[x["u"]] = x
+                old.append(x); _map[x["u"]] = x; _added += 1
         cut = time.time() - 7 * 86400
         old = [x for x in old if x.get("ts", 0) >= cut]
         old.sort(key=lambda x: -x.get("ts", 0))
         NEWS_STORE["items"] = old[:900]; NEWS_STORE["t"] = time.time()
+        NEWS_STORE["got"] = len(got); NEWS_STORE["added"] = _added
         _ns_save()
-    print("NS_REFRESH", len(got), "total", len(NEWS_STORE["items"]))
+    print("NS_REFRESH got=%d added=%d total=%d" % (len(got), NEWS_STORE.get("added", 0), len(NEWS_STORE["items"])))
     return len(NEWS_STORE["items"])
 def news_store_find(q, n=5):
     _ns_load()
@@ -6482,11 +6493,19 @@ class H(BaseHTTPRequestHandler):
             if not BATCH_KEY_SHA or _hn.sha256(_kn.encode()).hexdigest() != BATCH_KEY_SHA:
                 self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
             _qn = _upn.parse_qs(_upn.urlparse(self.path).query)
+            _started = False
             if (_qn.get("refresh") or [""])[0] == "1":
-                try: news_store_refresh()
+                try:
+                    threading.Thread(target=news_store_refresh, daemon=True).start(); _started = True
                 except Exception as _en: print("NS_REFRESH_ERR", str(_en)[:120])
             _ns_load()
-            _o6 = {"count": len(NEWS_STORE["items"]), "t": NEWS_STORE["t"], "q": (_qn.get("q") or [""])[0]}
+            _cats = {}
+            for _x6 in NEWS_STORE["items"]:
+                _c6 = _x6.get("c") or "?"
+                _cats[_c6] = _cats.get(_c6, 0) + 1
+            _o6 = {"count": len(NEWS_STORE["items"]), "t": NEWS_STORE["t"], "started": _started,
+                   "got": NEWS_STORE.get("got"), "added": NEWS_STORE.get("added"), "cats": _cats,
+                   "q": (_qn.get("q") or [""])[0]}
             if _o6["q"]:
                 _f6 = news_store_find(_o6["q"], 5)
                 _ns_translate(_f6)

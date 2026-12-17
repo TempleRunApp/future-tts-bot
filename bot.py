@@ -2328,6 +2328,12 @@ FX_VARIANTS["knock"] = [
  (_A_DOOR + "knock_simple.mp3", _C_DOOR + "Knock_on_door.wav", "3 دقات منتظمة", "Asud12 - CC0"),
 ]
 
+
+# ================= v198k: user rejected the door sounds except knock — turn the rest off =================
+for _dk in ("door", "dooropen", "doorslam", "doorlock"):
+    FX.pop(_dk, None)
+    FX_VARIANTS.pop(_dk, None)
+
 FX_VARIANTS.setdefault("reload", []).extend([_fxpv("w_reload_2.mp3", "شحن السلاح"), _fxpv("w_reload_3.mp3", "تركيب مخزن")])
 FX_VARIANTS.setdefault("click", []).extend([_fxpv("u_click_2.mp3", "نقرة كيبورد")])
 _AFX_STEMS += [
@@ -6958,6 +6964,8 @@ def speak(chat_id, uid, text, mid):
         import traceback as _tbh; _tbh.print_exc()
         try: tg("sendMessage", chat_id=chat_id, text="الخدمة مشغولة دلوقتي، جرّب بعد شوية.")
         except Exception: pass
+
+FX_UNIVERSAL -= {"door", "dooropen", "doorslam", "doorlock"}  # v198k: no effect for these any more
 
 if __name__ == "__main__":
     load_edge()

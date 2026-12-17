@@ -266,8 +266,18 @@ def _ns_translate(items, uid="8463580906"):
     if not need: return
     try:
         lines = "\n".join("%d) %s" % (i + 1, x["t"][:180]) for i, x in enumerate(need))
-        p = ("\u062a\u0631\u062c\u0645 \u0647\u0630\u0647 \u0627\u0644\u0639\u0646\u0627\u0648\u064a\u0646 \u0627\u0644\u0623\u062e\u0628\u0627\u0631 \u0644\u0644\u0639\u0631\u0628\u064a\u0629 \u0628\u062f\u0648\u0646 \u0634\u0631\u062d \u0625\u0636\u0627\u0641\u064a. \u0623\u0631\u062c\u0639 \u0633\u0637\u0631\u064b\u0627 \u0644\u0643\u0644 \u0639\u0646\u0648\u0627\u0646 \u0628\u0627\u0644\u0634\u0643\u0644: \u0631\u0642\u0645) \u0627\u0644\u0639\u0646\u0648\u0627\u0646 \u0628\u0627\u0644\u0639\u0631\u0628\u064a\u0629\n" + lines)
-        r = _ao_groq(uid, "openai/gpt-oss-20b", [], p, "")
+        p = ("\u0627\u0646\u062a \u0645\u062d\u0631\u0631 \u0623\u062e\u0628\u0627\u0631 \u0639\u0631\u0628\u064a. \u062d\u0648\u0651\u0644 \u0643\u0644 \u0639\u0646\u0648\u0627\u0646 \u0645\u0646 \u0627\u0644\u0625\u0646\u062c\u0644\u064a\u0632\u064a\u0629 \u0644\u0639\u0646\u0648\u0627\u0646 \u0639\u0631\u0628\u064a \u0641\u0635\u064a\u062d \u0645\u0628\u0633\u0637 \u064a\u062a\u0642\u0631\u0627 \u0637\u0628\u064a\u0639\u064a \u0648\u064a\u0641\u0647\u0645\u0647 \u0623\u064a \u062d\u062f. "
+     "\u0642\u0648\u0627\u0639\u062f: \u0645\u0641\u064a\u0634 \u062a\u0631\u062c\u0645\u0629 \u062d\u0631\u0641\u064a\u0629 \u0648\u0645\u0641\u064a\u0634 \u062a\u0631\u062c\u0645\u0629 \u062d\u0631\u0641 \u0628\u062d\u0631\u0641 \u2014 \u0627\u0643\u062a\u0628 \u0627\u0644\u0645\u0639\u0646\u0649 \u0628\u0637\u0628\u064a\u0639\u064a. "
+     "\u0623\u0633\u0645\u0627\u0621 \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0648\u0627\u0644\u0641\u0631\u0642 \u0648\u0627\u0644\u0634\u0631\u0643\u0627\u062a: \u0633\u064a\u0628\u0647\u0627 \u0628\u0627\u0644\u0625\u0646\u062c\u0644\u064a\u0632\u064a \u0632\u064a \u0645\u0627 \u0647\u064a \u0644\u0648 \u0645\u0634 \u0645\u0634\u0647\u0648\u0631\u0629 \u0628\u0627\u0644\u0639\u0631\u0628\u064a\u060c \u0648\u0644\u0648 \u0645\u0634\u0647\u0648\u0631\u0629 \u0627\u0643\u062a\u0628\u0647\u0627 \u0628\u0627\u0644\u0645\u0639\u0631\u0628 \u0627\u0644\u0645\u062a\u0639\u0627\u0631\u0641. "
+     "\u0645\u0641\u064a\u0634 \u0623\u0642\u0648\u0627\u0633 \u062e\u0628\u0631\u064a\u0629 \u063a\u0631\u064a\u0628\u0629 \u0648\u0645\u0641\u064a\u0634 \u0643\u0644\u0645\u0627\u062a \u0645\u0642\u0637\u0648\u0639\u0629. "
+     "\u0623\u0631\u062c\u0639 \u0633\u0637\u0631\u064b\u0627 \u0644\u0643\u0644 \u0639\u0646\u0648\u0627\u0646 \u0628\u0627\u0644\u0634\u0643\u0644 \u0628\u0627\u0644\u0638\u0628\u0637: \u0631\u0642\u0645) \u0627\u0644\u0639\u0646\u0648\u0627\u0646 \u0628\u0627\u0644\u0639\u0631\u0628\u064a\u0629\u060c \u0648\u0645\u0641\u064a\u0634 \u0623\u064a \u0643\u0644\u0627\u0645 \u0632\u064a\u0627\u062f\u0629.\n" + lines)
+        r = None
+        for _m7 in ("llama-3.3-70b-versatile", "openai/gpt-oss-120b", "openai/gpt-oss-20b"):
+            try:
+                r = _ao_groq(uid, _m7, [], p, "")
+                if r: break
+            except Exception as _e7:
+                print("NS_TR_MODEL_ERR", _m7, str(_e7)[:60])
         for ln in (r or "").split("\n"):
             m = _re.match(r"\s*(\d+)\s*[\)\.\-]\s*(.+)", ln)
             if m:
@@ -6487,6 +6497,17 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Cache-Control", "no-store, max-age=0")
             self.end_headers(); self.wfile.write(LIVE_PAGE.encode()); return
+        if self.path.startswith("/trtest"):
+            import hashlib as _ht, urllib.parse as _upt
+            _kt = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _ht.sha256(_kt.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            _qt = (_upt.parse_qs(_upt.urlparse(self.path).query).get("t") or [""])[0]
+            _its = [{"t": _qt, "u": "x", "src": "", "ts": int(time.time()), "c": "t"}]
+            _ns_translate(_its)
+            _obt = json.dumps({"in": _qt, "out": _its[0].get("ta") or ""}, ensure_ascii=False).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(_obt))); self.end_headers(); self.wfile.write(_obt); return
         if self.path.startswith("/newsdb"):
             import hashlib as _hn, urllib.parse as _upn
             _kn = self.headers.get("X-Batch-Key", "") or ""

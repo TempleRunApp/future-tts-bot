@@ -2308,6 +2308,26 @@ if "gun_auto" in FX:
     FX["gun_auto"][6] = "رشاش حقيقي - تسجيل 78 لفة (Great 78 Project)"
     FX["gun_auto"][7] = "Internet Archive - Great 78 Project"
 
+
+# ================= v198i: real door sounds (Commons, licensed) replace the fake pack ones =================
+_A_DOOR = "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/"
+_C_DOOR = "https://commons.wikimedia.org/wiki/File:"
+FX["door"] = ["باب", ["باب", "door"], _A_DOOR + "door_close.mp3", _C_DOOR + "Close_bathroom_door_(Gravity_Sound).wav", 1.94, 0.95, "باب بيتقفل (تسجيل حقيقي)", "Gravity Sound - CC BY 4.0"]
+FX["dooropen"] = ["فتح الباب", ["فتح الباب", "الباب اتفتح", "door open"], _A_DOOR + "door_open.mp3", _C_DOOR + "Open_bathroom_door_(Gravity_Sound).wav", 2.66, 0.95, "باب بيتفتح (تسجيل حقيقي)", "Gravity Sound - CC BY 4.0"]
+FX["doorslam"] = ["رزع الباب", ["رزع الباب", "خبط جامد", "door slam", "slam"], _A_DOOR + "door_slam.mp3", _C_DOOR + "Slam_closet_door_(Gravity_Sound).wav", 1.50, 0.95, "رزع الباب (تسجيل حقيقي)", "Gravity Sound - CC BY 4.0"]
+FX["doorlock"] = ["قفل الباب", ["قفل الباب", "الترباس", "ترباس", "door lock", "lock door"], _A_DOOR + "door_lock.mp3", _C_DOOR + "Tight_door_lock_(Gravity_Sound).wav", 1.85, 0.95, "قفل الباب (تسجيل حقيقي)", "Gravity Sound - CC BY 4.0"]
+FX["knock"] = ["دق على الباب", ["دق", "دقة", "دقات", "طرق", "خبط", "knock"], _A_DOOR + "knock.mp3", _C_DOOR + "Knock_on_door_(Gravity_Sound).wav", 2.95, 0.95, "دق على الباب (تسجيل حقيقي)", "Gravity Sound - CC BY 4.0"]
+FX_VARIANTS["door"] = [
+ (_A_DOOR + "metal_door.mp3", _C_DOOR + "Springlocked_cellar_door.ogg", "باب حديد تقيل", "stephan - Public domain"),
+ (_A_DOOR + "door_slam.mp3", _C_DOOR + "Slam_closet_door_(Gravity_Sound).wav", "رزع الباب", "Gravity Sound - CC BY 4.0"),
+]
+FX_VARIANTS["dooropen"] = [
+ (_A_DOOR + "door_open_squeaky.mp3", _C_DOOR + "Open_squeaky_door_(Gravity_Sound).wav", "باب خشب قديم بصريص", "Gravity Sound - CC BY 4.0"),
+]
+FX_VARIANTS["knock"] = [
+ (_A_DOOR + "knock_simple.mp3", _C_DOOR + "Knock_on_door.wav", "3 دقات منتظمة", "Asud12 - CC0"),
+]
+
 FX_VARIANTS.setdefault("reload", []).extend([_fxpv("w_reload_2.mp3", "شحن السلاح"), _fxpv("w_reload_3.mp3", "تركيب مخزن")])
 FX_VARIANTS.setdefault("click", []).extend([_fxpv("u_click_2.mp3", "نقرة كيبورد")])
 _AFX_STEMS += [

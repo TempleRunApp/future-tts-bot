@@ -504,6 +504,7 @@ def tg_voice(chat_id, ogg, caption, reply_to, ext="ogg", ct="audio/ogg"):
     except Exception:
         pass
     def _send(fname, title):
+        fname = _re.sub(r"[^A-Za-z0-9._-]+", "_", str(fname))[:80] or ("tts." + ext)  # v198g: Telegram rejects non-ASCII filenames
         b = uuid.uuid4().hex
         parts = []
         def f(n, v): parts.append(f'--{b}\r\nContent-Disposition: form-data; name="{n}"\r\n\r\n{v}\r\n'.encode())
@@ -513,13 +514,19 @@ def tg_voice(chat_id, ogg, caption, reply_to, ext="ogg", ct="audio/ogg"):
         parts.append(f"--{b}--\r\n".encode())
         r = urllib.request.Request(API+method, b"".join(parts), {"Content-Type":f"multipart/form-data; boundary={b}"})
         try: return json.load(urllib.request.urlopen(r, timeout=180))
-        except Exception as e: return {"ok":False,"err":str(e)}
+        except Exception as e:
+            _bd = ""
+            try: _bd = e.read().decode("utf-8", "replace")[:500]
+            except Exception: pass
+            return {"ok":False,"err":str(e),"body":_bd}
     _w = _NH_words()
     if method == "sendAudio" and _w:
         _res = _send("%s_%s.%s" % ("_".join(_w), time.strftime("%m%d_%H%M"), ext), " ".join(_w)[:60])
         if _res.get("ok"): return _res
-        print("TGVOICE named upload failed, retrying plain", str(_res)[:120])
-    return _send("tts." + ext, BRAND)
+        print("TGVOICE named upload failed", str(_res)[:400])
+    _res2 = _send("tts." + ext, BRAND)
+    if not _res2.get("ok"): print("TGVOICE SEND FAILED", method, ct, len(ogg), str(_res2)[:500])
+    return _res2
 
 import edge_tts
 EDGE = {}

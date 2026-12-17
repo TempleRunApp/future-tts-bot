@@ -3508,6 +3508,38 @@ def web_lookup(q, uid=None):
     _now = time.time()
     _c = SEARCH_CACHE.get(q)
     if _c and _now - _c[0] < 900: return _c[1]
+    _kv = []
+    try:
+        _q2 = urllib.parse.quote(q)
+        for _fu in ("https://news.google.com/rss/search?q=" + _q2 + "&hl=ar&gl=EG&ceid=EG:ar",
+                    "https://www.bing.com/news/search?q=" + _q2 + "&format=RSS"):
+            try:
+                _tx = _dl(_fu).decode("utf-8", "replace")
+            except Exception as _e:
+                SEARCH_LOG.append((round(_now, 1), q, "rss_err:" + _fu[:30] + ":" + str(_e)[:40])); continue
+            for _it in _re.findall(r"<item>(.*?)</item>", _tx, _re.S)[:5]:
+                _mt = _re.search(r"<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>", _it, _re.S)
+                _ml = _re.search(r"<link>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</link>", _it, _re.S)
+                _md = _re.search(r"<pubDate>(.*?)</pubDate>", _it, _re.S)
+                _tt = (_mt.group(1).strip() if _mt else "")[:140]
+                if not _tt: continue
+                _kv.append("- %s | %s | %s" % (_tt, (_md.group(1).strip()[:30] if _md else ""), (_ml.group(1).strip()[:120] if _ml else "")))
+                if len(_kv) >= 5: break
+            if len(_kv) >= 5: break
+        if len(_kv) < 5:
+            try:
+                _wj = json.loads(_dl("https://ar.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=3&srsearch=" + _q2).decode("utf-8", "replace"))
+                for _x in ((_wj.get("query") or {}).get("search") or [])[:3]:
+                    _kv.append("- %s | ويكيبيديا | https://ar.wikipedia.org/wiki/%s" % ((_x.get("title") or "")[:120], urllib.parse.quote((_x.get("title") or "").replace(" ", "_"))))
+            except Exception: pass
+    except Exception as _e:
+        SEARCH_LOG.append((round(_now, 1), q, "kv_err:" + str(_e)[:60]))
+    if _kv:
+        _out = ("نتائج بحث ويب حقيقية بتاريخ " + time.strftime("%Y-%m-%d") + " (استخدمها واذكر التاريخ، ولو مش موجودة قول مش متأكد):\n" + "\n".join(_kv[:5]))
+        SEARCH_CACHE[q] = (_now, _out)
+        SEARCH_LOG.append((round(_now, 1), q, "ok:rss:%d" % len(_kv)))
+        if len(SEARCH_LOG) > 60: del SEARCH_LOG[:20]
+        return _out
     _tv = (os.environ.get("TAVILY_API_KEY") or "").strip()
     _bv = (os.environ.get("BRAVE_API_KEY") or "").strip()
     if _tv or _bv:
@@ -6268,6 +6300,20 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Cache-Control", "no-store, max-age=0")
             self.end_headers(); self.wfile.write(LIVE_PAGE.encode()); return
+        if self.path.startswith("/maint"):
+            import hashlib as _hm, urllib.parse as _upm
+            _km = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hm.sha256(_km.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            _qm = _upm.parse_qs(_upm.urlparse(self.path).query)
+            if self.path.startswith("/maintctl"):
+                _onm = (_qm.get("on") or [""])[0] in ("1", "on", "true", "yes")
+                try: maint_set(_onm)
+                except Exception as _em: pass
+            _st = {"maint": bool(maint_on()), "env_maint": (os.environ.get("MAINT") or "")[:8]}
+            _obm = json.dumps(_st, ensure_ascii=False).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(_obm))); self.end_headers(); self.wfile.write(_obm); return
         if self.path.startswith("/fxtest"):
             import hashlib as _hf3, urllib.parse as _up3
             _kf3 = self.headers.get("X-Batch-Key", "") or ""

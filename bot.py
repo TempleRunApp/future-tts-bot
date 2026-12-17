@@ -6546,6 +6546,13 @@ class H(BaseHTTPRequestHandler):
                 _tokw = os.environ.get("BOT_TOKEN", "")
                 _rwd = urllib.request.Request("https://api.telegram.org/bot" + _tokw + "/getWebhookInfo", headers={"User-Agent": "futuretts/1.0"})
                 _jwd2 = json.loads(urllib.request.urlopen(_rwd, timeout=20).read().decode("utf-8", "replace"))
+                try:
+                    _rmw = urllib.request.Request("https://api.telegram.org/bot" + _tokw + "/getMe", headers={"User-Agent": "futuretts/1.0"})
+                    _jmw = json.loads(urllib.request.urlopen(_rmw, timeout=20).read().decode("utf-8", "replace"))
+                    _me = (_jmw.get("result") or {}) if isinstance(_jmw, dict) else {}
+                    _botinfo = {"id": _me.get("id"), "username": _me.get("username"), "first_name": _me.get("first_name")}
+                except Exception as _emw:
+                    _botinfo = {"err": str(_emw)[:120]}
                 _rw = ((_jwd2.get("result") or {}) if isinstance(_jwd2, dict) else {})
                 _ow = {"ok": bool(_jwd2.get("ok")), "token_present": bool(_tokw),
                         "token_hint": (_tokw[:6] + "..." + _tokw[-4:]) if _tokw else "",
@@ -6554,6 +6561,7 @@ class H(BaseHTTPRequestHandler):
                         "last_error_date": _rw.get("last_error_date"), "last_error_message": _rw.get("last_error_message"),
                         "ip_address": _rw.get("ip_address"), "max_connections": _rw.get("max_connections"),
                         "allowed_updates": _rw.get("allowed_updates"),
+                        "bot": _botinfo,
                         "expected_url": (os.environ.get("PUBLIC_URL") or os.environ.get("RENDER_EXTERNAL_URL") or "").rstrip("/") + "/" + SECRET}
             except Exception as _ewd:
                 _ow = {"ok": False, "err": str(_ewd)[:200]}

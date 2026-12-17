@@ -2298,6 +2298,16 @@ FX.update({
  "drone": ["درون", ["درون", "طائرة مسيرة", "drone"], "fxp:d_drone_1.mp3", "pack", 1.5, 0.8, "درون", _UPK],
  "click": ["نقرة", ["نقرة", "زرار", "كليك", "click"], "fxp:u_click_1.mp3", "pack", 0.5, 0.9, "نقرة زرار", _UPK],
 })
+
+# ================= v198h: real continuous machine-gun burst for "رشاش" =================
+if "gun_auto" in FX:
+    FX["gun_auto"][2] = "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/gun_mg_burst.mp3"
+    FX["gun_auto"][3] = "https://archive.org/details/great78project"
+    FX["gun_auto"][4] = 8.0
+    FX["gun_auto"][5] = 0.95
+    FX["gun_auto"][6] = "رشاش حقيقي - تسجيل 78 لفة (Great 78 Project)"
+    FX["gun_auto"][7] = "Internet Archive - Great 78 Project"
+
 FX_VARIANTS.setdefault("reload", []).extend([_fxpv("w_reload_2.mp3", "شحن السلاح"), _fxpv("w_reload_3.mp3", "تركيب مخزن")])
 FX_VARIANTS.setdefault("click", []).extend([_fxpv("u_click_2.mp3", "نقرة كيبورد")])
 _AFX_STEMS += [
@@ -6917,6 +6927,17 @@ class H(BaseHTTPRequestHandler):
             except Exception:
                 import traceback as _tbd; _tbd.print_exc()  # v198d: never swallow handler errors silently
         threading.Thread(target=run, daemon=True).start()
+
+
+# ================= v198h: never fail silently =================
+_speak_orig = speak
+def speak(chat_id, uid, text, mid):
+    try:
+        return _speak_orig(chat_id, uid, text, mid)
+    except Exception:
+        import traceback as _tbh; _tbh.print_exc()
+        try: tg("sendMessage", chat_id=chat_id, text="الخدمة مشغولة دلوقتي، جرّب بعد شوية.")
+        except Exception: pass
 
 if __name__ == "__main__":
     load_edge()

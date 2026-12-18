@@ -6352,7 +6352,7 @@ def ev_probe(src,details=False):
                          capture_output=True,check=True,timeout=14)
         j=json.loads(r.stdout); d=float(j['format']['duration']); v=next(x for x in j['streams'] if x['codec_type']=='video');
         if 1<=d<=60.05 and 16<=v['width']<=1920 and 16<=v['height']<=1920 and min(v['height'],v['width'])<=1080:
-            return (d,any(x['codec_type']=='audio' for x in j['streams'])) if details else d
+            return (d,any(x['codec_type']=='audio' for x in j['streams']),int(v['width']),int(v['height'])) if details else d
     except Exception: pass
     raise ValueError('الفيديو لازم يكون من ثانية لدقيقة وبدقة لحد ١٠٨٠ في ١٩٢٠ بكسل.')
 
@@ -6401,6 +6401,98 @@ def ev_chapters(path,timeline):
 
 GENERIC_FX={'ui_misc'}
 
+# ================= v199r: on-video text, colour filters, watermark (drawtext) =================
+ED_FONT_FILE='NotoSansArabic-Regular.ttf'
+ED_FONT_URL='https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/'+ED_FONT_FILE
+ED_FONT_DIR=os.path.join(MC,'fonts')
+
+def ed_font():
+    os.makedirs(ED_FONT_DIR,exist_ok=True)
+    p=os.path.join(ED_FONT_DIR,ED_FONT_FILE)
+    try:
+        if not (os.path.exists(p) and os.path.getsize(p)>50000): _fetch(ED_FONT_URL,p)
+        return p if os.path.exists(p) and os.path.getsize(p)>50000 else None
+    except Exception as e:
+        print('ED_FONT_ERR',type(e).__name__); return None
+
+ED_TXT_COLORS={'ذهبي':'0xD7A000','ابيض':'white','اسود':'black','احمر':'0xD02020','ازرق':'0x2050D0','اخضر':'0x20A040','اصفر':'yellow','برتقالي':'0xE07020','وردي':'0xE060A0','بمبي':'0xE060A0'}
+ED_TXT_POS={'فوق يمين':('right','top'),'فوق شمال':('left','top'),'فوق يسار':('left','top'),
+ 'تحت يمين':('right','bottom'),'تحت شمال':('left','bottom'),'تحت يسار':('left','bottom'),
+ 'وسط':('center','middle'),'فوق':('center','top'),'تحت':('center','bottom'),
+ 'يمين':('right','middle'),'شمال':('left','middle'),'يسار':('left','middle')}
+ED_FILTERS={'دافي':'colorbalance=rs=.10:gs=.02:bs=-.10,eq=saturation=1.06',
+ 'دافئ':'colorbalance=rs=.10:gs=.02:bs=-.10,eq=saturation=1.06',
+ 'بارد':'colorbalance=rs=-.08:gs=.0:bs=.12',
+ 'ابيض واسود':'hue=s=0,eq=contrast=1.06',
+ 'سينمائي':'eq=contrast=1.12:saturation=.92,colorbalance=rs=.04:bs=.06',
+ 'حيوي':'eq=saturation=1.35:contrast=1.06'}
+
+def _ed_clean(s):
+    s=(s or '').replace('\\',' ').replace("'",' ').replace('"',' ')
+    s=re.sub(r'[{}%:,;\[\]]',' ',s)
+    return ' '.join(s.split()).strip()
+
+def _ed_esc(s):
+    out=[]
+    for ch in s:
+        if ch in "\\'%:,;[]{}": out.append('\\'+ch)
+        else: out.append(ch)
+    return ''.join(out)
+
+def ed_overlay_spec(text):
+    """Parse a natural Arabic request for on-video text, watermark and colour filter."""
+    spec={}; t=text or ''; n=ed_normal(t)
+    for k,v in ED_FILTERS.items():
+        if k in n: spec['filter']=v; spec['filter_name']=k; break
+    m=re.search(r'(?:علامه مائيه|علامة مائية|ووتر مارك)(?:\s+نصها)?\s+(.+?)(?=\s+(?:بلون|بشفافيه|بشفافية|في|فوق|تحت|وسط)|$)',t)
+    if m:
+        spec['wm']=_ed_clean(m.group(1))[:60]
+    else:
+        m=re.search(r'(?:حط|اكتب|ضيف|حطولك|اعمل)?\s*(?:نص|عنوان|كتابه|كتابة)\s+(.+?)(?=\s+(?:بلون|بخط|فوق|تحت|وسط|في|على|وخليه|خليه|واعمل|وحرك|يتحرك|بشفافيه|بشفافية)|$)',t)
+        if m: spec['text']=_ed_clean(m.group(1))[:90]
+    for k,v in ED_TXT_COLORS.items():
+        if k in n: spec['color']=v; spec['color_name']=k; break
+    for k,v in sorted(ED_TXT_POS.items(), key=lambda x:-len(x[0])):
+        if k in n: spec['pos']=v; break
+    if re.search(r'يتلاشي|تلاشي|بفيد|fade',n): spec['motion']='fade'
+    elif re.search(r'يتحرك|متحرك|scroll|بيتحرك|زحف',n): spec['motion']='scroll'
+    else: spec['motion']='static'
+    m=re.search(r'بشفافيه\s*(\d{1,3})|شفافيه\s*(\d{1,3})',n)
+    if m:
+        spec['alpha']=max(0,min(100,int(m.group(1) or m.group(2))))
+    return spec
+
+def ed_text_filter(spec, w, h, dur):
+    """Build a drawtext filter for the parsed request, sized to the rendered frame."""
+    txt=_ed_esc(_ed_clean(spec.get('text') or spec.get('wm') or ''))
+    if not txt: return None
+    fp=ed_font()
+    if not fp: return None
+    size=int(round(h*(0.038 if spec.get('wm') else 0.055)))
+    size=max(14,size)
+    color=spec.get('color') or 'white'
+    horiz,vert=spec.get('pos') or ('right','top')
+    m=int(w*0.04); mv=int(h*0.05)
+    xe={'left':str(m),'center':'(w-tw)/2','right':'w-tw-%d'%m}[horiz]
+    if spec.get('motion')=='scroll':
+        ye='h-(h+th)*t/%.3f'%max(0.5,dur)
+        xe='(w-tw)/2' if horiz=='center' else xe
+    elif spec.get('motion')=='fade':
+        base={'top':mv,'middle':int(h*0.62),'bottom':h-2*mv}[vert]
+        ye='%d-%d*t/%.3f'%(base,int(h*0.22),max(0.5,dur))
+    else:
+        ye={'top':str(mv),'middle':'(h-th)/2','bottom':'h-th-%d'%mv}[vert]
+    alpha=1.0
+    if spec.get('wm'):
+        alpha=max(0.05,min(1.0,(100-spec.get('alpha',60))/100.0))
+    parts=['fontfile=%s'%fp,'text=%s'%txt,'fontcolor=%s'%color,'fontsize=%d'%size,
+           'borderw=%d'%max(2,size//18),'bordercolor=black@0.75','x=%s'%xe,'y=%s'%ye]
+    if spec.get('motion')=='fade':
+        parts.append("alpha='min(1,t/0.5)*min(1,%.3f/t)'"%max(0.6,dur-0.6))
+    elif alpha<1.0:
+        parts.append('alpha=%.2f'%alpha)
+    return 'drawtext='+':'.join(parts)
+
 def ev_effects(timeline, mood):
     """Automatic effects only where the words actually name that sound."""
     out=[]
@@ -6434,7 +6526,11 @@ def ev_effect_asset(key):
     except Exception as e: print('EV_FX_ASSET',key,type(e).__name__)
     return None
 
-def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None):
+def _ed_fit(w,h):
+    r=min(720.0/w,1280.0/h)
+    return max(2,int(w*r)//2*2), max(2,int(h*r)//2*2)
+
+def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,dims=None):
     source=['-threads','1','-protocol_whitelist','file,pipe','-format_whitelist',ED_VIDEO_FORMATS,'-i',src]
     ch=os.path.join(work,'chapters.txt'); ev_chapters(ch,timeline)
     fx=[e for e in (fx or []) if 0<=e['t']<dur]
@@ -6472,7 +6568,14 @@ def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None):
         a+=['-stream_loop','-1','-i',music,'-map','0:v:0','-map','1:a:0','-af',('volume=0.65,afade=t=in:d=0.25,afade=t=out:st=%.3f:d=0.5'%max(.1,dur-.5))]
     else: a+=['-f','ffmetadata','-i',ch,'-map_chapters','1','-map','0:v:0','-map','0:a:0?']
     cuts=','.join(f'{t[0]:.3f}' for t in timeline[1:]); out=os.path.join(work,'montage.mp4')
-    a+=['-vf','scale=720:1280:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1','-r','24','-t',str(dur),
+    vf='scale=720:1280:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1'
+    if overlay and (overlay.get('filter') or overlay.get('text') or overlay.get('wm')):
+        if overlay.get('filter'): vf+=','+overlay['filter']
+        if overlay.get('text') or overlay.get('wm'):
+            ow,oh=_ed_fit(*(dims or (1280,720)))
+            dt=ed_text_filter(overlay,ow,oh,dur)
+            if dt: vf+=','+dt
+    a+=['-vf',vf,'-r','24','-t',str(dur),
         '-c:v','libx264','-preset','veryfast','-pix_fmt','yuv420p','-threads','1','-crf','24','-maxrate','1900k','-bufsize','3800k',
         '-c:a','aac','-b:a','112k','-movflags','+faststart']
     if cuts: a+=['-force_key_frames',cuts]
@@ -6539,7 +6642,7 @@ def ev_transcribe(uid,mp3,dur):
 def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
     try:
         with tempfile.TemporaryDirectory(prefix='smartmontage-') as d:
-            src=os.path.join(d,'source.in'); ed_download(media,src,video=True); dur,has_audio=ev_probe(src,details=True)
+            src=os.path.join(d,'source.in'); ed_download(media,src,video=True); dur,has_audio,sw,sh=ev_probe(src,details=True)
             timeline=[]; transcript=''; engine=''
             if not bed_only:
                 if not has_audio: raise EDNoSpeech('الفيديو مفيهوش مسار صوتي ولا كلام يتقص عليه.')
@@ -6574,7 +6677,8 @@ def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
                     track=os.path.join(d,'bed.wav'); ed_music(track,'موسيقى '+('حماس' if mood=='energetic' else 'هادية'),dur)
                     credit='موسيقى المكتبة لم تتحمّل؛ استخدمت موسيقى من الكود، مش توليد AI.'
             fxs=ev_effects(timeline,mood) if timeline else []
-            out,cuts=ev_render(d,src,dur,timeline,track,has_audio=has_audio,fx=fxs)
+            ov=ed_overlay_spec(text)
+            out,cuts=ev_render(d,src,dur,timeline,track,has_audio=has_audio,fx=fxs,overlay=ov,dims=(sw,sh))
             caption='ضفت موسيقى من غير قص. الصوت الأصلي محفوظ لو موجود.' if bed_only else 'الفيديو بعد التقسيم على الكلام. الصوت الأصلي محفوظ.'
             result=vd_send_file(chat,out,'video',caption,mid,stream_only=True)
             if not result.get('ok'):
@@ -6582,6 +6686,9 @@ def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
             ed_remember_video(chat,uid,sid,result,bed_only and (not has_audio or media.get('no_speech')))
             if bed_only: ed_say(chat,mid,credit); return
             parts=['التقسيم: %d مقطع حسب توقيت الكلام (%s). الأوقات تقديرية.'%(len(timeline),engine),credit]
+            if ov.get('text') or ov.get('wm'):
+                parts.append('نص على الفيديو: «%s»%s%s.'%(ov.get('text') or ov.get('wm'), (' بلون '+ov['color_name']) if ov.get('color_name') else '', {'scroll':' متحرك','fade':' متحرك وبيتلاشى'}.get(ov.get('motion'),' ثابت')))
+            if ov.get('filter'): parts.append('فلتر الألوان: '+ov.get('filter_name',''))
             if fxs:
                 parts.append('المؤثرات: %d.'%len(fxs))
                 for e in fxs:

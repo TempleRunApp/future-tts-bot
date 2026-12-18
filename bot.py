@@ -6580,7 +6580,13 @@ ED_FILTERS={'دافي':'colorbalance=rs=.10:gs=.02:bs=-.10,eq=saturation=1.06',
  'قديم':'colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131,eq=contrast=1.04:saturation=.9',
  'نيون':'eq=saturation=1.9:contrast=1.22,colorbalance=rs=.12:bs=.16,unsharp=5:5:0.7',
  'حالم':'gblur=sigma=2:steps=2,eq=brightness=0.04:saturation=1.15',
- 'حاد':'unsharp=5:5:1.0:5:5:0.0'}
+ 'حاد':'unsharp=5:5:1.0:5:5:0.0',
+ 'فينتاج':'eq=contrast=0.98:brightness=-0.02:saturation=0.82,colorbalance=rs=.09:gs=.02:bs=-.06',
+ 'تباين عالي':'eq=contrast=1.38:saturation=1.05',
+ 'اضاءة':'eq=brightness=0.10:gamma=1.08',
+ 'تشبع':'eq=saturation=1.60',
+ 'فينييت':'vignette=PI/4',
+ 'حبيبات':'noise=alls=12:allf=t+u'}
 
 def _ed_clean(s):
     s=(s or '').replace('\\',' ').replace("'",' ').replace('"',' ')
@@ -6676,24 +6682,46 @@ ED_STICKERS={'هلال':'sticker-crescent.png','فانوس':'sticker-lantern.png
  'بالون':'sticker-balloon.png','هدية':'sticker-gift.png','هديه':'sticker-gift.png'}
 ED_STICKER_URL='https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/'
 
-def ed_sticker_file(name):
-    fn=ED_STICKERS.get(name)
-    if not fn: return None
-    d=os.path.join(MC,'stickers'); os.makedirs(d,exist_ok=True)
-    p=os.path.join(d,fn)
+_STK_DIR=os.path.join(MC,'stickers')
+_STK_URL='https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/stickers.zip'
+_STK={}
+
+def _stk_load():
+    global _STK
+    if _STK: return _STK
+    os.makedirs(_STK_DIR,exist_ok=True)
+    z=os.path.join(_STK_DIR,'stickers.zip')
     try:
-        if not (os.path.exists(p) and os.path.getsize(p)>500): _fetch(ED_STICKER_URL+fn,p)
-        return p if os.path.exists(p) and os.path.getsize(p)>500 else None
+        if not (os.path.exists(z) and os.path.getsize(z)>1000): _fetch(_STK_URL,z)
+        import zipfile as _zf
+        with _zf.ZipFile(z) as _zz: _zz.extractall(_STK_DIR)
+        _c=json.load(open(os.path.join(_STK_DIR,'catalog.json'),encoding='utf-8'))
+        _STK={i['name']:i['file'] for i in _c.get('items',[]) if i.get('name') and i.get('file')}
     except Exception as e:
-        print('ED_STICKER_ERR',name,type(e).__name__); return None
+        print('STK_ERR',type(e).__name__)
+    return _STK
+
+def ed_sticker_file(name):
+    fn=ED_STICKERS.get(name) or _stk_load().get(name)
+    if not fn: return None
+    p=os.path.join(_STK_DIR,fn)
+    if os.path.exists(p) and os.path.getsize(p)>200: return p
+    if name in ED_STICKERS:
+        try:
+            os.makedirs(_STK_DIR,exist_ok=True); _fetch(ED_STICKER_URL+fn,p)
+            return p if os.path.exists(p) and os.path.getsize(p)>200 else None
+        except Exception as e:
+            print('ED_STICKER_ERR',name,type(e).__name__); return None
+    return None
 
 def ed_sticker_spec(text, dur):
     n=ed_normal(text or '')
     _wm=bool(re.search(r'علامه مائيه|علامة مائية|ووتر مارك',n))
-    if not (_wm or re.search(r'ملصق|استيكر|حط (هلال|فانوس|نجم|قلب|سهم|بالون|هدي)|ضيف (هلال|فانوس|نجم|قلب|سهم|بالون|هدي)',n)): return None
+    if not (_wm or re.search(r'ملصق|استيكر|حط |ضيف ',n)): return None
     name=None
-    for k in sorted(ED_STICKERS, key=len, reverse=True):
-        if k in n: name=k; break
+    _all=dict(ED_STICKERS); _all.update(_stk_load())
+    for k in sorted(_all, key=len, reverse=True):
+        if k and k in n: name=k; break
     if not name: return None
     pos=('right','bottom')
     seg=n[n.index(name):] if name in n else n

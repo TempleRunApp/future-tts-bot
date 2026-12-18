@@ -2751,9 +2751,11 @@ def _fm_prepare():
             with _zf.ZipFile(_z) as _zz: _zz.extractall(FM_DIR)
         except Exception as _e:
             print('FM_PACK_TRY',_p,type(_e).__name__)
-    if not (os.path.isdir(os.path.join(FM_DIR,'assets','sfx')) and os.path.isdir(os.path.join(FM_DIR,'long'))):
+    _have_sfx=os.path.isdir(os.path.join(FM_DIR,'assets','sfx'))
+    _have_long=os.path.isdir(os.path.join(FM_DIR,'long'))
+    if not (_have_sfx or _have_long):
         print('FM_PACK_INCOMPLETE'); return False
-    open(os.path.join(FM_DIR,'.ok'),'w').write('1')
+    open(os.path.join(FM_DIR,'.ok'),'w').write(('sfx' if _have_sfx else '')+('long' if _have_long else ''))
     return True
 def _fm_file(rel):
     if not _fm_prepare(): raise RuntimeError('fm pack missing')

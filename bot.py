@@ -4159,18 +4159,29 @@ def pollinations(prompt):
                 return data,None
         return None,'bad_image'
     except urllib.error.HTTPError as e:
-        print('IMG_CLASSIC_HTTP',e.code)
-        if e.code in (402,429): return None,'limit'
+        print('IMG_CLASSIC_HTTP',e.code,flush=True)
+        if e.code in (402,429):
+            return None,'limit_'+str(e.code)
         if e.code in (400,422): return None,'blocked'
         return None,'http_'+str(e.code)
     except Exception as e:
-        print('IMG_CLASSIC_ERR',type(e).__name__); return None,'down'
+        why=e.reason if isinstance(e,urllib.error.URLError) else e
+        print('IMG_CLASSIC_ERR',type(why).__name__,flush=True)
+        # Retry only a failed DNS/TCP connection before posting any request, never a service response or read timeout.
+        import socket
+        if isinstance(why,(socket.gaierror,ConnectionRefusedError)):
+            return None,'preconnect'
+        return None,'down'
 
 def img_provider_call(prompt):
     with IMG_PROVIDER_LOCK:
         wait=IMG_STATE['next_ok']-time.time()
         if wait>0: time.sleep(min(wait,IMG_GAP))
-        try: return pollinations(prompt)
+        try:
+            for i in range(3):
+                data,why=pollinations(prompt)
+                if why!='preconnect' or i==2: return data,why
+                time.sleep(5)
         finally: IMG_STATE['next_ok']=time.time()+IMG_GAP
 
 def img_worker():
@@ -4190,8 +4201,8 @@ def img_worker():
                 if not r.get("ok"): tg("sendMessage", chat_id=chat_id, text="الصورة اتولدت بس ما قدرتش أبعتها، جرب تاني.", reply_to_message_id=mid)
             elif why == "blocked":
                 tg("sendMessage", chat_id=chat_id, text="الخدمة رفضت الوصف ده. جرب وصف تاني.", reply_to_message_id=mid)
-            elif why == "limit":
-                tg("sendMessage", chat_id=chat_id, text="الدور على توليد الصور زحمة دلوقتي ومقدرتش أخلص طلبك. جرب تاني كمان دقيقة.", reply_to_message_id=mid)
+            elif (why or "").startswith("limit_"):
+                tg("sendMessage", chat_id=chat_id, text="توليد الصور مشغول دلوقتي، جرّب بعد دقيقة.", reply_to_message_id=mid)
             else:
                 tg("sendMessage", chat_id=chat_id, text=IMG_DOWN, reply_to_message_id=mid)
         except Exception:

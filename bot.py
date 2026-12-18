@@ -5985,6 +5985,7 @@ ED_SEM = threading.BoundedSemaphore(1)
 ED_CTX = {}
 ED_TTL = 1800
 ED_MB = 10 * 1024 * 1024
+ED_VIDEO_MB = 20_000_000
 ED_MAX = 6
 ED_AUDIO_FORMATS = 'aac,aiff,amr,flac,matroska,webm,mov,m4a,mp4,3gp,3g2,mj2,mp3,ogg,wav,asf'
 ED_HELP = ('المحرر الذكي. ابعت صور وقل «حوّل الصور لفيديو، كل صورة ٣ ثواني، بانتقال تدريجي». '
@@ -5992,7 +5993,7 @@ ED_HELP = ('المحرر الذكي. ابعت صور وقل «حوّل الصو�
            'رفع الصور من جهازك شغال؛ توليد الصور غير متاح حاليًا. ممكن تقول «أنشئ موسيقى إجرائية هادية» للموسيقى المصنوعة بالكود، مش بالذكاء الاصطناعي. '
            'ابعت مقطع صوتي وقل «حوّل الصوت لفيديو». الفيديو يطلع بموجة صوت، أو اطلب صورة ثابتة.\n'
            'ابعت فيديو وقل «منتجه حسب الكلام»، أو قل «منتج الفيديو اللي عملته» داخل نفس الجلسة. لو مفيش كلام، تقدر تختار «ضيف موسيقى بس». الفيديو لحد دقيقة.\n'
-           'الحد: ٦ صور، ١٠ ميجا للملف، والصوت لحد ٩٠ ثانية. الملفات بتتحفظ مؤقتاً في الجلسة.')
+           'الحد: ٦ صور، ١٠ ميجا للصورة أو ملف الصوت، و٢٠ ميجا للفيديو. الصوت لحد ٩٠ ثانية. الملفات بتتحفظ مؤقتاً في الجلسة.')
 
 def ed_kb():
     return {'inline_keyboard':[[{'text':'قول طلبك بصوتك','callback_data':'ed:voice'}],
@@ -6012,7 +6013,7 @@ def ed_start(uid,chat):
         ed_session(uid)
         if len(ED_CTX)>=150 and uid not in ED_CTX:
             ED_CTX.pop(min(ED_CTX,key=lambda k:ED_CTX[k]['at']),None)
-        ED_CTX[uid]={'at':time.monotonic(),'chat':chat,'id':uuid.uuid4().hex,'photos':{},'audio':None,'video':None,'output':None,'bed_offer':None,'music':None,'voice':False}
+        ED_CTX[uid]={'at':time.monotonic(),'chat':chat,'id':uuid.uuid4().hex,'photos':{},'audio':None,'video':None,'video_failure':None,'output':None,'bed_offer':None,'music':None,'voice':False}
 
 def ed_say(chat,mid,text,kb=None):
     tg('sendMessage',chat_id=chat,text=text,reply_to_message_id=mid,allow_sending_without_reply=True,reply_markup=kb or ed_kb())
@@ -6096,28 +6097,67 @@ def ed_media(m):
     if typ.startswith('audio/') or suffix in ('.mp3','.m4a','.aac','.flac','.wav','.opus','.ogg','.oga','.aif','.aiff','.amr','.wma'): return 'audio',d
     return None,None
 
-def ed_download(m,path):
-    cap=20*1024*1024 if m.get('from_editor') else ED_MB
-    r=tg('getFile',file_id=m['file_id']); info=r.get('result') or {}
-    f=info.get('file_path','')
-    if not f or int(info.get('file_size') or 0)>cap or not re.fullmatch(r'[a-zA-Z0-9_./-]+',f) or '..' in f.split('/'):
-        raise ValueError('ما قدرتش أنزل الملف، أو حجمه أكبر من ١٠ ميجا.')
-    url='https://api.telegram.org/file/bot'+TOKEN+'/'+f
+class EDDownloadError(ValueError): pass
+
+def ed_size_error(size,cap,name):
+    unit=1_000_000 if name=='الفيديو' else (1024*1024)
+    return f'{name} حجمه {size/unit:.2f} ميجا، والحد {cap/unit:g} ميجا. ابعت نسخة أصغر.'
+
+def ed_download(m,path,video=False):
+    cap=ED_VIDEO_MB if video or m.get('from_editor') else ED_MB
+    name='الفيديو' if cap==ED_VIDEO_MB else 'الملف'
+    known=int(m.get('file_size') or 0)
+    if known>cap: raise EDDownloadError(ed_size_error(known,cap,name))
     try:
-        # Prevent redirects from moving the credential in the request to another host.
-        class NoRedirect(urllib.request.HTTPRedirectHandler):
-            def redirect_request(self,*a,**k): return None
-        with urllib.request.build_opener(NoRedirect()).open(url,timeout=25) as src, open(path,'wb') as dst:
+        r=tg('getFile',file_id=m['file_id']); info=r.get('result') or {}
+    except Exception:
+        raise EDDownloadError('تليجرام ما ردش لما حاولت أطلب '+name+' للتنزيل. ابعته تاني.') from None
+    size=int(info.get('file_size') or known)
+    if size>cap: raise EDDownloadError(ed_size_error(size,cap,name))
+    f=info.get('file_path','')
+    if not f or not re.fullmatch(r'[a-zA-Z0-9_./-]+',f) or '..' in f.split('/'):
+        err=str(r.get('description') or '').lower()
+        if 'too big' in err:
+            if size>cap: raise EDDownloadError(ed_size_error(size,cap,name))
+            raise EDDownloadError(f'تليجرام رفض تنزيل {name} بسبب الحجم. الحد {cap/(1_000_000 if name=="الفيديو" else 1024*1024):g} ميجا. ابعت نسخة أصغر.')
+        if 'file_id' in err or 'not found' in err: raise EDDownloadError(f'تليجرام ما بقاش يقدر يفتح {name} ده للتنزيل. ابعته تاني.')
+        raise EDDownloadError(f'تليجرام ما رجّعش رابط تنزيل {name}. ابعته تاني.')
+    url='https://api.telegram.org/file/bot'+TOKEN+'/'+f
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self,*a,**k): return None
+    try:
+        with urllib.request.build_opener(NoRedirect()).open(url,timeout=23) as src, open(path,'wb') as dst:
             start=time.monotonic(); total=0
+            declared=int(src.headers.get('Content-Length') or 0)
+            if declared>cap: raise EDDownloadError(ed_size_error(declared,cap,name))
             while True:
                 b=src.read(65536)
                 if not b: break
                 total+=len(b)
-                if total>cap or time.monotonic()-start>35: raise ValueError
+                if total>cap: raise EDDownloadError(ed_size_error(total,cap,name))
+                if time.monotonic()-start>55: raise TimeoutError
                 dst.write(b)
-            if not total: raise ValueError
+            if not total or (declared and total!=declared):
+                raise EDDownloadError(f'تنزيل {name} من تليجرام ما اكتملش. ابعته تاني.')
+    except EDDownloadError: raise
+    except TimeoutError:
+        raise EDDownloadError(f'وقت تنزيل {name} من تليجرام خلص قبل ما يكتمل. ابعت نسخة أصغر أو جرّب تاني.') from None
     except Exception:
-        raise ValueError('تعذر تنزيل الملف في حدود الحجم والوقت. ابعت ملف أصغر وحاول تاني.') from None
+        raise EDDownloadError(f'الاتصال بتليجرام اتقطع أثناء تنزيل {name}. ابعته تاني.') from None
+
+def ed_record_video_failure(chat,uid,sid,media,error):
+    with ED_LOCK:
+        c=ed_session(uid,chat)
+        if not c or c['id']!=sid: return
+        key='output' if media.get('from_editor') else 'video'
+        entry=c.get(key)
+        if not entry or entry.get('file_id')!=media.get('file_id'): return
+        if key=='output':
+            entry['error']=str(error)
+        else:
+            c['video']=None
+            c['video_failure']={'message_id':media.get('message_id'),'reason':str(error)}
+            c['bed_offer']=None
 
 def ed_fit_pic(src,out):
     from PIL import Image, ImageOps
@@ -6404,7 +6444,7 @@ def ev_transcribe(uid,mp3,dur):
 def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
     try:
         with tempfile.TemporaryDirectory(prefix='smartmontage-') as d:
-            src=os.path.join(d,'source.in'); ed_download(media,src); dur,has_audio=ev_probe(src,details=True)
+            src=os.path.join(d,'source.in'); ed_download(media,src,video=True); dur,has_audio=ev_probe(src,details=True)
             timeline=[]; transcript=''; engine=''
             if not bed_only:
                 if not has_audio: raise EDNoSpeech('الفيديو مفيهوش مسار صوتي ولا كلام يتقص عليه.')
@@ -6453,6 +6493,9 @@ def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
             if re.search(r'مقاطع منفصله|كل مقطع لوحد|zip',ed_normal(text)):
                 if not ev_zip_send(chat,mid,ev_zip(d,out,cuts)): ed_say(chat,mid,'الفيديو المركّب اتبعت، لكن ملف المقاطع المنفصلة ما اتبعتش.')
     except EDNoSpeech as e: ed_offer_bed(chat,uid,mid,sid,media,str(e))
+    except EDDownloadError as e:
+        ed_record_video_failure(chat,uid,sid,media,e)
+        ed_say(chat,mid,'المونتاج متوقف عشان التنزيل فشل: '+str(e))
     except ValueError as e: ed_say(chat,mid,str(e))
     except Exception as e:
         print('ED_MONTAGE_ERR',type(e).__name__); ed_say(chat,mid,'المونتاج ما كملش. حاول تاني بفيديو أقصر.')
@@ -6488,7 +6531,12 @@ def ed_route(chat,uid,mid,text,c,reply_mid=None):
         with ED_LOCK:
             if ED_CTX.get(uid) is not c: return
             video=ed_pick_video(c,n,i=='bed',reply_mid)
+            failed=c.get('video_failure')
             sid=c['id']
+        if failed and not ed_is_own_video(n) and (reply_mid is None or failed['message_id']==reply_mid):
+            ed_say(chat,mid,'ما بدأتش المونتاج عشان الفيديو اللي بعته اترفض: '+failed['reason']); return
+        if video and video.get('error'):
+            ed_say(chat,mid,'ما بدأتش المونتاج عشان تنزيل الفيديو ده فشل: '+video['error']); return
         if not video:
             msg='لسه مفيش فيديو عملته في الجلسة دي. اعمل فيديو من الصور الأول.' if ed_is_own_video(n) else 'ما لقيتش الفيديو المطلوب في الجلسة. ابعته أو اعمل فيديو من الصور الأول.'
             ed_say(chat,mid,msg); return
@@ -6521,12 +6569,20 @@ def ed_handle(m,c):
     with ED_LOCK:
         if ED_CTX.get(uid) is not c: return
         c['at']=time.monotonic()
+        # A new rejected upload supersedes the older upload, but never overwrites an editor output.
+        if not f and m.get('video') is not None:
+            error='رسالة الفيديو ما وصلتش بمعرّف ملف من تليجرام. ابعته تاني.'
+            c['video']=None; c['video_failure']={'message_id':mid,'reason':error}; c['bed_offer']=None
         if f:
-            if int(f.get('file_size') or 0)>ED_MB: error='الملف أكبر من ١٠ ميجا.'
-            elif kind=='video':
-                if float(f.get('duration') or 0)>60: error='الفيديو أطول من دقيقة. ابعت مقطع أقصر.'
-                else:
-                    c['video']={**f,'message_id':mid}; c['bed_offer']=None
+            actual=int(f.get('file_size') or 0)
+            if kind=='video':
+                if actual>ED_VIDEO_MB: error=ed_size_error(actual,ED_VIDEO_MB,'الفيديو')
+                elif not f.get('file_id'): error='تليجرام ما أرسلش معرّف ملف للفيديو. ابعته تاني.'
+                elif float(f.get('duration') or 0)>60: error=f"مدة الفيديو {float(f['duration']):.1f} ثانية، والحد ٦٠ ثانية. ابعت مقطع أقصر."
+                c['video']=None if error else {**f,'message_id':mid}
+                c['video_failure']={'message_id':mid,'reason':error} if error else None
+                c['bed_offer']=None
+            elif actual>ED_MB: error=ed_size_error(actual,ED_MB,'الملف')
             elif kind=='image':
                 if len(c['photos'])>=ED_MAX and mid not in c['photos']: error='وصلت لحد ٦ صور. اعمل فيديو أو ابدأ من جديد.'
                 else: c['photos'][mid]=f; size=len(c['photos'])
@@ -7313,6 +7369,41 @@ def _live_key():
 
 LIVE_PAGE = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<meta name="theme-color" content="#0f1115">\n<title>Technology Future — دردشة مباشرة</title>\n<meta name="ver" content="v179">\n<style>\nbody{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0f1115;color:#f2f4f8;margin:0;padding:18px;text-align:center}\nbutton{font-size:22px;padding:20px 24px;border-radius:16px;border:0;margin:8px auto;width:92%;max-width:440px;color:#fff;display:block}\n#start{background:#2f7d32}#end{background:#8e2323}#vtoggle{background:#2b4b7d;font-size:18px;padding:14px}\n.vbtn{background:#1b2029;border:1px solid #38414f;font-size:17px;padding:13px;text-align:start}\n.vbtn[aria-pressed="true"]{background:#2f7d32;border-color:#35d06a}\n#vlist{max-height:52vh;overflow:auto;margin:0 auto;max-width:440px;border-radius:12px}\n.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}\n:focus-visible{outline:4px solid #ffd54f;outline-offset:3px}\n</style></head><body>\n<div id="state" class="sr" role="status" aria-live="assertive">جاهز. اضغط زر ابدأ المكالمة.</div>\n<button id="start" autofocus>ابدأ المكالمة</button>\n<button id="end">إنهاء المكالمة</button>\n<button id="vtoggle" type="button" aria-expanded="false" aria-controls="vlist">تغيير الصوت</button>\n<div id="vlist" role="group" aria-label="اختيار الصوت" hidden></div>\n<script>\nvar VOICES = [["Zephyr", "مشرق"], ["Puck", "حماسي"], ["Charon", "إخباري"], ["Kore", "حازم"], ["Fenrir", "متحمس"], ["Leda", "شبابي"], ["Orus", "حازم"], ["Aoede", "خفيف"], ["Callirrhoe", "مريح"], ["Autonoe", "مشرق"], ["Enceladus", "هامس"], ["Iapetus", "واضح"], ["Umbriel", "هادئ"], ["Algieba", "ناعم"], ["Despina", "ناعم"], ["Erinome", "واضح"], ["Algenib", "خشن"], ["Rasalgethi", "إخباري"], ["Laomedeia", "حماسي"], ["Achernar", "رقيق"], ["Alnilam", "حازم"], ["Schedar", "متزن"], ["Gacrux", "ناضج"], ["Pulcherrima", "مباشر"], ["Achird", "ودود"], ["Zubenelgenubi", "عفوي"], ["Vindemiatrix", "لطيف"], ["Sadachbia", "نشيط"], ["Sadaltager", "عالم"], ["Sulafat", "دافئ"]];\nvar ST=document.getElementById(\'state\'), B1=document.getElementById(\'start\'), B2=document.getElementById(\'end\'),\n    VL=document.getElementById(\'vlist\'), VT=document.getElementById(\'vtoggle\');\nvar ws=null, ac=null, mic=null, node=null, playQ=[], playing=false, cur=\'Kore\', gotBytes=0, chunks=0;\nwindow.__dbg={chunks:0,bytes:0,ac:\'none\',played:0,state:\'\',boot:0};\nfunction say(t){ ST.textContent=t; }\nfunction tone(f, at, d, v){ try{ var o=ac.createOscillator(), g=ac.createGain(); o.type=\'sine\';\n  o.frequency.setValueAtTime(f, ac.currentTime+at);\n  g.gain.setValueAtTime(0.0001, ac.currentTime+at);\n  g.gain.linearRampToValueAtTime(v, ac.currentTime+at+0.015);\n  g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime+at+d);\n  o.connect(g); g.connect(ac.destination); o.start(ac.currentTime+at); o.stop(ac.currentTime+at+d+0.05); }catch(e){} }\nfunction chimeStart(){ tone(784,0,0.18,0.5); tone(1175,0.17,0.30,0.5); }\nfunction chimeEnd(){ tone(659,0,0.18,0.45); tone(440,0.17,0.34,0.45); }\nfunction ensureAudio(){\n  if(!ac){ var AC=window.AudioContext||window.webkitAudioContext; ac=new AC(); }\n  var p=(ac.state===\'running\')?Promise.resolve():ac.resume();\n  return p.then(function(){ window.__dbg.ac=ac.state; return ac.state; }).catch(function(){ return ac.state; });\n}\nfunction vlabel(){ var v=VOICES.filter(function(x){return x[0]===cur;})[0]; VT.textContent=\'تغيير الصوت — \'+(v? v[0]+\' — \'+v[1] : cur); }\nfunction buildVoices(){\n  var saved = localStorage.getItem(\'livevoice\') || \'Kore\'; cur = saved; VL.innerHTML=\'\';\n  VOICES.forEach(function(v){\n    var b=document.createElement(\'button\'); b.className=\'vbtn\'; b.type=\'button\';\n    b.textContent=v[0]+\' — \'+v[1]; b.setAttribute(\'aria-pressed\', v[0]===saved?\'true\':\'false\');\n    b.onclick=function(){\n      cur=v[0]; localStorage.setItem(\'livevoice\', cur);\n      Array.prototype.forEach.call(VL.children, function(c){ c.setAttribute(\'aria-pressed\',\'false\'); });\n      b.setAttribute(\'aria-pressed\',\'true\');\n      say(\'الصوت اتغير لـ\'+v[0]);\n      VL.setAttribute(\'hidden\',\'\'); VT.setAttribute(\'aria-expanded\',\'false\'); vlabel();\n    };\n    VL.appendChild(b);\n  });\n}\nVT.onclick=function(){ var open=VL.hasAttribute(\'hidden\'); if(open){ VL.removeAttribute(\'hidden\'); } else { VL.setAttribute(\'hidden\',\'\'); } VT.setAttribute(\'aria-expanded\', open?\'true\':\'false\'); };\nfunction playChunk(b64){\n  var bin=atob(b64), n=bin.length>>1; if(!n) return;\n  var buf=new Int16Array(n);\n  for(var i=0;i<n;i++) buf[i]=(bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8))<<16>>16;\n  gotBytes+=bin.length; chunks++; window.__dbg.chunks=chunks; window.__dbg.bytes=gotBytes;\n  playQ.push(buf); if(!playing) pump();\n}\nfunction pump(){\n  if(!playQ.length){ playing=false; say(\'بيسمعك\'); return; }\n  playing=true; say(\'بيتكلم\');\n  var d=playQ.shift(), ab=ac.createBuffer(1,d.length,24000), ch=ab.getChannelData(0), i;\n  for(i=0;i<d.length;i++) ch[i]=d[i]/32768;\n  var src=ac.createBufferSource(); src.buffer=ab; src.connect(ac.destination);\n  src.onended=function(){ window.__dbg.played++; pump(); }; src.start();\n}\nfunction connect(){\n  return new Promise(function(resolve){\n    var tries=0;\n    (function attempt(){\n      tries++;\n      say(tries===1 ? \'بتصل بجيميني...\' : \'بستنى الاتصال...\');\n      var sock=new WebSocket((location.protocol===\'https:\'?\'wss://\':\'ws://\')+location.host+\'/live/ws?v=\'+encodeURIComponent(cur));\n      sock.binaryType=\'arraybuffer\';\n      var opened=false;\n      sock.onopen=function(){ opened=true; window.__dbg.boot=1; say(\'متصل، بستنى جيميني\'); };\n      sock.onmessage=function(ev){\n        var j; try{ j=JSON.parse(ev.data); }catch(e){ return; }\n        if(j.ready){ ws=sock; chimeStart(); say(\'متصل بجيميني. اتكلم عادي.\'); window.__dbg.state=\'ready\'; resolve(true); return; }\n        if(j.error){ say(\'فيه مشكلة في المكالمة.\'); return; }\n        if(j.interrupted){ playQ=[]; say(\'بيسمعك\'); }\n        if(j.parts&&j.parts.length) j.parts.forEach(playChunk);\n        if(j.turnComplete) say(\'بيسمعك\');\n      };\n      sock.onclose=function(){\n        if(ws===sock) ws=null;\n        if(!opened && tries<12){ setTimeout(attempt, 4000); return; }\n        chimeEnd(); say(\'المكالمة انتهت.\'); B1.disabled=false; resolve(false);\n      };\n      sock.onerror=function(){ try{ sock.close(); }catch(e){} };\n    })();\n  });\n}\nfunction start(){\n  if(B1.disabled) return;\n  B1.disabled=true; say(\'بجهز الصوت...\');\n  ensureAudio().then(function(state){\n    if(state!==\'running\'){ say(\'الصوت مقفول في المتصفح. اضغط الزر تاني.\'); B1.disabled=false; return; }\n    say(\'بفتح المايك...\');\n    return navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});\n  }).then(function(stream){\n    if(!stream) return;\n    mic=stream;\n    return connect().then(function(ok){\n      if(!ok || !ws){ B1.disabled=false; return; }\n      var src=ac.createMediaStreamSource(mic), mute=ac.createGain(); mute.gain.value=0;\n      node=ac.createScriptProcessor(4096,1,1);\n      var rs=ac.sampleRate;\n      node.onaudioprocess=function(e){\n        if(!ws || ws.readyState!==1) return;\n        var f=e.inputBuffer.getChannelData(0), n=Math.floor(f.length*16000/rs), out=new Int16Array(n), i;\n        for(i=0;i<n;i++){ var s=f[Math.floor(i*rs/16000)]||0; out[i]=Math.max(-1,Math.min(1,s))*32767; }\n        try{ ws.send(out.buffer); }catch(err){}\n      };\n      src.connect(node); node.connect(mute); mute.connect(ac.destination);\n      try{ localStorage.setItem(\'liveautostart\',\'1\'); }catch(e){}\n    });\n  }).catch(function(){ say(\'مش قادر أفتح المايك. لازم تسمح للموقع بالمايك.\'); B1.disabled=false; });\n}\nfunction stopMic(){ try{ if(mic) mic.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} try{ if(node) node.disconnect(); }catch(e){} }\nfunction end(){ chimeEnd(); try{ if(ws) ws.close(); }catch(e){} ws=null; stopMic(); playQ=[]; playing=false; say(\'المكالمة انتهت.\'); B1.disabled=false; }\nB1.onclick=start; B2.onclick=end;\ndocument.addEventListener(\'visibilitychange\', function(){ if(!document.hidden && ac && ac.state!==\'running\'){ try{ ac.resume(); }catch(e){} } });\nbuildVoices(); vlabel();\nfunction permState(){\n  try{\n    if(!navigator.permissions || !navigator.permissions.query) return Promise.resolve(\'unknown\');\n    return navigator.permissions.query({name:\'microphone\'}).then(function(p){ return p.state; }).catch(function(){ return \'unknown\'; });\n  }catch(e){ return Promise.resolve(\'unknown\'); }\n}\nfunction armGesture(){\n  var once=function(){ document.removeEventListener(\'pointerdown\', once); document.removeEventListener(\'keydown\', once);\n    ensureAudio().then(function(){ if(!B1.disabled) start(); }); };\n  document.addEventListener(\'pointerdown\', once); document.addEventListener(\'keydown\', once);\n}\npermState().then(function(st){\n  window.__dbg.perm = st;\n  if(st === \'denied\'){ say(\'المايك ممنوع في المتصفح. لازم تسمح للموقع بالمايك من إعدادات المتصفح.\'); return; }\n  if(st === \'granted\' && localStorage.getItem(\'liveautostart\') === \'1\'){\n    say(\'ببدأ المكالمة...\');\n    ensureAudio().then(function(s){\n      if(s === \'running\'){ start(); }\n      else { say(\'المس الشاشة لبدء المكالمة.\'); armGesture(); }\n    });\n    return;\n  }\n  say(\'جاهز. اضغط زر ابدأ المكالمة.\');\n});\n</script></body></html>'
 
+_EV_PRIVATE_QA_UNTIL=1797599969
+_EV_PRIVATE_QA_LOCK=threading.Lock()
+_EV_PRIVATE_QA_USED=False
+
+def ev_private_qa(h):
+    from hmac import compare_digest
+    global _EV_PRIVATE_QA_USED
+    def reply(code,result):
+        payload=json.dumps(result,ensure_ascii=False,separators=(',',':')).encode()
+        h.send_response(code); h.send_header('Content-Type','application/json'); h.send_header('Cache-Control','no-store')
+        h.send_header('Content-Length',str(len(payload))); h.end_headers(); h.wfile.write(payload)
+    token=h.headers.get('X-Batch-Key','')
+    if time.time()>_EV_PRIVATE_QA_UNTIL or not BATCH_KEY_SHA or not compare_digest(hashlib.sha256(token.encode()).hexdigest(),BATCH_KEY_SHA):
+        reply(404,{'error':'not_found'}); return
+    try: n=int(h.headers.get('Content-Length',0)); duration=float(h.headers.get('X-Video-Seconds',0))
+    except ValueError: n=0; duration=0
+    if not (10_000<=n<=512_000 and 1<=duration<=60): reply(400,{'error':'invalid_audio_or_duration'}); return
+    with _EV_PRIVATE_QA_LOCK:
+        if _EV_PRIVATE_QA_USED: reply(409,{'error':'already_used'}); return
+        if not ED_SEM.acquire(blocking=False): reply(429,{'error':'editor_busy'}); return
+        _EV_PRIVATE_QA_USED=True
+    try:
+        h.connection.settimeout(12); src=h.rfile.read(n)
+        if len(src)!=n or not (src.startswith(b'ID3') or src[:2] in (b'\xff\xf3',b'\xff\xfb')):
+            reply(400,{'error':'invalid_mp3'}); return
+        uid=8463580906
+        if not ukey(uid,'g'): reply(409,{'error':'owner_gemini_key_missing'}); return
+        try:
+            text,_,rows,engine=ev_gemini(uid,src,duration)
+            timeline=ev_timeline(rows,duration)
+        except EDNoSpeech: reply(422,{'error':'no_reliable_speech_timings'}); return
+        except RuntimeError as e: reply(502,{'error':str(e)[:100]}); return
+        reply(200,{'engine':engine,'segments':rows,'timeline':timeline,'transcript':text})
+    finally: ED_SEM.release()
+
 class H(BaseHTTPRequestHandler):
     def log_message(self,*a): pass
     def do_GET(self):
@@ -7513,6 +7604,8 @@ class H(BaseHTTPRequestHandler):
             print("LIVE_WS_ERR", str(e)[:160])
 
     def do_POST(self):
+        if self.path == "/editor-test/transcribe-once":
+            ev_private_qa(self); return
         n = int(self.headers.get("Content-Length",0)); body = self.rfile.read(n)
         if self.path.startswith("/stats"):
             import hashlib, urllib.parse as up

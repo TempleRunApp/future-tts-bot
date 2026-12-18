@@ -119,7 +119,7 @@ def st(uid):
 # ---- v151: maintenance mode (owner accounts only) ----
 MAINT_OK = {int(x) for x in (os.environ.get("MAINT_OK") or "8463580906").replace(" ", "").split(",") if x.strip().isdigit()}
 MAINT_TEXT = ("\U0001F6E0 البوت تحت الصيانة دلوقتي.\n"
-              "بنجرب تحديث جديد وهيرجع يشتغل في أقرب وقت.\n"
+              "هيرجع يشتغل الصبح إن شاء الله.\n"
               "شكرًا لصبرك.")
 _MC = [None, 0.0]
 def maint_on():

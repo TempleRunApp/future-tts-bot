@@ -4245,6 +4245,7 @@ def mus_start(uid):
 def mus_stop(uid):
     s = st(uid); s["aimus"] = False; s.pop("aimus_at", None); save()
 
+_MUS_DIAG = {"stage": "init", "why": "", "pcm": 0, "secs": 0.0}
 def _ws_music(key, prompt, secs=30, ver="v1alpha"):
     """Lyria RealTime over a plain WebSocket (stdlib). Returns raw PCM s16le 48 kHz stereo bytes. Raises RuntimeError('quota'|'fail')."""
     import socket, ssl, struct, os as _o
@@ -4253,6 +4254,7 @@ def _ws_music(key, prompt, secs=30, ver="v1alpha"):
     ctx = ssl.create_default_context()
     raw = socket.create_connection((host, 443), timeout=20)
     sk = ctx.wrap_socket(raw, server_hostname=host); sk.settimeout(30)
+    _MUS_DIAG.update(stage="connect", why="", pcm=0)
     try:
         wk = base64.b64encode(_o.urandom(16)).decode()
         sk.sendall(("GET %s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\nx-goog-api-key: %s\r\n\r\n" % (path, host, wk, key)).encode())
@@ -4285,14 +4287,19 @@ def _ws_music(key, prompt, secs=30, ver="v1alpha"):
                 elif ln == 127: ln = struct.unpack(">Q", recvn(8))[0]
                 p = recvn(ln); op = b0 & 0x0f
                 if op == 8:
-                    why = p[2:200].decode("utf-8", "replace"); print("MUSIC ws close", why)
+                    why = p[2:400].decode("utf-8", "replace"); print("MUSIC ws close", why)
+                    _MUS_DIAG["why"] = why[:300]
                     raise RuntimeError("quota" if ("quota" in why.lower() or "429" in why or "exhaust" in why.lower()) else "fail")
                 if op in (9, 10): continue
                 data += p
                 if b0 & 0x80: return data
+        _MUS_DIAG["stage"] = "setup"
         send({"setup": {"model": "models/lyria-realtime-exp"}})
         m = recv_msg()
-        if b"setupComplete" not in m: raise RuntimeError("fail")
+        _MUS_DIAG["stage"] = "setup_reply"
+        if b"setupComplete" not in m:
+            _MUS_DIAG["why"] = m[:300].decode("utf-8", "replace")
+            raise RuntimeError("setup_failed")
         send({"clientContent": {"weightedPrompts": [{"text": prompt, "weight": 1.0}]}})
         send({"playbackControl": "PLAY"})
         want = 192000 * secs; pcm = bytearray(); t0 = time.time()
@@ -4304,7 +4311,8 @@ def _ws_music(key, prompt, secs=30, ver="v1alpha"):
                 pcm += base64.b64decode(ch.get("data", ""))
         try: send({"playbackControl": "STOP"})
         except Exception: pass
-        if len(pcm) < 192000 * 3: raise RuntimeError("fail")
+        _MUS_DIAG.update(stage="chunks", pcm=len(pcm), secs=round(len(pcm)/192000.0, 2))
+        if len(pcm) < 192000 * 3: raise RuntimeError("no_chunks")
         print("MUSIC pcm=%.1fs in %.1fs" % (len(pcm) / 192000.0, time.time() - t0))
         return bytes(pcm[:want])
     finally:
@@ -6813,7 +6821,7 @@ class H(BaseHTTPRequestHandler):
                 self.send_response(200); self.send_header("Content-Type", "audio/wav")
                 self.send_header("Content-Length", str(len(_body))); self.end_headers(); self.wfile.write(_body); return
             except Exception as _emg:
-                _ob = json.dumps({"error": str(_emg)[:200]}).encode()
+                _ob = json.dumps({"error": str(_emg)[:200], "diag": _MUS_DIAG}, ensure_ascii=False).encode()
                 self.send_response(500); self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
         if self.path.startswith("/fxtest"):

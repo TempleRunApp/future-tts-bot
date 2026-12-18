@@ -4245,6 +4245,27 @@ def mus_start(uid):
 def mus_stop(uid):
     s = st(uid); s["aimus"] = False; s.pop("aimus_at", None); save()
 
+
+def _lyria_gen(prompt, model="lyria-3-clip-preview", key=None, fmt="AUDIO_MP3"):
+    """v199b: non-realtime Lyria via generateContent (v1beta). Returns (bytes, mime)."""
+    key = key or (GKEYS[0] if GKEYS else "")
+    url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % model
+    body = json.dumps({"contents": [{"parts": [{"text": prompt[:600]}]}],
+                       "generationConfig": {"responseFormat": {"audio": {"mimeType": fmt}}}}).encode()
+    r = urllib.request.Request(url, body, {"Content-Type": "application/json", "x-goog-api-key": key})
+    try:
+        j = json.loads(urllib.request.urlopen(r, timeout=180).read().decode("utf-8", "replace"))
+    except urllib.error.HTTPError as e:
+        _b = ""
+        try: _b = e.read().decode("utf-8", "replace")[:300]
+        except Exception: pass
+        raise RuntimeError("http%d %s" % (e.code, _b))
+    for p in ((j.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []:
+        _in = p.get("inlineData") or p.get("inline_data") or {}
+        if _in.get("data"):
+            return base64.b64decode(_in["data"]), (_in.get("mimeType") or _in.get("mime_type") or "audio/mpeg")
+    raise RuntimeError("no_audio " + json.dumps(j)[:200])
+
 _MUS_DIAG = {"stage": "init", "why": "", "pcm": 0, "secs": 0.0}
 def _ws_music(key, prompt, secs=30, ver="v1alpha"):
     """Lyria RealTime over a plain WebSocket (stdlib). Returns raw PCM s16le 48 kHz stereo bytes. Raises RuntimeError('quota'|'fail')."""
@@ -6814,11 +6835,8 @@ class H(BaseHTTPRequestHandler):
             try: _smg_s = float((_qmg.get("s") or ["8"])[0])
             except Exception: _smg_s = 8.0
             try:
-                _key = GKEYS[0] if GKEYS else ""
-                _pcm = _ws_music(_key, _pmg, max(4.0, min(30.0, _smg_s)))
-                _hdr = b"RIFF" + _smg.pack("<I", 36 + len(_pcm)) + b"WAVEfmt " + _smg.pack("<IHHIIHH", 16, 1, 2, 48000, 48000 * 4, 4, 16) + b"data" + _smg.pack("<I", len(_pcm))
-                _body = _hdr + _pcm
-                self.send_response(200); self.send_header("Content-Type", "audio/wav")
+                _body, _mime = _lyria_gen(_pmg)
+                self.send_response(200); self.send_header("Content-Type", _mime or "audio/mpeg")
                 self.send_header("Content-Length", str(len(_body))); self.end_headers(); self.wfile.write(_body); return
             except Exception as _emg:
                 _ob = json.dumps({"error": str(_emg)[:200], "diag": _MUS_DIAG}, ensure_ascii=False).encode()

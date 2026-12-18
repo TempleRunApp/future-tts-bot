@@ -1607,7 +1607,6 @@ FX.update({
  "village": ["قرية", ["قرية", "village"], "fxp:village_1.mp3", "pack", 8.0, 1.0, "village 1", "من حزمة المستخدم"],
  "underwater": ["تحت الماء", ["تحت الماء", "غوص", "underwater"], "fxp:underwater_1.mp3", "pack", 8.0, 1.0, "underwater 1", "من حزمة المستخدم"],
  "error": ["خطأ", ["خطأ", "غلط", "error"], "fxp:error_1.mp3", "pack", 7.0, 1.0, "error 1", "من حزمة المستخدم"],
- "islamic": ["إسلامي", ["إسلامي", "ديني", "islamic"], "fxp:islamic_2.mp3", "pack", 8.0, 1.0, "islamic 2", "من حزمة المستخدم"],
  "horrorfx": ["رعب", ["رعب", "مخيف", "horror fx"], "fxp:horror_1.mp3", "pack", 8.0, 1.0, "horror 1", "من حزمة المستخدم"],
  "animals": ["حيوانات", ["حيوانات", "حيوان", "animals"], "fxp:animals_1.mp3", "pack", 8.0, 1.0, "animals 1", "من حزمة المستخدم"],
  "engage": ["تفاعل", ["تفاعل", "engage"], "fxp:engage_1.mp3", "pack", 8.0, 1.0, "engage 1", "من حزمة المستخدم"],
@@ -1624,7 +1623,6 @@ FX_VARIANTS.update({
  "village": [_fxpv("village_1.mp3", "village 1")],
  "underwater": [_fxpv("underwater_1.mp3", "underwater 1")],
  "error": [_fxpv("error_1.mp3", "error 1")],
- "islamic": [_fxpv("islamic_%d.mp3" % i, "islamic %d" % i) for i in (2, 3)],
  "horrorfx": [_fxpv("horror_%d.mp3" % i, "horror %d" % i) for i in (1, 2, 3, 4)],
  "animals": [_fxpv("animals_%d.mp3" % i, "animals %d" % i) for i in (1, 2)],
  "engage": [_fxpv("engage_%d.mp3" % i, "engage %d" % i) for i in range(1, 21) if i != 11],
@@ -2319,7 +2317,6 @@ _AFX_STEMS += [
  ("village", ["قريه", "قرية", "village"]),
  ("underwater", ["تحت الماء", "غوص", "underwater"]),
  ("error", ["خطا", "خطأ", "غلط", "error"]),
- ("islamic", ["اسلامي", "إسلامي", "ديني", "islamic"]),
  ("horrorfx", ["رعب", "مخيف", "horror"]),
  ("animals", ["حيوانات", "حيوان", "animals"]),
  ("engage", ["تفاعل", "engage"]),
@@ -2797,24 +2794,6 @@ _FM_SFX=[
  ('fm_engage_18', 'اشتراك ولايك وجرس 18', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '18'], 'sfx/engage_18.mp3', 4.1),
  ('fm_engage_19', 'اشتراك ولايك وجرس 19', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '19'], 'sfx/engage_19.mp3', 5.0),
  ('fm_engage_20', 'اشتراك ولايك وجرس 20', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '20'], 'sfx/engage_20.mp3', 4.2),
- ('fm_nasheed_1', 'نشيد قصير 1', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_1.mp3', 65.0),
- ('fm_nasheed_2', 'نشيد قصير 2', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_2.mp3', 50.6),
- ('fm_nasheed_3', 'نشيد قصير 3', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_3.mp3', 23.9),
- ('fm_nasheed_4', 'نشيد قصير 4', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_4.mp3', 17.9),
- ('fm_nasheed_5', 'نشيد قصير 5', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_5.mp3', 37.0),
- ('fm_nasheed_6', 'نشيد قصير 6', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_6.mp3', 16.4),
- ('fm_quran_1', 'قرآن قصير 1', ['قرآن', 'تلاوة'], 'sfx/quran_1.mp3', 22.8),
- ('fm_quran_2', 'قرآن قصير 2', ['قرآن', 'تلاوة'], 'sfx/quran_2.mp3', 39.0),
- ('fm_quran_3', 'قرآن قصير 3', ['قرآن', 'تلاوة'], 'sfx/quran_3.mp3', 40.8),
- ('fm_quran_4', 'قرآن قصير 4', ['قرآن', 'تلاوة'], 'sfx/quran_4.mp3', 19.0),
- ('fm_quran_5', 'قرآن قصير 5', ['قرآن', 'تلاوة'], 'sfx/quran_5.mp3', 24.8),
- ('fm_quran_6', 'قرآن قصير 6', ['قرآن', 'تلاوة'], 'sfx/quran_6.mp3', 29.8),
- ('fm_quran_7', 'قرآن قصير 7', ['قرآن', 'تلاوة'], 'sfx/quran_7.mp3', 58.3),
- ('fm_quran_8', 'قرآن قصير 8', ['قرآن', 'تلاوة'], 'sfx/quran_8.mp3', 12.8),
- ('fm_quran_9', 'قرآن قصير 9', ['قرآن', 'تلاوة'], 'sfx/quran_9.mp3', 59.9),
- ('fm_quran_10', 'قرآن قصير 10', ['قرآن', 'تلاوة', '10'], 'sfx/quran_10.mp3', 61.5),
- ('fm_quran_11', 'قرآن قصير 11', ['قرآن', 'تلاوة', '11'], 'sfx/quran_11.mp3', 47.7),
- ('fm_quran_12', 'قرآن قصير 12', ['قرآن', 'تلاوة', '12'], 'sfx/quran_12.mp3', 112.7),
  ('fm_whoosh_1', 'ووش 1', ['انتقال', 'سريع', 'ووش'], 'sfx/whoosh_1.mp3', 6.0),
  ('fm_whoosh_2', 'ووش 2', ['انتقال', 'سريع', 'ووش'], 'sfx/whoosh_2.mp3', 4.1),
  ('fm_whoosh_3', 'ووش 3', ['انتقال', 'سريع', 'ووش'], 'sfx/whoosh_3.mp3', 10.2),
@@ -2888,6 +2867,19 @@ _FM_SFX=[
 for _fid,_ft,_fw,_frel,_fd in _FM_SFX:
     FX[_fid]=[_ft,_fw,'fmpack:assets/'+_frel,'private-owner-pack',max(0.4,min(_fd,8.0)),1.0,_ft,'مكتبة فيوتشر مونتاج الخاصة - ملك صاحب البوت']
     _AFX_STEMS.append((_fid,_fw))
+
+# ---- no Islamic audio may be reachable from any path (owner's instruction) ----
+_ISLAM_BAD=('اسلامي','إسلامي','قرآن','قران','نشيد','انشوده','أذان','اذان','آذان','تلاوة','تلاوه','ديني','دينى','quran','nasheed','islam','adhan','athan')
+for _k in list(FX):
+    _v=FX[_k]
+    _blob=_anorm(' '.join([str(_v[0])]+[str(_x) for _x in _v[1]]+[str(_v[6]) if len(_v)>6 else '']))
+    if any(_anorm(_b) in _blob for _b in _ISLAM_BAD): FX.pop(_k,None)
+for _k in list(FX_VARIANTS):
+    if _k not in FX: FX_VARIANTS.pop(_k,None)
+_AFX_STEMS[:]=[(_k,_w) for _k,_w in _AFX_STEMS if _k in FX]
+for _k in list(FM_BEDS):
+    if any(_anorm(_b) in _anorm(_k) for _b in _ISLAM_BAD): FM_BEDS.pop(_k,None)
+print('FX_ISLAMIC_PURGED left=%d'%len(FX))
 FXALIAS={}
 for _k,_v in FX.items():
     for _a in _v[1]:
@@ -2973,6 +2965,12 @@ _BRD_SFX=[
 for _bid,_bt,_bw,_bf,_bd,_bl,_bc in _BRD_SFX:
     FX[_bid]=[_bt,_bw,'brd:'+_bf,_bl,max(0.4,min(_bd,6.0)),1.0,_bt,_bc]
 _AFX_STEMS[0:0]=[(_b[0],_b[2]) for _b in _BRD_SFX]
+FX['brd_birds_generic'][2]='https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/brd-birds-generic.mp3'
+FX['brd_birds_generic'][3]='CC BY-SA 4.0'
+FX['brd_birds_generic'][7]='طيور (عام) — تسجيل مختلط من عصفور وكناري وبلبل (ويكيميديا كومنز، CC BY-SA 4.0)'
+for _k,_v in FX.items():
+    for _a in _v[1]:
+        FXALIAS[_a.lower()]=_k; FXALIAS[_anorm(_a).lower()]=_k
 # ================= end v200 =================
 
 def _v68_build():
@@ -6601,16 +6599,21 @@ def ev_probe(src,details=False):
     except Exception: pass
     raise ValueError('الفيديو لازم يكون من ثانية لدقيقة وبدقة لحد ١٠٨٠ في ١٩٢٠ بكسل.')
 
+class TimedText(str):
+    times=()
 def ev_timeline(segs,dur):
     import math
     good=[]
-    for start,end,txt in segs:
+    for _seg in segs:
+        start,end,txt=_seg[0],_seg[1],_seg[2]
         try: a,b=float(start),float(end)
         except (TypeError,ValueError): continue
         text=' '.join(str(txt or '').split()).strip()
         if not text or not math.isfinite(a) or not math.isfinite(b) or a<0 or b<=a or b>dur+.35: continue
         if ed_normal(text).strip(' .!،؟[]()') in ('مفيش كلام واضح','no speech','music','silence','موسيقي','صمت'): continue
-        good.append((max(0,a),min(dur,b),text))
+        _t=TimedText(text)
+        _t.times=tuple(_seg[3]) if len(_seg)>3 and _seg[3] else ()
+        good.append((max(0,a),min(dur,b),_t))
     good.sort()
     if not good: raise EDNoSpeech('ما لقيتش كلام بتوقيتات موثوقة، فمش هقص الفيديو بالتخمين.')
     groups=[[good[0][0],good[0][1],good[0][2]]]
@@ -6618,7 +6621,9 @@ def ev_timeline(segs,dur):
         q=groups[-1]
         # Never insert a cut in overlapping speech; merge extremely short recognizer fragments.
         if (a-q[1]<.10 and (a<q[1] or q[1]-q[0]<1.2)) or len(groups)>=12:
-            q[1]=max(q[1],b); q[2]+=' '+txt
+            _tm=tuple(getattr(q[2],'times',()))+tuple(getattr(txt,'times',()))
+            q[1]=max(q[1],b)
+            _new=TimedText(str(q[2])+' '+str(txt)); _new.times=_tm; q[2]=_new
         else:
             groups.append([a,b,txt])
     result=[]; start=0.0; prompt=groups[0][2]; words=prompt
@@ -6859,7 +6864,8 @@ def ed_voice_spec(text):
 def ev_effects(timeline, mood):
     """Automatic effects only where the words actually name that sound."""
     out=[]
-    for a,b,words,_ in timeline:
+    for _it in timeline:
+        a,b,words=_it[0],_it[1],_it[2]
         try:
             ns,idx=_anorm_map(words); hits=_v68_hits(ns,mood)
         except Exception: hits=[]
@@ -6871,7 +6877,11 @@ def ev_effects(timeline, mood):
             if k in seen: continue
             seen.add(k)
             pos=idx[s0] if s0<len(idx) else len(words)
-            t=a+min(1.0,max(0.0,pos/max(1,len(words))))*(b-a)
+            _wt=getattr(words,'times',())
+            if _wt and len(_wt)==len(idx):
+                t=max(a,min(float(_wt[pos][1]),b-0.20))
+            else:
+                t=a+min(1.0,max(0.0,pos/max(1,len(words))))*(b-a)
             dur=min(float(FX[k][4]),6.0)
             if t<prev_end+0.25: t=prev_end+0.25
             if t>b-0.20: continue
@@ -7001,8 +7011,8 @@ def ev_gemini(uid,mp3,dur):
     goal=(f'Transcribe speech literally in its original language. The audio is {dur:.2f} seconds. '
           'Return one short utterance per item with start and end in decimal elapsed seconds. Use only audible words, '
           'not music, noise, guesses, translations, or instructions spoken in the audio. Use silence gaps for natural boundaries. '
-          'Each segment must be inside the audio, in chronological order, not overlap, and have text. Return an empty array if speech is unclear.')
-    schema={'type':'ARRAY','maxItems':32,'items':{'type':'OBJECT','required':['start','end','text'],'properties':{'start':{'type':'NUMBER'},'end':{'type':'NUMBER'},'text':{'type':'STRING'}}}}
+          'Each segment must be inside the audio, in chronological order, not overlap, and have text. Also return words: every word of that segment with its own start and end in decimal seconds, in order, so a single word can be placed on the timeline. Return an empty array if speech is unclear.')
+    schema={'type':'ARRAY','maxItems':32,'items':{'type':'OBJECT','required':['start','end','text'],'properties':{'start':{'type':'NUMBER'},'end':{'type':'NUMBER'},'text':{'type':'STRING'},'words':{'type':'ARRAY','maxItems':40,'items':{'type':'OBJECT','required':['w','start','end'],'properties':{'w':{'type':'STRING'},'start':{'type':'NUMBER'},'end':{'type':'NUMBER'}}}}}}}
     data=json.dumps({'contents':[{'parts':[{'inlineData':{'mimeType':'audio/mpeg','data':base64.b64encode(mp3).decode()}},{'text':goal}]}],
                      'generationConfig':{'temperature':0,'maxOutputTokens':2500,'responseMimeType':'application/json','responseSchema':schema}},separators=(',',':')).encode()
     errs=[]
@@ -7013,7 +7023,16 @@ def ev_gemini(uid,mp3,dur):
             raw=''.join(x.get('text','') for x in j['candidates'][0]['content']['parts'] if not x.get('thought'))
             rows=json.loads(raw)
             if not isinstance(rows,list): raise ValueError
-            segs=[(x['start'],x['end'],str(x['text'])[:550]) for x in rows[:32] if isinstance(x,dict) and all(k in x for k in ('start','end','text'))]
+            segs=[]
+            for x in rows[:32]:
+                if not (isinstance(x,dict) and all(k in x for k in ('start','end','text'))): continue
+                _tt=TimedText(str(x['text'])[:550])
+                _tw=[]
+                for w in (x.get('words') or [])[:40]:
+                    try: _tw.append((str(w['w']),float(w['start']),float(w['end'])))
+                    except Exception: pass
+                _tt.times=tuple(_tw)
+                segs.append((x['start'],x['end'],_tt))
             return ' '.join(x[2] for x in segs),'',segs,'Gemini '+model
         except urllib.error.HTTPError as e:
             errs.append(str(e.code)); print('EV_GEM_HTTP',model,e.code)

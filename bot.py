@@ -6796,6 +6796,26 @@ class H(BaseHTTPRequestHandler):
             _obm = json.dumps(_st, ensure_ascii=False).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(_obm))); self.end_headers(); self.wfile.write(_obm); return
+        if self.path.startswith("/musgen"):
+            import hashlib as _hmg, urllib.parse as _umg, struct as _smg
+            _kmg = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hmg.sha256(_kmg.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            _qmg = _umg.parse_qs(_umg.urlparse(self.path).query)
+            _pmg = (_qmg.get("p") or [""])[0][:300]
+            try: _smg_s = float((_qmg.get("s") or ["8"])[0])
+            except Exception: _smg_s = 8.0
+            try:
+                _key = GKEYS[0] if GKEYS else ""
+                _pcm = _ws_music(_key, _pmg, max(4.0, min(30.0, _smg_s)))
+                _hdr = b"RIFF" + _smg.pack("<I", 36 + len(_pcm)) + b"WAVEfmt " + _smg.pack("<IHHIIHH", 16, 1, 2, 48000, 48000 * 4, 4, 16) + b"data" + _smg.pack("<I", len(_pcm))
+                _body = _hdr + _pcm
+                self.send_response(200); self.send_header("Content-Type", "audio/wav")
+                self.send_header("Content-Length", str(len(_body))); self.end_headers(); self.wfile.write(_body); return
+            except Exception as _emg:
+                _ob = json.dumps({"error": str(_emg)[:200]}).encode()
+                self.send_response(500); self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
         if self.path.startswith("/fxtest"):
             import hashlib as _hf3, urllib.parse as _up3
             _kf3 = self.headers.get("X-Batch-Key", "") or ""

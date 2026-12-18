@@ -6996,7 +6996,7 @@ def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,di
     if music or paths or _vfx:
         a+=['-f','ffmetadata','-i',ch]; chidx=idx; idx+=1
         _vg=0.0 if _vfx=='volume=0' else (0.50 if (_vfx and not music and not paths) else 1.00)
-        _vchain=('[0:a:0]aformat=sample_rates=48000:channel_layouts=stereo'+(','+_vfx if _vfx else '')+',volume=%.2f,apad,asplit=2[voice][sc]')%_vg
+        _vchain=('[0:a:0]aformat=sample_rates=48000:channel_layouts=stereo'+(','+_vfx if _vfx else '')+',volume=%.2f,apad')%_vg+((',asplit=2[voice][sc]') if music else '[voice]')
         chains.append(_vchain)
         if music:
             chains.append(('[%d:a:0]aformat=sample_rates=48000:channel_layouts=stereo,volume=%.3f,'

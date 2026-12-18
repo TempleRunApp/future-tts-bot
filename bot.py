@@ -2385,6 +2385,38 @@ FX["cardoorclose"] = ["باب عربية يقفل", ["قفل باب العربي
 _AFX_STEMS.append(("cardoor", ["باب عربية", "باب العربية", "باب السيارة", "باب العربيه"]))
 _AFX_STEMS.append(("cardoorclose", ["قفل باب العربية", "قفل باب السيارة", "قفل باب عربية"]))
 
+
+# ================= v198s: phone UI sounds (Samsung/LG/Huawei/Infinix/OnePlus/Google + ui-clicks) =================
+FX["ui_lock"] = ["قفل الشاشة", ["قفل الشاشة", "اقفل الشاشة", "قفل الموبايل", "lock screen"], "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_samsung_Lock.mp3", "phone-ui-pack", 0.17, 1.0, "قفل الشاشة (تسجيل واجهة هاتف)", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق"]
+FX_VARIANTS["ui_lock"] = [("https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_lg_Lock.mp3", "phone-ui-pack", "قفل الشاشة - lg", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق")]
+_AFX_STEMS.append(("ui_lock", ["قفل الشاشة", "اقفل الشاشة", "قفل الموبايل"]))
+FX["ui_unlock"] = ["فتح الشاشة", ["فتح الشاشة", "افتح الشاشة", "فتح الموبايل", "unlock screen"], "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_samsung_Unlock.mp3", "phone-ui-pack", 0.21, 1.0, "فتح الشاشة (تسجيل واجهة هاتف)", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق"]
+FX_VARIANTS["ui_unlock"] = [("https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_lg_Unlock.mp3", "phone-ui-pack", "فتح الشاشة - lg", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق"), ("https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_huawei_Unlock.mp3", "phone-ui-pack", "فتح الشاشة - huawei", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق"), ("https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_oneplus_Unlock.mp3", "phone-ui-pack", "فتح الشاشة - oneplus", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق")]
+_AFX_STEMS.append(("ui_unlock", ["فتح الشاشة", "افتح الشاشة", "فتح الموبايل"]))
+FX["ui_click"] = ["كليك", ["كليك", "ضغطة", "لمسة", "ضغط زر", "tap", "click"], "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_ui-clicks_click.mp3", "phone-ui-pack", 0.07, 1.0, "كليك (تسجيل واجهة هاتف)", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق"]
+FX_VARIANTS["ui_click"] = [("https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_ui-clicks_button_clicked.mp3", "phone-ui-pack", "كليك - ui-clicks", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق"), ("https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_samsung_TW_Touch.mp3", "phone-ui-pack", "كليك - samsung", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق")]
+_AFX_STEMS.append(("ui_click", ["كليك", "ضغطة", "لمسة"]))
+FX["ui_key"] = ["كتابة على الكيبورد", ["كتابة", "كيبورد", "زر كيبورد", "typing", "keypress"], "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_samsung_KeypressStandard.mp3", "phone-ui-pack", 0.1, 1.0, "كتابة على الكيبورد (تسجيل واجهة هاتف)", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق"]
+FX_VARIANTS["ui_key"] = [("https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_huawei_KeypressStandard.mp3", "phone-ui-pack", "كتابة على الكيبورد - huawei", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق"), ("https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_infinix_KeypressStandard.mp3", "phone-ui-pack", "كتابة على الكيبورد - infinix", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق")]
+_AFX_STEMS.append(("ui_key", ["كتابة", "كيبورد", "زر كيبورد"]))
+FX["ui_delete"] = ["مسح حرف", ["مسح حرف", "باك سبيس", "حذف حرف", "backspace"], "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_samsung_KeypressDelete.mp3", "phone-ui-pack", 0.17, 1.0, "مسح حرف (تسجيل واجهة هاتف)", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق"]
+FX_VARIANTS["ui_delete"] = [("https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_infinix_KeypressDelete.mp3", "phone-ui-pack", "مسح حرف - infinix", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق")]
+_AFX_STEMS.append(("ui_delete", ["مسح حرف", "باك سبيس", "حذف حرف"]))
+FX["ui_camera"] = ["كاميرا", ["كاميرا", "صورة", "تصوير", "camera shutter"], "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_ui-clicks_camera_click.mp3", "phone-ui-pack", 0.42, 1.0, "كاميرا (تسجيل واجهة هاتف)", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق"]
+FX_VARIANTS["ui_camera"] = [("https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_samsung_Shutter.mp3", "phone-ui-pack", "كاميرا - samsung", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق"), ("https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_lg_Shutter.mp3", "phone-ui-pack", "كاميرا - lg", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق")]
+_AFX_STEMS.append(("ui_camera", ["كاميرا", "صورة", "تصوير"]))
+FX["ui_charge"] = ["شحن", ["شحن", "بدء الشحن", "الشاحن", "charging"], "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_samsung_ChargingStarted.mp3", "phone-ui-pack", 1.0, 1.0, "شحن (تسجيل واجهة هاتف)", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق"]
+FX_VARIANTS["ui_charge"] = [("https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_google_ChargingStarted.mp3", "phone-ui-pack", "شحن - google", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق"), ("https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_lg_ChargingStarted.mp3", "phone-ui-pack", "شحن - lg", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق")]
+_AFX_STEMS.append(("ui_charge", ["شحن", "بدء الشحن", "الشاحن"]))
+FX["ui_lowbat"] = ["بطارية ضعيفة", ["بطارية ضعيفة", "البطارية خلصت", "بطارية منخفضة", "low battery"], "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_samsung_LowBattery.mp3", "phone-ui-pack", 0.5, 1.0, "بطارية ضعيفة (تسجيل واجهة هاتف)", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق"]
+FX_VARIANTS["ui_lowbat"] = [("https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_lg_LowBattery.mp3", "phone-ui-pack", "بطارية ضعيفة - lg", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق"), ("https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_google_LowBattery.mp3", "phone-ui-pack", "بطارية ضعيفة - google", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق")]
+_AFX_STEMS.append(("ui_lowbat", ["بطارية ضعيفة", "البطارية خلصت", "بطارية منخفضة"]))
+FX["ui_notify"] = ["إشعار", ["إشعار", "اشعار", "رسالة جديدة", "notification"], "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_infinix_InCallNotification.mp3", "phone-ui-pack", 0.23, 1.0, "إشعار (تسجيل واجهة هاتف)", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق"]
+FX_VARIANTS["ui_notify"] = [("https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_samsung_MMS.mp3", "phone-ui-pack", "إشعار - samsung", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق")]
+_AFX_STEMS.append(("ui_notify", ["إشعار", "اشعار", "رسالة جديدة"]))
+FX["ui_volume"] = ["التحكم في الصوت", ["التحكم في الصوت", "علو الصوت", "الصوت على الآخر", "volume"], "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/ui/ui_samsung_TW_Volume_control.mp3", "phone-ui-pack", 0.5, 1.0, "التحكم في الصوت (تسجيل واجهة هاتف)", "حزم أصوات هواتف مجمّعة - ترخيص غير موثّق"]
+_AFX_STEMS.append(("ui_volume", ["التحكم في الصوت", "علو الصوت", "الصوت على الآخر"]))
+
 FX_VARIANTS.setdefault("reload", []).extend([_fxpv("w_reload_2.mp3", "شحن السلاح"), _fxpv("w_reload_3.mp3", "تركيب مخزن")])
 FX_VARIANTS.setdefault("click", []).extend([_fxpv("u_click_2.mp3", "نقرة كيبورد")])
 _AFX_STEMS += [

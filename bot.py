@@ -2373,6 +2373,18 @@ FX["knock"] = ["دق على الباب", ["دق", "دقة", "دقات", "دق ع
 FX_VARIANTS["knock"] = [(_A_K + "knock_simple.mp3", _C_K + "Knock_on_door.wav", "3 دقات منتظمة", "Asud12 - CC0")]
 _AFX_STEMS.append(("knock", ["دق", "دقات", "دق على الباب", "طرق الباب", "knock"]))
 
+
+# ================= v198q: car door open (3 takes, random) + car door close =================
+_A_CAR = "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/"
+FX["cardoor"] = ["باب عربية يفتح", ["باب عربية", "باب العربية", "باب السيارة", "باب العربيه", "فتح باب العربية", "فتح باب السيارة", "car door open"], _A_CAR + "car_door_open_1.mp3", "user-approved recording", 0.65, 1.0, "باب عربية يفتح (تسجيل حقيقي)", "تسجيل أرسله صاحب البوت"]
+FX_VARIANTS["cardoor"] = [
+ (_A_CAR + "car_door_open_2.mp3", "user-approved recording", "باب عربية يفتح - نسخة 2", "تسجيل أرسله صاحب البوت"),
+ (_A_CAR + "car_door_open_3.mp3", "user-approved recording", "باب عربية يفتح - نسخة 3", "تسجيل أرسله صاحب البوت"),
+]
+FX["cardoorclose"] = ["باب عربية يقفل", ["قفل باب العربية", "قفل باب السيارة", "باب العربية بيتقفل", "قفل باب عربية", "car door close"], _A_CAR + "car_door_close.mp3", "user-approved recording", 0.66, 1.0, "باب عربية يقفل (تسجيل حقيقي)", "تسجيل أرسله صاحب البوت"]
+_AFX_STEMS.append(("cardoor", ["باب عربية", "باب العربية", "باب السيارة", "باب العربيه"]))
+_AFX_STEMS.append(("cardoorclose", ["قفل باب العربية", "قفل باب السيارة", "قفل باب عربية"]))
+
 FX_VARIANTS.setdefault("reload", []).extend([_fxpv("w_reload_2.mp3", "شحن السلاح"), _fxpv("w_reload_3.mp3", "تركيب مخزن")])
 FX_VARIANTS.setdefault("click", []).extend([_fxpv("u_click_2.mp3", "نقرة كيبورد")])
 _AFX_STEMS += [

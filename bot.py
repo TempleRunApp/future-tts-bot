@@ -5991,7 +5991,7 @@ ED_HELP = ('المحرر الذكي. ابعت صور وقل «حوّل الصو�
            'ممكن تحدد مدد مختلفة، مثلاً «مدة كل صورة: ٢، ٤، ٣ ثواني»، أو تقول «انتقال مباشر».\n'
            'رفع الصور من جهازك شغال؛ توليد الصور غير متاح حاليًا. ممكن تقول «أنشئ موسيقى إجرائية هادية» للموسيقى المصنوعة بالكود، مش بالذكاء الاصطناعي. '
            'ابعت مقطع صوتي وقل «حوّل الصوت لفيديو». الفيديو يطلع بموجة صوت، أو اطلب صورة ثابتة.\n'
-           'ابعت فيديو وقل «منتجه حسب الكلام». الفيديو لحد دقيقة، والتفريغ بيستخدم مفتاح Gemini أو Groq لو مسجّل بالفعل.\n'
+           'ابعت فيديو وقل «منتجه حسب الكلام»، أو قل «منتج الفيديو اللي عملته» داخل نفس الجلسة. لو مفيش كلام، تقدر تختار «ضيف موسيقى بس». الفيديو لحد دقيقة.\n'
            'الحد: ٦ صور، ١٠ ميجا للملف، والصوت لحد ٩٠ ثانية. الملفات بتتحفظ مؤقتاً في الجلسة.')
 
 def ed_kb():
@@ -6012,10 +6012,47 @@ def ed_start(uid,chat):
         ed_session(uid)
         if len(ED_CTX)>=150 and uid not in ED_CTX:
             ED_CTX.pop(min(ED_CTX,key=lambda k:ED_CTX[k]['at']),None)
-        ED_CTX[uid]={'at':time.monotonic(),'chat':chat,'id':uuid.uuid4().hex,'photos':{},'audio':None,'video':None,'music':None,'voice':False}
+        ED_CTX[uid]={'at':time.monotonic(),'chat':chat,'id':uuid.uuid4().hex,'photos':{},'audio':None,'video':None,'output':None,'bed_offer':None,'music':None,'voice':False}
 
-def ed_say(chat,mid,text):
-    tg('sendMessage',chat_id=chat,text=text,reply_to_message_id=mid,allow_sending_without_reply=True,reply_markup=ed_kb())
+def ed_say(chat,mid,text,kb=None):
+    tg('sendMessage',chat_id=chat,text=text,reply_to_message_id=mid,allow_sending_without_reply=True,reply_markup=kb or ed_kb())
+
+def ed_remember_video(chat,uid,sid,result,no_speech=False):
+    data=result.get('result') or {}; video=data.get('video') or {}
+    if not result.get('ok') or not video.get('file_id'): return False
+    with ED_LOCK:
+        c=ed_session(uid,chat)
+        if not c or c['id']!=sid: return False
+        c['output']={'file_id':video['file_id'],'file_size':video.get('file_size') or 0,
+                     'message_id':data.get('message_id'),'from_editor':True,'no_speech':bool(no_speech)}
+        c['bed_offer']=None
+        c['at']=time.monotonic()
+    return True
+
+def ed_is_own_video(n):
+    return bool(re.search(r'(?:اللي|الي) (?:انت )?(?:عملت[هها]|ركبت[هها]|طلعت[هها]|خرجت[هها]|عملتهولي)|الفيديو الناتج|اخر فيديو من المحرر|your last video',n))
+
+def ed_pick_video(c,n,bed_only=False,reply_mid=None):
+    current=c.get('output'); upload=c.get('video'); offer=c.get('bed_offer')
+    if ed_is_own_video(n): return current
+    if reply_mid is not None:
+        if current and current.get('message_id')==reply_mid: return current
+        if upload and upload.get('message_id')==reply_mid: return upload
+        # Never fall back to a different video for an explicit reply to a video.
+        return None
+    if bed_only and offer: return offer['video']
+    return upload or current
+
+def ed_offer_bed(chat,uid,mid,sid,video,reason):
+    with ED_LOCK:
+        c=ed_session(uid,chat)
+        if not c or c['id']!=sid: return
+        nonce=uuid.uuid4().hex[:12]
+        c['bed_offer']={'id':nonce,'video':dict(video)}
+    kb=ed_kb(); kb['inline_keyboard'].insert(0,[{'text':'ضيف موسيقى بس من غير قص','callback_data':'ed:bed:'+nonce}])
+    ed_say(chat,mid,reason+' سيبت الفيديو زي ما هو. لو عايز، أقدر أضيف موسيقى بس من غير قص.',kb)
+
+class EDNoSpeech(ValueError): pass
 
 def ed_normal(s):
     return _anorm(s).translate(str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹٫','01234567890123456789.')).strip()
@@ -6023,7 +6060,8 @@ def ed_normal(s):
 def ed_intent(text):
     n=ed_normal(text)
     make=bool(re.search(r'انش[ئي]|ولد|توليد|اعمل|صمم|generate|create',n))
-    if re.search(r'منتج[هة]?|مونتاج|مؤثرات حسب|قص.*حسب الكلام|قسم.*حسب الكلام|music only.*video',n) and not re.search(r'صور|صوت لفيديو',n): return 'edit'
+    if re.search(r'(?:ضيف|اضف|حط|ركب).{0,22}موسيقي.{0,22}(?:بس|فقط|من غير قص|بدون قص)|(?:موسيقي بس|موسيقي فقط) (?:من غير|بدون) قص|^موسيقي بس$|music only',n): return 'bed'
+    if re.search(r'منتج[هة]?|مونتاج|مؤثرات حسب|قص.*حسب الكلام|قسم.*حسب الكلام|music only.*video',n) and (ed_is_own_video(n) or not re.search(r'صور|صوت لفيديو',n)): return 'edit'
     if make and re.search(r'\bصور[هة]?\b|\bimage\b',n) and not re.search(r'فيديو|video',n): return 'image'
     if make and re.search(r'موسيقي|موسيقى|موسيقا|music',n) and not re.search(r'فيديو|video',n): return 'music'
     if re.search(r'فيديو|video',n):
@@ -6059,9 +6097,10 @@ def ed_media(m):
     return None,None
 
 def ed_download(m,path):
+    cap=20*1024*1024 if m.get('from_editor') else ED_MB
     r=tg('getFile',file_id=m['file_id']); info=r.get('result') or {}
     f=info.get('file_path','')
-    if not f or int(info.get('file_size') or 0)>ED_MB or not re.fullmatch(r'[a-zA-Z0-9_./-]+',f) or '..' in f.split('/'):
+    if not f or int(info.get('file_size') or 0)>cap or not re.fullmatch(r'[a-zA-Z0-9_./-]+',f) or '..' in f.split('/'):
         raise ValueError('ما قدرتش أنزل الملف، أو حجمه أكبر من ١٠ ميجا.')
     url='https://api.telegram.org/file/bot'+TOKEN+'/'+f
     try:
@@ -6074,7 +6113,7 @@ def ed_download(m,path):
                 b=src.read(65536)
                 if not b: break
                 total+=len(b)
-                if total>ED_MB or time.monotonic()-start>35: raise ValueError
+                if total>cap or time.monotonic()-start>35: raise ValueError
                 dst.write(b)
             if not total: raise ValueError
     except Exception:
@@ -6165,7 +6204,7 @@ def ed_render(work,pics,ds,transition,audio=None,cover=None,music=None):
         raise ValueError('حجم الفيديو الناتج كبير. قلّل عدد الصور أو مدة الفيديو وحاول تاني.')
     return out
 
-def ed_job(chat,uid,mid,photos,ds,transition,source,cover,music):
+def ed_job(chat,uid,mid,photos,ds,transition,source,cover,music,sid=None,no_speech=False):
     try:
         with tempfile.TemporaryDirectory(prefix='smartedit-') as work:
             pics=[]
@@ -6181,6 +6220,7 @@ def ed_job(chat,uid,mid,photos,ds,transition,source,cover,music):
             cap='الفيديو جاهز من المحرر الذكي.'
             if music and not source: cap+=' الموسيقى معمولة بالكود، مش بالذكاء الاصطناعي.'
             r=vd_send_file(chat,out,'video',cap,mid,stream_only=True)
+            if r.get('ok') and sid: ed_remember_video(chat,uid,sid,r,no_speech)
             if not r.get('ok'): ed_say(chat,mid,'الفيديو اتعمل، بس تليجرام ما قدرش يستلمه. جرّب بعد شوية.')
     except ValueError as e: ed_say(chat,mid,str(e))
     except Exception as e:
@@ -6229,15 +6269,16 @@ def ed_image_done(uid,chat,mid,sid,r):
 # Timecoded video editing. A transcript is only evidence for audible speech.
 ED_VIDEO_FORMATS='mov,m4a,mp4,3gp,3g2,mj2,matroska,webm,avi,mpegts'
 
-def ev_probe(src):
+def ev_probe(src,details=False):
     try:
         r=subprocess.run(['ffprobe','-v','error','-protocol_whitelist','file,pipe','-format_whitelist',ED_VIDEO_FORMATS,
                           '-show_entries','stream=codec_type,width,height:format=duration','-of','json',src],
                          capture_output=True,check=True,timeout=14)
         j=json.loads(r.stdout); d=float(j['format']['duration']); v=next(x for x in j['streams'] if x['codec_type']=='video');
-        if 1<=d<=60.05 and 16<=v['width']<=1920 and 16<=v['height']<=1920 and min(v['height'],v['width'])<=1080 and any(x['codec_type']=='audio' for x in j['streams']): return d
+        if 1<=d<=60.05 and 16<=v['width']<=1920 and 16<=v['height']<=1920 and min(v['height'],v['width'])<=1080:
+            return (d,any(x['codec_type']=='audio' for x in j['streams'])) if details else d
     except Exception: pass
-    raise ValueError('ابعت فيديو فيه صوت، من ثانية لدقيقة، ودقته لحد ١٠٨٠ بكسل في ١٩٢٠ بكسل.')
+    raise ValueError('الفيديو لازم يكون من ثانية لدقيقة وبدقة لحد ١٠٨٠ في ١٩٢٠ بكسل.')
 
 def ev_timeline(segs,dur):
     import math
@@ -6247,10 +6288,10 @@ def ev_timeline(segs,dur):
         except (TypeError,ValueError): continue
         text=' '.join(str(txt or '').split()).strip()
         if not text or not math.isfinite(a) or not math.isfinite(b) or a<0 or b<=a or b>dur+.35: continue
-        if text.strip(' .!،؟') in ('مفيش كلام واضح','No speech','[Music]'): continue
+        if ed_normal(text).strip(' .!،؟[]()') in ('مفيش كلام واضح','no speech','music','silence','موسيقي','صمت'): continue
         good.append((max(0,a),min(dur,b),text))
     good.sort()
-    if not good: raise ValueError('ما لقيتش كلام بتوقيتات موثوقة، فمش هقص الفيديو بالتخمين.')
+    if not good: raise EDNoSpeech('ما لقيتش كلام بتوقيتات موثوقة، فمش هقص الفيديو بالتخمين.')
     groups=[[good[0][0],good[0][1],good[0][2]]]
     for a,b,txt in good[1:]:
         q=groups[-1]
@@ -6281,18 +6322,20 @@ def ev_chapters(path,timeline):
         for i,(a,b,_,_) in enumerate(timeline,1):
             f.write('[CHAPTER]\nTIMEBASE=1/1000\nSTART=%d\nEND=%d\ntitle=مقطع %d\n'%(round(a*1000),round(b*1000),i))
 
-def ev_render(work,src,dur,timeline,music):
+def ev_render(work,src,dur,timeline,music,has_audio=True):
     source=['-threads','1','-protocol_whitelist','file,pipe','-format_whitelist',ED_VIDEO_FORMATS,'-i',src]
     ch=os.path.join(work,'chapters.txt'); ev_chapters(ch,timeline)
     a=source.copy()
-    if music:
+    if music and not has_audio:
+        a+=['-stream_loop','-1','-i',music,'-map','0:v:0','-map','1:a:0','-af',('volume=0.65,afade=t=in:d=0.25,afade=t=out:st=%.3f:d=0.5'%max(.1,dur-.5))]
+    elif music:
         a+=['-stream_loop','-1','-i',music,'-f','ffmetadata','-i',ch,'-map_chapters','2']
         graph=('[0:a:0]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.90,apad,asplit=2[voice][sc];'
                '[1:a:0]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.13,afade=t=in:d=0.30,afade=t=out:st=%.3f:d=0.55[bed];'
                '[bed][sc]sidechaincompress=threshold=0.018:ratio=10:attack=12:release=280[duck];'
                '[voice][duck]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:level=0[a]')%max(.2,dur-.55)
         a+=['-filter_complex',graph,'-map','0:v:0','-map','[a]']
-    else: a+=['-f','ffmetadata','-i',ch,'-map_chapters','1','-map','0:v:0','-map','0:a:0']
+    else: a+=['-f','ffmetadata','-i',ch,'-map_chapters','1','-map','0:v:0','-map','0:a:0?']
     cuts=','.join(f'{t[0]:.3f}' for t in timeline[1:]); out=os.path.join(work,'montage.mp4')
     a+=['-vf','scale=720:1280:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1','-r','24','-t',str(dur),
         '-c:v','libx264','-preset','veryfast','-pix_fmt','yuv420p','-threads','1','-crf','24','-maxrate','1900k','-bufsize','3800k',
@@ -6358,19 +6401,32 @@ def ev_transcribe(uid,mp3,dur):
             if not ukey(uid,'q'): raise
     return tl_transcribe(uid,mp3,timestamps_only=True)
 
-def ev_job(chat,uid,mid,media,text):
+def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
     try:
         with tempfile.TemporaryDirectory(prefix='smartmontage-') as d:
-            src=os.path.join(d,'source.in'); ed_download(media,src); dur=ev_probe(src)
-            speech=os.path.join(d,'speech.mp3')
-            ed_ff(['-threads','1','-protocol_whitelist','file,pipe','-format_whitelist',ED_VIDEO_FORMATS,'-i',src,
-                   '-map','0:a:0','-vn','-ac','1','-ar','16000','-b:a','48k',speech],22)
-            try:
-                with open(speech,'rb') as f: transcript,_,segs,engine=ev_transcribe(uid,f.read(),dur)
-            except RuntimeError: raise ValueError('ما قدرتش أفرّغ الكلام بالتوقيت. اتأكد من حصة مفتاح Gemini أو Groq المسجّل للبوت.') from None
-            timeline=ev_timeline(segs,dur)
-            transition,with_music,_=ed_caption(text)
-            mood=ev_mood(transcript); track=None; credit='بدون موسيقى بناء على طلبك.'
+            src=os.path.join(d,'source.in'); ed_download(media,src); dur,has_audio=ev_probe(src,details=True)
+            timeline=[]; transcript=''; engine=''
+            if not bed_only:
+                if not has_audio: raise EDNoSpeech('الفيديو مفيهوش مسار صوتي ولا كلام يتقص عليه.')
+                if media.get('no_speech'): raise EDNoSpeech('الفيديو ده متركّب بموسيقى بس ومفيهوش كلام يتقص عليه.')
+                speech=os.path.join(d,'speech.mp3')
+                ed_ff(['-threads','1','-protocol_whitelist','file,pipe','-format_whitelist',ED_VIDEO_FORMATS,'-i',src,
+                       '-map','0:a:0','-vn','-ac','1','-ar','16000','-b:a','48k',speech],22)
+                try:
+                    v=subprocess.run(['ffmpeg','-nostdin','-hide_banner','-i',speech,'-af','volumedetect','-f','null','-'],
+                                     stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,timeout=12)
+                    sig=re.search(r'max_volume:\s*(-?[\d.]+) dB',v.stderr)
+                    if sig and float(sig[1])<=-55: raise EDNoSpeech('مسار الصوت صامت، مفيش كلام يتقص عليه.')
+                except subprocess.TimeoutExpired: pass
+                if not (ukey(uid,'g') or ukey(uid,'q')):
+                    ed_offer_bed(chat,uid,mid,sid,media,'عشان أقطّع حسب الكلام، لازم يكون فيه مفتاح Gemini أو Groq مسجّل مسبقًا.'); return
+                try:
+                    with open(speech,'rb') as f: transcript,_,segs,engine=ev_transcribe(uid,f.read(),dur)
+                except RuntimeError: raise ValueError('ما قدرتش أفرّغ الكلام بالتوقيت. اتأكد من حصة مفتاح Gemini أو Groq المسجّل للبوت.') from None
+                timeline=ev_timeline(segs,dur)
+            _,with_music,_=ed_caption(text)
+            with_music=bed_only or with_music
+            mood=ev_mood(text if bed_only else transcript); track=None; credit='بدون موسيقى بناء على طلبك.'
             if with_music:
                 try:
                     track=asset('m',mood,0)
@@ -6382,9 +6438,13 @@ def ev_job(chat,uid,mid,media,text):
                         raise ValueError('موسيقى المكتبة ما اتحمّلتش. ما استخدمتش بديل عشان طلبت المكتبة بس.') from None
                     track=os.path.join(d,'bed.wav'); ed_music(track,'موسيقى '+('حماس' if mood=='energetic' else 'هادية'),dur)
                     credit='موسيقى المكتبة لم تتحمّل؛ استخدمت موسيقى من الكود، مش توليد AI.'
-            out,cuts=ev_render(d,src,dur,timeline,track)
-            if not vd_send_file(chat,out,'video','الفيديو بعد التقسيم على الكلام. الصوت الأصلي محفوظ.',mid,stream_only=True).get('ok'):
+            out,cuts=ev_render(d,src,dur,timeline,track,has_audio=has_audio)
+            caption='ضفت موسيقى من غير قص. الصوت الأصلي محفوظ لو موجود.' if bed_only else 'الفيديو بعد التقسيم على الكلام. الصوت الأصلي محفوظ.'
+            result=vd_send_file(chat,out,'video',caption,mid,stream_only=True)
+            if not result.get('ok'):
                 ed_say(chat,mid,'الفيديو اتعمل، لكن تليجرام ما قدرش يستلمه.'); return
+            ed_remember_video(chat,uid,sid,result,bed_only and (not has_audio or media.get('no_speech')))
+            if bed_only: ed_say(chat,mid,credit); return
             parts=['التقسيم: %d مقطع حسب توقيت الكلام (%s). الأوقات تقديرية.'%(len(timeline),engine),credit]
             for i,(a,b,words,first) in enumerate(timeline,1):
                 quote=(first if i>1 else words); quote=quote[:130]+('…' if len(quote)>130 else '')
@@ -6392,13 +6452,29 @@ def ev_job(chat,uid,mid,media,text):
             ed_say(chat,mid,'\n'.join(parts))
             if re.search(r'مقاطع منفصله|كل مقطع لوحد|zip',ed_normal(text)):
                 if not ev_zip_send(chat,mid,ev_zip(d,out,cuts)): ed_say(chat,mid,'الفيديو المركّب اتبعت، لكن ملف المقاطع المنفصلة ما اتبعتش.')
+    except EDNoSpeech as e: ed_offer_bed(chat,uid,mid,sid,media,str(e))
     except ValueError as e: ed_say(chat,mid,str(e))
     except Exception as e:
         print('ED_MONTAGE_ERR',type(e).__name__); ed_say(chat,mid,'المونتاج ما كملش. حاول تاني بفيديو أقصر.')
     finally: ED_SEM.release()
 
+def ed_begin_video(chat,uid,mid,video,text,sid,bed_only):
+    if not ED_SEM.acquire(blocking=False): ed_say(chat,mid,'المحرر مشغول دلوقتي. جرّب بعد شوية.'); return
+    ed_say(chat,mid,'بدأت أضيف الموسيقى من غير قص.' if bed_only else 'بدأت أفحص الفيديو والكلام. هبعته هنا لما يخلص.')
+    threading.Thread(target=ev_job,args=(chat,uid,mid,video,text,sid,bed_only),daemon=True).start()
 
-def ed_route(chat,uid,mid,text,c):
+def ed_bed_click(chat,uid,mid,nonce):
+    with ED_LOCK:
+        c=ed_session(uid,chat); offer=c.get('bed_offer') if c else None
+        if not offer or offer['id']!=nonce:
+            c=None
+        else:
+            c['at']=time.monotonic(); video=dict(offer['video']); sid=c['id']
+    if not c: ed_say(chat,mid,'اختيار الموسيقى ده قديم. افتح الجلسة واطلب إضافة الموسيقى من جديد.'); return
+    ed_begin_video(chat,uid,mid,video,'ضيف موسيقى بس من غير قص',sid,True)
+
+
+def ed_route(chat,uid,mid,text,c,reply_mid=None):
     i=ed_intent(text); transition,music_ok,want_cover=ed_caption(text)
     if i=='image':
         ed_say(chat,mid,IMG_DOWN); return
@@ -6407,27 +6483,30 @@ def ed_route(chat,uid,mid,text,c):
             ed_say(chat,mid,MUS_UNAVAILABLE+' مثال: «أنشئ موسيقى إجرائية هادية».'); return
         if not ED_SEM.acquire(blocking=False): ed_say(chat,mid,'المحرر مشغول دلوقتي. جرّب بعد شوية.'); return
         threading.Thread(target=ed_make_music,args=(chat,uid,mid,text,c['id']),daemon=True).start(); return
-    if i=='edit':
-        with ED_LOCK: video=c.get('video')
-        if not video: ed_say(chat,mid,'ابعت الفيديو الأول وبعدها قل «منتجه حسب الكلام».'); return
-        if not (ukey(uid,'g') or ukey(uid,'q')): ed_say(chat,mid,'المونتاج حسب الكلام محتاج مفتاح Gemini أو Groq مسجّل مسبقًا. متبعتش أي مفتاح في المحادثة.'); return
-        if not ED_SEM.acquire(blocking=False): ed_say(chat,mid,'المحرر مشغول دلوقتي. جرّب بعد شوية.'); return
-        threading.Thread(target=ev_job,args=(chat,uid,mid,video,text),daemon=True).start()
-        ed_say(chat,mid,'بدأت أفرّغ الكلام وأرتّب المقاطع. الفيديو والملخص هيوصلوا هنا.'); return
+    if i in ('edit','bed'):
+        n=ed_normal(text)
+        with ED_LOCK:
+            if ED_CTX.get(uid) is not c: return
+            video=ed_pick_video(c,n,i=='bed',reply_mid)
+            sid=c['id']
+        if not video:
+            msg='لسه مفيش فيديو عملته في الجلسة دي. اعمل فيديو من الصور الأول.' if ed_is_own_video(n) else 'ما لقيتش الفيديو المطلوب في الجلسة. ابعته أو اعمل فيديو من الصور الأول.'
+            ed_say(chat,mid,msg); return
+        ed_begin_video(chat,uid,mid,video,text,sid,i=='bed'); return
     if i not in ('render','audio'): ed_say(chat,mid,ED_HELP); return
     with ED_LOCK:
         if ED_CTX.get(uid) is not c: return
-        ps=[p for _,p in sorted(c['photos'].items())]; a=c['audio']; bed=c['music']
+        ps=[p for _,p in sorted(c['photos'].items())]; a=c['audio']; bed=c['music']; saved_bed=bed; sid=c['id']
     if i=='audio' or (not ps and a):
         if not a: ed_say(chat,mid,'ابعت المقطع الصوتي الأول.'); return
         if want_cover and not ps: ed_say(chat,mid,'ابعت صورة الغلاف الأول، أو اطلب الفيديو بموجة الصوت.'); return
-        args=(chat,uid,mid,[],[],'cut',a,ps[-1] if want_cover else None,None)
+        args=(chat,uid,mid,[],[],'cut',a,ps[-1] if want_cover else None,None,sid,False)
     else:
         if not ps: ed_say(chat,mid,'ابعت صورة واحدة على الأقل من جهازك الأول.'); return
         try: ds=ed_duration(text,len(ps))
         except ValueError as e: ed_say(chat,mid,str(e)); return
         bed=(a if re.search(r'الصوت|التسجيل|audio',ed_normal(text)) and a else bed) if music_ok else None
-        args=(chat,uid,mid,ps,ds,transition,bed,None,None)
+        args=(chat,uid,mid,ps,ds,transition,bed,None,None,sid,bed is None or bed is saved_bed)
     if not ED_SEM.acquire(blocking=False): ed_say(chat,mid,'المحرر مشغول دلوقتي. جرّب بعد شوية.'); return
     threading.Thread(target=ed_job,args=args,daemon=True).start()
     ed_say(chat,mid,'بدأت أعمل الفيديو. هبعته هنا لما يخلص.')
@@ -6446,7 +6525,8 @@ def ed_handle(m,c):
             if int(f.get('file_size') or 0)>ED_MB: error='الملف أكبر من ١٠ ميجا.'
             elif kind=='video':
                 if float(f.get('duration') or 0)>60: error='الفيديو أطول من دقيقة. ابعت مقطع أقصر.'
-                else: c['video']=f
+                else:
+                    c['video']={**f,'message_id':mid}; c['bed_offer']=None
             elif kind=='image':
                 if len(c['photos'])>=ED_MAX and mid not in c['photos']: error='وصلت لحد ٦ صور. اعمل فيديو أو ابدأ من جديد.'
                 else: c['photos'][mid]=f; size=len(c['photos'])
@@ -6460,7 +6540,10 @@ def ed_handle(m,c):
         if limited(uid): ed_say(chat,mid,'استنى شوية وجرب تاني.'); return
         if not ED_SEM.acquire(blocking=False): ed_say(chat,mid,'المحرر مشغول. جرّب بعد شوية.'); return
         threading.Thread(target=ed_voice_req,args=(chat,uid,mid,f,c['id']),daemon=True).start(); return
-    if text: ed_route(chat,uid,mid,text,c); return
+    if text:
+        reply=m.get('reply_to_message') or {}
+        rmid=reply.get('message_id') if ed_media(reply)[0]=='video' else None
+        ed_route(chat,uid,mid,text,c,reply_mid=rmid); return
     if kind=='image': ed_say(chat,mid,'استلمت صورة رقم %d. ابعت الباقي أو قل «حوّل الصور لفيديو».'%size)
     if kind=='video': ed_say(chat,mid,'استلمت الفيديو. قل «منتجه حسب الكلام»، أو «منتجه حسب الكلام وابعت المقاطع منفصلة».')
     if kind=='audio': ed_say(chat,mid,'استلمت الصوت. قل «حوّل الصوت لفيديو» أو «حوّل الصور لفيديو بالمقطع الصوتي».')
@@ -6757,6 +6840,8 @@ def on_cb(q):
         elif d=="ed:off":
             with ED_LOCK: ED_CTX.pop(uid,None)
             tg("sendMessage",chat_id=chat_id,text="قفلت المحرر الذكي.",reply_markup=ai_menu_kb())
+        elif d.startswith("ed:bed:"):
+            ed_bed_click(chat_id,uid,_mid,d[7:])
         elif d=="ed:voice":
             with ED_LOCK:
                 _c=ed_session(uid,chat_id)

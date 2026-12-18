@@ -2180,6 +2180,9 @@ def asset(kind, key, idx=0):
             elif str(_src).startswith("emb:"):
                 raw = _emb_file(_src[4:])
                 args = ["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB","-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","96k",out]
+            elif str(_src).startswith("brd:"):
+                raw = _brd_file(_src[4:])
+                args = ["ffmpeg","-v","error","-y","-i",raw,"-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","128k",out]
             elif str(_src).startswith("fmpack:"):
                 raw = _fm_file(_src[7:])
                 args = ["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB","-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","128k",out]
@@ -2196,7 +2199,7 @@ def asset(kind, key, idx=0):
                 else:
                     args = ["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB","-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","96k",out]
         subprocess.run(args, check=True, capture_output=True, timeout=180)
-        if not str(raw).startswith(_fxp_dir()):
+        if not str(raw).startswith(_fxp_dir()) and not str(raw).startswith(BRD_DIR):
             try: os.remove(raw)
             except Exception: pass
     return out
@@ -2747,7 +2750,7 @@ def _fm_prepare():
     for _p in _FM_PARTS:
         _z=os.path.join(FM_DIR,_p.replace('/','_'))
         try:
-            if not (os.path.exists(_z) and os.path.getsize(_z)>1000): _fetch(_FM_BASE+_p.replace(' ','%20'),_z)
+            if not (os.path.exists(_z) and os.path.getsize(_z)>1000): open(_z,'wb').write(_dl(_FM_BASE+_p.replace(' ','%20')))
             with _zf.ZipFile(_z) as _zz: _zz.extractall(FM_DIR)
         except Exception as _e:
             print('FM_PACK_TRY',_p,type(_e).__name__)
@@ -2762,7 +2765,7 @@ def _fm_file(rel):
     p=os.path.join(FM_DIR,rel)
     if not os.path.exists(p): raise RuntimeError('fm file missing')
     return p
-FM_BEDS={'مطر':'long/rain_1.mp3','بحر':'long/sea_1.mp3','رعب':'long/horror_1.mp3','اسلامي':'long/islamic_1.mp3','ليل':'long/night_1.mp3','قريه':'long/village_1.mp3','جمهور':'long/crowd_1.mp3','نار':'long/fire_1.mp3','رعد':'long/thunder_1.mp3','هوا':'long/wind_1.mp3','عصافير':'long/birds_1.mp3','تحت الميه':'long/underwater_1.mp3'}
+FM_BEDS={'مطر':'long/rain_1.mp3','بحر':'long/sea_1.mp3','رعب':'long/horror_1.mp3','ليل':'long/night_1.mp3','قريه':'long/village_1.mp3','جمهور':'long/crowd_1.mp3','نار':'long/fire_1.mp3','رعد':'long/thunder_1.mp3','هوا':'long/wind_1.mp3','عصافير':'long/birds_1.mp3','تحت الميه':'long/underwater_1.mp3'}
 _FM_SFX=[
  ('fm_engage_1', 'اشتراك ولايك وجرس 1', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_1.mp3', 4.9),
  ('fm_engage_2', 'اشتراك ولايك وجرس 2', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_2.mp3', 6.0),
@@ -2880,6 +2883,87 @@ for _k,_v in FX.items():
     for _a in _v[1]:
         FXALIAS[_a.lower()]=_k; FXALIAS[_anorm(_a).lower()]=_k
 # ================= end v199s =================
+# ================= v200: bird & animal library (Wikimedia Commons, credited) =================
+_BRD_URL='https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/birds-d65e027e.zip'
+BRD_DIR=os.path.join(MC,'birdpack')
+_BRD_OK=[False]
+def _brd_prepare():
+    if _BRD_OK[0]: return True
+    os.makedirs(BRD_DIR,exist_ok=True)
+    _z=os.path.join(BRD_DIR,'birds.zip')
+    try:
+        if not (os.path.exists(_z) and os.path.getsize(_z)>1000): open(_z,"wb").write(_dl(_BRD_URL))
+        import zipfile as _zf
+        with _zf.ZipFile(_z) as _zz: _zz.extractall(BRD_DIR)
+    except Exception as _e:
+        print('BRD_PACK_TRY',type(_e).__name__)
+    _BRD_OK[0]=os.path.isdir(os.path.join(BRD_DIR,'out'))
+    return _BRD_OK[0]
+def _brd_file(fn):
+    if not _brd_prepare(): raise RuntimeError("bird pack missing")
+    p=os.path.join(BRD_DIR,'out',fn)
+    if not os.path.exists(p): raise RuntimeError("bird file missing")
+    return p
+_BRD_SFX=[
+ ('brd_arnab','أرنب',['أرنب','rabbit'],'arnab.mp3',4.0,'CC BY-SA 3.0','أرنب — Fiver, der Hellseher — CC BY-SA 3.0 — ويكيميديا كومنز'),
+ ('brd_asad','أسد',['أسد','زئير الأسد','lion','roar'],'asad.mp3',4.0,'CC BY 4.0','أسد — Jonathan Growcott, Alex Lobora, Andrew Markham, Charlotte E. Searle, Johan Wahlström, Matthew Wijers, Benno I. Simmons — CC BY 4.0 — ويكيميديا كومنز'),
+ ('brd_asfour','عصفور',['عصفور','عصفور الدوري','عصفور بلدي','دوري','sparrow','عصافير','عصفورة'],'asfour.mp3',4.0,'CC BY-SA 4.0','عصفور — Jonathon Jongsma — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_baghbagha','بغبغاء',['بغبغاء','ببغاء','درة','parrot'],'baghbagha.mp3',4.0,'CC BY-SA 4.0','بغبغاء — Ganesh Mohan T — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_baqara','بقرة',['بقرة','خوار','cow','moo'],'baqara.mp3',2.19,'CC BY-SA 3.0','بقرة — Secretlondon — CC BY-SA 3.0 — ويكيميديا كومنز'),
+ ('brd_batreeq','بطريق',['بطريق','بنجوين','penguin'],'batreeq.mp3',4.0,'CC BY 4.0','بطريق — Unknown author Unknown author — CC BY 4.0 — ويكيميديا كومنز'),
+ ('brd_batta','بطة',['بطة','بط','بطة خضراء','duck','mallard'],'batta.mp3',4.0,'CC BY-SA 3.0','بطة — Jonathon Jongsma — CC BY-SA 3.0 — ويكيميديا كومنز'),
+ ('brd_birds_generic','طيور (عام)',['طيور','أصوات طيور','كورس طيور','زقزقة','birds','birdsong','dawn chorus'],'birds_generic.mp3',4.0,'CC BY-SA 4.0','طيور (عام) — Robert EA Harvey — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_booma','بومة',['بومة','بوم','أم قويق','owl'],'booma.mp3',4.0,'CC BY-SA 4.0','بومة — Joost van Bruggen — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_bulbul','بلبل',['بلبل','عندليب','nightingale'],'bulbul.mp3',4.0,'CC BY-SA 4.0','بلبل — Benoît Van Hecke — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_debb','دب',['دب','bear','growl'],'debb.mp3',4.0,'Public domain','دب — NPS & MSU Acoustic Atlas / Jennifer Jerrett — Public domain — ويكيميديا كومنز'),
+ ('brd_deek','ديك',['ديك','ديك بلدي','صياح الديك','rooster','cock','crowing','ديوك'],'deek.mp3',4.0,'CC BY-SA 4.0','ديك — Draceane — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_doba','ضبع',['ضبع','hyena'],'doba.mp3',4.0,'CC BY-SA 3.0','ضبع — Tom Snyder — CC BY-SA 3.0 — ويكيميديا كومنز'),
+ ('brd_dofda','ضفدع',['ضفدع','نقيق','frog','croak'],'dofda.mp3',4.0,'CC BY-SA 3.0','ضفدع — Gilles San Martin — CC BY-SA 3.0 — ويكيميديا كومنز'),
+ ('brd_erd','قرد',['قرد','سعدان','monkey'],'erd.mp3',4.0,'CC BY 4.0','قرد — Pawel Fedurek et al. — CC BY 4.0 — ويكيميديا كومنز'),
+ ('brd_ezz_iraqi','إوز عراقي',['إوز عراقي','إوز مصري','أوز عراقي','Egyptian goose'],'ezz_iraqi.mp3',4.0,'CC BY-SA 4.0','إوز عراقي — Kolmkolm — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_faar','فأر',['فأر','mouse','squeak'],'faar.mp3',4.0,'CC BY-SA 4.0','فأر — Yosef Ben Melamed — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_farkha','فرخة',['فرخة','دجاجة','دجاج','hen','chicken','clucking'],'farkha.mp3',4.0,'CC BY-SA 4.0','فرخة — Ganesh Mohan T — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_feel','فيل',['فيل','trumpet','elephant'],'feel.mp3',4.0,'CC0','فيل — Zagzav12 — CC0 — ويكيميديا كومنز'),
+ ('brd_forest_generic','غابة/حيوانات (عام)',['غابة','أصوات حيوانات','طبيعة','forest','jungle','ambience'],'forest_generic.mp3',4.0,'CC BY 4.0','غابة/حيوانات (عام) — Gravity Sound — CC BY 4.0 — ويكيميديا كومنز'),
+ ('brd_gamal','جمل',['جمل','ناقة','camel'],'gamal.mp3',4.0,'CC BY-SA 3.0','جمل — J.P Longre. S. Mercier. M.Harry. P. Louisons. C. Ferry. G. Muys. K. Lens. B. Picard. V. Sandrilli. H. Van Hoeven. L. Rodriguez. B. Couderc — CC BY-SA 3.0 — ويكيميديا كومنز'),
+ ('brd_gamous','جاموس',['جاموس','جاموسة','water buffalo','buffalo'],'gamous.mp3',4.0,'CC0','جاموس — Zagzav12 — CC0 — ويكيميديا كومنز'),
+ ('brd_garada','جرادة',['جرادة','جراد','locust','grasshopper'],'garada.mp3',4.0,'CC BY 3.0','جرادة — غير مذكور — CC BY 3.0 — ويكيميديا كومنز'),
+ ('brd_ghurab','غراب',['غراب','غراب أسود','زاغ','crow','raven'],'ghurab.mp3',4.0,'CC BY-SA 3.0','غراب — Harry Rutherford — CC BY-SA 3.0 — ويكيميديا كومنز'),
+ ('brd_hagal','حجل',['حجل','شكار','partridge'],'hagal.mp3',4.0,'CC BY-SA 4.0','حجل — Jochem Verweij — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_hamama','حمامة',['حمامة','حمام','يمامة','يمام','pigeon','dove'],'hamama.mp3',4.0,'CC BY-SA 4.0','حمامة — Marie-Lan Taÿ Pamart — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_homar','حمار',['حمار','نهيق','donkey','bray'],'homar.mp3',4.0,'CC0','حمار — felix-blume — CC0 — ويكيميديا كومنز'),
+ ('brd_hosan','حصان',['حصان','صهيل','horse','neigh','خيول'],'hosan.mp3',2.27,'Public domain','حصان — Hü . — Public domain — ويكيميديا كومنز'),
+ ('brd_hudhud','هدهد',['هدهد','hoopoe'],'hudhud.mp3',4.0,'CC BY-SA 4.0','هدهد — Alexander Kurthy — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_kalb','كلب',['كلب','نباح','dog','bark','كلاب'],'kalb.mp3',4.0,'CC BY-SA 4.0','كلب — User:Dr. Nono YesMaybe — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_kanari','كناري',['كناري','طائر الكناري','canary'],'kanari.mp3',4.0,'CC BY-SA 3.0','كناري — Beeld en Geluid — CC BY-SA 3.0 — ويكيميديا كومنز'),
+ ('brd_karawan','كروان',['كروان','كروان الحصاد','stone-curlew','curlew'],'karawan.mp3',4.0,'CC BY-SA 4.0','كروان — JMK — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_kattket','كتكت',['كتكت','زقزاق','أبو الزق','spur-winged lapwing','lapwing'],'kattket.mp3',4.01,'CC BY 4.0','كتكت — غير مذكور — CC BY 4.0 — ويكيميديا كومنز'),
+ ('brd_khanzeer','خنزير بري',['خنزير بري','خنزير','حلوف','wild boar','boar','pig'],'khanzeer.mp3',4.0,'CC BY-SA 4.0','خنزير بري — GrWolf1129 — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_kharoof','خروف',['خروف','خروف','نعجة','مأمأة','sheep','bleat'],'kharoof.mp3',4.0,'Public domain','خروف — earthcalling — Public domain — ويكيميديا كومنز'),
+ ('brd_maez','ماعز',['ماعز','عنزة','goat','bleat'],'maez.mp3',4.0,'Public domain','ماعز — stephan — Public domain — ويكيميديا كومنز'),
+ ('brd_nahla','نحلة',['نحلة','نحل','طنين','bee','buzzing'],'nahla.mp3',4.0,'CC BY 3.0','نحلة — YleArkisto — CC BY 3.0 — ويكيميديا كومنز'),
+ ('brd_namir','نمر',['نمر','ببر','tiger'],'namir.mp3',4.0,'CC0','نمر — schots — CC0 — ويكيميديا كومنز'),
+ ('brd_naqqar','نقار خشب',['نقار خشب','نقار الخشب','woodpecker'],'naqqar.mp3',4.0,'CC BY-SA 4.0','نقار خشب — Hannu Varkki — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_nesr','نسر',['نسر','عقاب','vulture','eagle'],'nesr.mp3',4.0,'CC BY-SA 4.0','نسر — Thomas SIGNEAU — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_noors','نورس',['نورس','gull','seagull'],'noors.mp3',4.0,'CC BY-SA 4.0','نورس — Joost van Bruggen — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_qitta','قطة',['قطة','قط','مواء','cat','meow','قطط'],'qitta.mp3',4.0,'CC BY-SA 3.0','قطة — Barvinok — CC BY-SA 3.0 — ويكيميديا كومنز'),
+ ('brd_samman','سمان',['سمان','سمانة','quail'],'samman.mp3',4.0,'CC BY-SA 4.0','سمان — Benoît Van Hecke — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_saqr','صقر',['صقر','شاهين','falcon','hawk'],'saqr.mp3',4.0,'CC BY-SA 4.0','صقر — Sternanita3 — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_sengab','سنجاب',['سنجاب','squirrel'],'sengab.mp3',4.0,'CC BY-SA 4.0','سنجاب — Ganesh Mohan T — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_sonono','سنونو',['سنونو','خطاف','swallow'],'sonono.mp3',4.0,'CC BY-SA 4.0','سنونو — Borja Marcos — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_soos','صوص',['صوص','كتكوت','فرخ دجاج','chick','chicken'],'soos.mp3',4.01,'CC BY-SA 4.0','صوص — Ready Street — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_sorsor','صرصور',['صرصور','صرصار','cockroach'],'sorsor.mp3',4.0,'CC BY-SA 3.0','صرصور — Grinkod — CC BY-SA 3.0 — ويكيميديا كومنز'),
+ ('brd_talab','ثعلب',['ثعلب','fox'],'talab.mp3',4.0,'CC BY-SA 4.0','ثعلب — Alexander Kurthy — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_tawous','طاووس',['طاووس','طاوس','peacock'],'tawous.mp3',4.0,'CC BY-SA 4.0','طاووس — Pamela Rasmussen — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_theeb','ذئب',['ذئب','ذيب','عواء الذئب','wolf','howl','ذئاب'],'theeb.mp3',4.0,'Public domain','ذئب — غير مذكور — Public domain — ويكيميديا كومنز'),
+ ('brd_thoban','ثعبان',['ثعبان','حية','فحيح','snake','hiss'],'thoban.mp3',2.06,'CC0','ثعبان — Gasybeaugosse2020 — CC0 — ويكيميديا كومنز'),
+ ('brd_wazza','وزة',['وزة','إوز','وز','إوزة','goose'],'wazza.mp3',4.0,'CC BY-SA 4.0','وزة — Joost van Bruggen — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_zurzour','زرزور',['زرزور','starling'],'zurzour.mp3',4.0,'CC BY-SA 4.0','زرزور — Jochem verweij — CC BY-SA 4.0 — ويكيميديا كومنز'),
+]
+for _bid,_bt,_bw,_bf,_bd,_bl,_bc in _BRD_SFX:
+    FX[_bid]=[_bt,_bw,'brd:'+_bf,_bl,max(0.4,min(_bd,6.0)),1.0,_bt,_bc]
+_AFX_STEMS[0:0]=[(_b[0],_b[2]) for _b in _BRD_SFX]
+# ================= end v200 =================
 
 def _v68_build():
     out = []
@@ -3655,6 +3739,7 @@ CREDITS_TEXT = ("مصادر الموسيقى والمؤثرات\n"
 
  "موسيقى Kevin MacLeod (incompetech.com) برخصة CC BY 4.0 (creativecommons.org/licenses/by/4.0)\n"
  "موسيقى ومؤثرات من OpenGameArt برخصة CC0، ومن SoundBible برخصة CC BY 3.0 أو Public Domain\n"
+ "أصوات الطيور والحيوانات (54) من ويكيميديا كومنز برخص CC BY-SA 3.0/4.0 وCC BY 4.0 — روابط كل ملف في credits.txt جوه حزمة المكتبة\n"
  + "\n".join(f"• {x[2]} - {x[3]}" for v in TRACKS.values() for x in v)
  + "\n" + "\n".join(f"• {v[6]} - {v[7]}" for k, v in FX.items() if k not in FX_VARIANTS)
  + "\n" + "\n".join(f"• {x[2]} - {x[3]}" for vv in FX_VARIANTS.values() for x in vv))
@@ -6575,7 +6660,18 @@ ED_FILTERS={'دافي':'colorbalance=rs=.10:gs=.02:bs=-.10,eq=saturation=1.06',
  'بارد':'colorbalance=rs=-.08:gs=.0:bs=.12',
  'ابيض واسود':'hue=s=0,eq=contrast=1.06',
  'سينمائي':'eq=contrast=1.12:saturation=.92,colorbalance=rs=.04:bs=.06',
- 'حيوي':'eq=saturation=1.35:contrast=1.06'}
+ 'حيوي':'eq=saturation=1.35:contrast=1.06',
+ 'سيبيا':'colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131,eq=contrast=1.04',
+ 'قديم':'colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131,eq=contrast=1.04:saturation=.9',
+ 'نيون':'eq=saturation=1.9:contrast=1.22,colorbalance=rs=.12:bs=.16,unsharp=5:5:0.7',
+ 'حالم':'gblur=sigma=2:steps=2,eq=brightness=0.04:saturation=1.15',
+ 'حاد':'unsharp=5:5:1.0:5:5:0.0',
+ 'فينتاج':'eq=contrast=0.98:brightness=-0.02:saturation=0.82,colorbalance=rs=.09:gs=.02:bs=-.06',
+ 'تباين عالي':'eq=contrast=1.38:saturation=1.05',
+ 'اضاءة':'eq=brightness=0.10:gamma=1.08',
+ 'تشبع':'eq=saturation=1.60',
+ 'فينييت':'vignette=PI/4',
+ 'حبيبات':'noise=alls=12:allf=t+u'}
 
 def _ed_clean(s):
     s=(s or '').replace('\\',' ').replace("'",' ').replace('"',' ')
@@ -6607,6 +6703,8 @@ def ed_overlay_spec(text):
     if re.search(r'يتلاشي|تلاشي|بفيد|fade',n): spec['motion']='fade'
     elif re.search(r'يتحرك|متحرك|scroll|بيتحرك|زحف',n): spec['motion']='scroll'
     else: spec['motion']='static'
+    _vf,_vn=ed_voice_spec(t)
+    if _vf: spec['voice']=_vf; spec['voice_name']=_vn
     m=re.search(r'بشفافيه\s*(\d{1,3})|شفافيه\s*(\d{1,3})',n)
     if m:
         spec['alpha']=max(0,min(100,int(m.group(1) or m.group(2))))
@@ -6642,6 +6740,100 @@ def ed_text_filter(spec, w, h, dur):
     elif alpha<1.0:
         parts.append('alpha=%.2f'%alpha)
     return 'drawtext='+':'.join(parts)
+
+# ================= v199t: voice change on the video's own audio =================
+ED_VOICE_FX={
+ 'طفل':'asetrate=48000*1.38,aresample=48000,atempo=0.7246',
+ 'رجل غليظ':'asetrate=48000*0.80,aresample=48000,atempo=1.2500',
+ 'تخين':'asetrate=48000*0.80,aresample=48000,atempo=1.2500',
+ 'صوت تخين':'asetrate=48000*0.80,aresample=48000,atempo=1.2500',
+ 'رجولي':'asetrate=48000*0.80,aresample=48000,atempo=1.2500',
+ 'صوت رجولي':'asetrate=48000*0.80,aresample=48000,atempo=1.2500',
+ 'رفيع':'asetrate=48000*1.16,aresample=48000,atempo=0.8621',
+ 'صوت رفيع':'asetrate=48000*1.16,aresample=48000,atempo=0.8621',
+ 'راجل غليظ':'asetrate=48000*0.80,aresample=48000,atempo=1.2500',
+ 'امرأة':'asetrate=48000*1.16,aresample=48000,atempo=0.8621',
+ 'ست':'asetrate=48000*1.16,aresample=48000,atempo=0.8621',
+ 'روبوت':'aphaser=in_gain=0.6:out_gain=0.9:delay=3:decay=0.35:speed=0.6,tremolo=f=18:d=0.7',
+ 'قاعة كبيرة':'aecho=0.8:0.9:120|260:0.45|0.30',
+ 'قاعه كبيرة':'aecho=0.8:0.9:120|260:0.45|0.30',
+ 'قاعة صغيرة':'aecho=0.8:0.88:45|80:0.30|0.18',
+ 'قاعه صغيره':'aecho=0.8:0.88:45|80:0.30|0.18',
+ 'راديو':'highpass=f=320,lowpass=f=3200,acompressor=threshold=0.12:ratio=6:attack=5:release=80,volume=1.15',
+ 'همس':'highpass=f=500,equalizer=f=3000:t=q:w=1.2:g=3,volume=0.55',
+ 'تحت الميه':'lowpass=f=480,volume=1.05',
+ 'اسرع':'atempo=1.30',
+ 'أسرع':'atempo=1.30',
+ 'ابطا':'atempo=0.78',
+ 'أبطأ':'atempo=0.78',
+}
+
+ED_STICKERS={'هلال':'sticker-crescent.png','فانوس':'sticker-lantern.png','نجمة':'sticker-star.png','نجمه':'sticker-star.png',
+ 'قلب':'sticker-heart.png','سهم':'sticker-arrow.png','صح':'sticker-check.png','علامة صح':'sticker-check.png',
+ 'بالون':'sticker-balloon.png','هدية':'sticker-gift.png','هديه':'sticker-gift.png'}
+ED_STICKER_URL='https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/'
+
+_STK_DIR=os.path.join(MC,'stickers')
+_STK_URL='https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/stickers.zip'
+_STK={}
+
+def _stk_load():
+    global _STK
+    if _STK: return _STK
+    os.makedirs(_STK_DIR,exist_ok=True)
+    z=os.path.join(_STK_DIR,'stickers.zip')
+    try:
+        if not (os.path.exists(z) and os.path.getsize(z)>1000): open(z,"wb").write(_dl(_STK_URL))
+        import zipfile as _zf
+        with _zf.ZipFile(z) as _zz: _zz.extractall(_STK_DIR)
+        _c=json.load(open(os.path.join(_STK_DIR,'catalog.json'),encoding='utf-8'))
+        _STK={i['name']:i['file'] for i in _c.get('items',[]) if i.get('name') and i.get('file')}
+    except Exception as e:
+        print('STK_ERR',type(e).__name__)
+    return _STK
+
+def ed_sticker_file(name):
+    fn=ED_STICKERS.get(name) or _stk_load().get(name)
+    if not fn: return None
+    p=os.path.join(_STK_DIR,fn)
+    if os.path.exists(p) and os.path.getsize(p)>200: return p
+    if name in ED_STICKERS:
+        try:
+            os.makedirs(_STK_DIR,exist_ok=True); _fetch(ED_STICKER_URL+fn,p)
+            return p if os.path.exists(p) and os.path.getsize(p)>200 else None
+        except Exception as e:
+            print('ED_STICKER_ERR',name,type(e).__name__); return None
+    return None
+
+def ed_sticker_spec(text, dur):
+    n=ed_normal(text or '')
+    _wm=bool(re.search(r'علامه مائيه|علامة مائية|ووتر مارك',n))
+    if not (_wm or re.search(r'ملصق|استيكر|حط |ضيف ',n)): return None
+    name=None
+    _all=dict(ED_STICKERS); _all.update(_stk_load())
+    for k in sorted(_all, key=len, reverse=True):
+        if k and k in n: name=k; break
+    if not name: return None
+    pos=('right','bottom')
+    seg=n[n.index(name):] if name in n else n
+    for k,v in sorted(ED_TXT_POS.items(), key=lambda x:-len(x[0])):
+        if k in seg: pos=v; break
+    m=re.search(r'من (?:الثانيه|الثانية|ثانيه|ثانية)\s*(\d+(?:\.\d+)?)\s*(?:ل|الي|إلى|لحد|حتي)\s*(\d+(?:\.\d+)?)',n)
+    start=float(m.group(1)) if m else 0.0
+    end=float(m.group(2)) if m else dur
+    m2=re.search(r'بحجم\s*(\d{1,3})|حجم\s*(\d{1,3})',n)
+    pct=int(m2.group(1) or m2.group(2)) if m2 else 18
+    start=max(0.0,min(start,dur)); end=max(start+0.3,min(end,dur))
+    if _wm:
+        return {'name':name,'file':ed_sticker_file(name),'pos':pos,'start':0.0,'end':dur,'pct':max(5,min(40,pct)),'alpha':0.65}
+    return {'name':name,'file':ed_sticker_file(name),'pos':pos,'start':start,'end':end,'pct':max(5,min(60,pct))}
+
+def ed_voice_spec(text):
+    n=ed_normal(text or '')
+    if re.search(r'اكتم الصوت|من غير صوت|بدون صوت|اموت الصوت|mute',n): return 'volume=0','كتم'
+    for k,v in sorted(ED_VOICE_FX.items(), key=lambda x:-len(x[0])):
+        if k in n: return v,k
+    return None,None
 
 def ev_effects(timeline, mood):
     """Automatic effects only where the words actually name that sound."""
@@ -6680,7 +6872,7 @@ def _ed_fit(w,h):
     r=min(720.0/w,1280.0/h)
     return max(2,int(w*r)//2*2), max(2,int(h*r)//2*2)
 
-def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,dims=None):
+def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,dims=None,stickers=None):
     source=['-threads','1','-protocol_whitelist','file,pipe','-format_whitelist',ED_VIDEO_FORMATS,'-i',src]
     ch=os.path.join(work,'chapters.txt'); ev_chapters(ch,timeline)
     fx=[e for e in (fx or []) if 0<=e['t']<dur]
@@ -6693,10 +6885,37 @@ def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,di
         a+=['-stream_loop','-1','-i',music]; midx=idx; idx+=1
     for e in paths:
         a+=['-i',e['path']]; e['input']=idx; idx+=1
+    vf='scale=720:1280:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1'
+    if overlay and (overlay.get('filter') or overlay.get('text') or overlay.get('wm')):
+        if overlay.get('filter'): vf+=','+overlay['filter']
+        if overlay.get('text') or overlay.get('wm'):
+            ow,oh=_ed_fit(*(dims or (1280,720)))
+            dt=ed_text_filter(overlay,ow,oh,dur)
+            if dt: vf+=','+dt
+    _vout=None
+    if stickers:
+        _ow,_oh=_ed_fit(*(dims or (1280,720)))
+        _vch=['[0:v]'+vf+'[vb]']; _last='[vb]'
+        for _i,_st in enumerate(stickers):
+            if not _st.get('file'): continue
+            _idx=idx; idx+=1
+            a+=['-loop','1','-i',_st['file']]
+            _sz=max(16,int(round(_oh*_st['pct']/100.0)))
+            _m=int(_ow*0.04)
+            _x={'left':str(_m),'center':'(W-w)/2','right':'W-w-%d'%_m}[_st['pos'][0]]
+            _y={'top':str(int(_oh*0.05)),'middle':'(H-h)/2','bottom':'H-h-%d'%int(_oh*0.05)}[_st['pos'][1]]
+            _al=_st.get('alpha')
+            _vch.append('[%d:v]scale=%d:-1'%(_idx,_sz)+((',format=rgba,colorchannelmixer=aa=%.2f'%_al) if _al else '')+'[st%d]'%_i)
+            _vch.append('%s[st%d]overlay=%s:%s:enable=\'between(t,%.2f,%.2f)\'[v%d]'%(_last,_i,_x,_y,_st['start'],_st['end'],_i))
+            _last='[v%d]'%_i
+        _vout=_last
     chains=[]; labels=[]
-    if music or paths:
+    _vfx=(overlay or {}).get('voice')
+    if music or paths or _vfx:
         a+=['-f','ffmetadata','-i',ch]; chidx=idx; idx+=1
-        chains.append('[0:a:0]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.90,apad,asplit=2[voice][sc]')
+        _vg=0.0 if _vfx=='volume=0' else (0.45 if (_vfx and not music and not paths) else 0.90)
+        _vchain=('[0:a:0]aformat=sample_rates=48000:channel_layouts=stereo'+(','+_vfx if _vfx else '')+',volume=%.2f,apad,asplit=2[voice][sc]')%_vg
+        chains.append(_vchain)
         if music:
             chains.append(('[%d:a:0]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.13,'
                            'afade=t=in:d=0.30,afade=t=out:st=%.3f:d=0.55[bed]')%(midx,max(.2,dur-.55)))
@@ -6713,19 +6932,19 @@ def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,di
         elif labels: mix='[voice][fxs]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:level=0[a]'
         else: mix='[voice][sc]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:level=0[a]'
         chains.append(mix)
-        a+=['-filter_complex',';'.join(chains),'-map','0:v:0','-map','[a]','-map_chapters',str(chidx)]
+        if _vout:
+            chains=_vch+chains
+            a+=['-filter_complex',';'.join(chains),'-map',_vout,'-map','[a]','-map_chapters',str(chidx)]
+        else:
+            a+=['-filter_complex',';'.join(chains),'-map','0:v:0','-map','[a]','-map_chapters',str(chidx)]
+    elif _vout:
+        a+=['-filter_complex',';'.join(_vch),'-map',_vout,'-map','0:a:0?','-f','ffmetadata','-i',ch,'-map_chapters',str(idx)]
     elif music and not has_audio:
         a+=['-stream_loop','-1','-i',music,'-map','0:v:0','-map','1:a:0','-af',('volume=0.65,afade=t=in:d=0.25,afade=t=out:st=%.3f:d=0.5'%max(.1,dur-.5))]
     else: a+=['-f','ffmetadata','-i',ch,'-map_chapters','1','-map','0:v:0','-map','0:a:0?']
     cuts=','.join(f'{t[0]:.3f}' for t in timeline[1:]); out=os.path.join(work,'montage.mp4')
-    vf='scale=720:1280:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1'
-    if overlay and (overlay.get('filter') or overlay.get('text') or overlay.get('wm')):
-        if overlay.get('filter'): vf+=','+overlay['filter']
-        if overlay.get('text') or overlay.get('wm'):
-            ow,oh=_ed_fit(*(dims or (1280,720)))
-            dt=ed_text_filter(overlay,ow,oh,dur)
-            if dt: vf+=','+dt
-    a+=['-vf',vf,'-r','24','-t',str(dur),
+    if not _vout: a+=['-vf',vf]
+    a+=['-r','24','-t',str(dur),
         '-c:v','libx264','-preset','veryfast','-pix_fmt','yuv420p','-threads','1','-crf','24','-maxrate','1900k','-bufsize','3800k',
         '-c:a','aac','-b:a','112k','-movflags','+faststart']
     if cuts: a+=['-force_key_frames',cuts]
@@ -6838,7 +7057,8 @@ def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
                     credit='موسيقى المكتبة لم تتحمّل؛ استخدمت موسيقى من الكود، مش توليد AI.'
             fxs=ev_effects(timeline,mood) if timeline else []
             ov=ed_overlay_spec(text)
-            out,cuts=ev_render(d,src,dur,timeline,track,has_audio=has_audio,fx=fxs,overlay=ov,dims=(sw,sh))
+            stk=[x for x in [ed_sticker_spec(text,dur)] if x]
+            out,cuts=ev_render(d,src,dur,timeline,track,has_audio=has_audio,fx=fxs,overlay=ov,dims=(sw,sh),stickers=stk)
             caption='ضفت موسيقى من غير قص. الصوت الأصلي محفوظ لو موجود.' if bed_only else 'الفيديو بعد التقسيم على الكلام. الصوت الأصلي محفوظ.'
             result=vd_send_file(chat,out,'video',caption,mid,stream_only=True)
             if not result.get('ok'):
@@ -6849,6 +7069,8 @@ def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
             if ov.get('text') or ov.get('wm'):
                 parts.append('نص على الفيديو: «%s»%s%s.'%(ov.get('text') or ov.get('wm'), (' بلون '+ov['color_name']) if ov.get('color_name') else '', {'scroll':' متحرك','fade':' متحرك وبيتلاشى'}.get(ov.get('motion'),' ثابت')))
             if ov.get('filter'): parts.append('فلتر الألوان: '+ov.get('filter_name',''))
+            if ov.get('voice_name'): parts.append('صوت الفيديو: '+ov['voice_name'])
+            if stk: parts.append('ملصق: %s من %.1f لـ%.1f ثانية'%(stk[0]['name'],stk[0]['start'],stk[0]['end']))
             if fxs:
                 parts.append('المؤثرات: %d.'%len(fxs))
                 for e in fxs:

@@ -763,7 +763,8 @@ def welcome_text(m):
     n = ((m.get("from") or {}).get("first_name") or "").strip()
     n = n if _NAME_RE.match(n) else ""
     return "مرحبا بك" + ((" " + n) if n else "") + "، مرحبا بك في بوت " + WELCOME_NAME + "\n\n" + WELCOME_DESC
-HELP = ("أهلاً بك في بوت Technology Future | Text to Speech & AI لتحويل النص إلى كلام\n\n"
+HELP = ("أهلاً بك في بوت Technology Future | Text to Speech & AI لتحويل النص إلى كلام\n"
+ "تطوير محمد عبده المشرقي — تقنيات المستقبل\n\n"
  "ابعت أي نص بالعربي أو أي لغة، وهرجعه لك رسالة صوتية.\n\n"
  "/voice اختيار اللغة والصوت (أكتر من 340 صوت عربي وعالمي)\n"
  "/style اختيار طريقة الإلقاء\n"
@@ -4406,8 +4407,116 @@ def ai_say(chat_id, uid, mid, reply):
         pass
     tg("sendMessage", chat_id=chat_id, text="ViSCO-Ai كمان مش متاح دلوقتي، دي إجابة جيمناي مكتوبة:\\n\\n" + reply, reply_to_message_id=mid)
 
+
+# ---- live camera description (Telegram Mini App) ----
+CAM_URL = "https://future-tts-bot.onrender.com/cam"
+CAM_PAGE = r"""<!doctype html>
+<html lang="ar" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>الوصف المباشر بالكاميرا</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+ body{margin:0;background:#0b1220;color:#eaf1ff;font-family:system-ui,'Segoe UI',Tahoma,sans-serif}
+ header{padding:10px 14px;font-size:15px;background:#13203a}
+ #cam{width:100%;max-height:32vh;object-fit:cover;background:#000;display:block}
+ #txt{padding:14px;font-size:22px;line-height:1.75;min-height:24vh;white-space:pre-wrap}
+ #st{padding:0 14px 96px;font-size:14px;color:#9fb3d1}
+ #sig{position:fixed;bottom:66px;left:0;right:0;text-align:center;font-size:12px;color:#6f86a8}
+ #bar{position:fixed;bottom:0;left:0;right:0;padding:10px;background:#0f1a2e;display:flex;gap:8px}
+ button{flex:1;padding:14px;border:0;border-radius:12px;font-size:18px;font-weight:700}
+ #go{background:#1f8a4c;color:#fff} #stop{background:#8a1f2b;color:#fff}
+</style></head><body>
+<header>الوصف المباشر بالكاميرا</header>
+<video id="cam" autoplay playsinline muted></video>
+<div id="txt">اضغط «ابدأ» عشان أفتح الكاميرا وأوصفلك اللي قدامك.</div>
+<div id="st"></div>
+<div id="sig">تطوير محمد عبده المشرقي — تقنيات المستقبل</div>
+<div id="bar"><button id="go">ابدأ</button><button id="stop">إيقاف</button></div>
+<script>
+const tg=window.Telegram?window.Telegram.WebApp:null;
+if(tg){try{tg.ready();tg.expand();}catch(e){}}
+const v=document.getElementById('cam'),t=document.getElementById('txt'),st=document.getElementById('st');
+let stream=null,timer=null,busy=false,on=false;
+const cv=document.createElement('canvas');
+async function start(){
+  if(on)return; on=true; st.textContent='بفتح الكاميرا…';
+  try{
+    if(tg&&tg.requestCameraAccess){try{await tg.requestCameraAccess();}catch(e){}}
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});
+    v.srcObject=stream; await v.play(); st.textContent='الكاميرا شغالة.';
+    timer=setInterval(tick,4200);
+  }catch(e){ st.textContent='مش قادر أفتح الكاميرا: '+(e&&e.name?e.name:e); on=false; }
+}
+function stop(){
+  on=false; if(timer){clearInterval(timer);timer=null;}
+  if(stream){stream.getTracks().forEach(function(x){x.stop();});stream=null;}
+  st.textContent='اتوقف.';
+}
+async function tick(){
+  if(!on||busy||!v.videoWidth)return; busy=true;
+  try{
+    const w=640,h=Math.round(v.videoHeight*w/v.videoWidth);
+    cv.width=w;cv.height=h;cv.getContext('2d').drawImage(v,0,0,w,h);
+    const img=cv.toDataURL('image/jpeg',0.72);
+    const r=await fetch('/cam/frame',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({init:(tg&&tg.initData)||'',img:img})});
+    const j=await r.json();
+    if(j.text){ t.textContent=j.text; if(j.audio){const a=new Audio(j.audio);a.play().catch(function(){});} }
+    else if(j.error){ st.textContent=j.error; }
+  }catch(e){ st.textContent='النت ضعيف، بحاول تاني.'; }
+  busy=false;
+}
+document.getElementById('go').onclick=start;
+document.getElementById('stop').onclick=stop;
+</script></body></html>"""
+
+def tg_webapp_uid(init_data):
+    """Telegram Mini App initData -> the user id, only if the signature is genuine."""
+    try:
+        import hmac as _hm, hashlib as _hl, urllib.parse as _up
+        if not init_data: return None
+        d = dict(_up.parse_qsl(init_data, keep_blank_values=True))
+        h = d.pop('hash', None)
+        if not h: return None
+        chk = '\n'.join('%s=%s' % (k, v) for k, v in sorted(d.items()))
+        secret = _hm.new(b'WebAppData', TOKEN.encode(), _hl.sha256).digest()
+        if not _hm.compare_digest(_hm.new(secret, chk.encode(), _hl.sha256).hexdigest(), h): return None
+        u = json.loads(d.get('user') or '{}')
+        return int(u.get('id'))
+    except Exception:
+        return None
+
+_CAM_LAST = {}
+def cam_frame(uid, data_url):
+    now = time.time()
+    if now - _CAM_LAST.get(uid, 0) < 3.0: return {'error': 'استنى لحظة بين كل صورة والتانية.'}
+    _CAM_LAST[uid] = now
+    keys = ukey(uid, 'g')
+    if not keys: return {'error': 'الكاميرا محتاجة مفتاح Gemini من /keys.'}
+    try:
+        raw = base64.b64decode((data_url or '').split(',', 1)[-1])
+    except Exception:
+        return {'error': 'الصورة مش مقروءة.'}
+    if not raw or len(raw) > 1600000: return {'error': 'الصورة كبيرة أوي.'}
+    q = ('اوصف اللي قدام الكاميرا دلوقتي في جملتين أو تلاتة قصيرة بالعربي المصري: الشكل العام والحاجات والألوان، '
+         'ولو فيه أشخاص أو نص مكتوب قوله. لو المشهد مش واضح قول إنه مش واضح. متخمنش.')
+    try:
+        txt = desc_call(keys, {'mime': 'image/jpeg', 'data': raw}, q, [])
+    except RuntimeError as e:
+        return {'error': 'حصة Gemini خلصت دلوقتي، جرّب بعد شوية.' if str(e) == 'quota' else 'ما قدرتش أوصف دلوقتي.'}
+    except Exception:
+        return {'error': 'ما قدرتش أوصف دلوقتي.'}
+    out = {'text': txt}
+    try:
+        v = ai_voice(uid); _r, _m = gemini_tts(txt[:600], v, '', keys)
+        out['audio'] = 'data:audio/ogg;base64,' + base64.b64encode(to_ogg(_r, _m)).decode()
+    except Exception as e:
+        print('CAM_TTS_ERR', type(e).__name__)
+    return out
+
 def ai_menu_kb():
-    return {"inline_keyboard":[[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى بالذكاء الاصطناعي","callback_data":"aim"}],[{"text":"المحرر الذكي","callback_data":"ed:on"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"تعديل فيديو","callback_data":"avd"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
+    return {"inline_keyboard":[[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى بالذكاء الاصطناعي","callback_data":"aim"}],[{"text":"المحرر الذكي","callback_data":"ed:on"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"الوصف المباشر بالكاميرا","web_app":{"url":CAM_URL}}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"تعديل فيديو","callback_data":"avd"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
 def ai_stop_kb():
     return {"inline_keyboard":[[{"text":"تغيير صوت الدردشة","callback_data":"avm"}],[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}
 def ai_on(uid):
@@ -4740,6 +4849,7 @@ DESC_INTRO = ("وصف صورة وفيديو جاهز. ابعت صورة أو ف�
               "الفيديو لازم يكون أقل من 20 ميجا لأن تليجرام بيمنع البوتات تنزل ملفات أكبر من كده، والفيديو الطويل بياخد وقت أكتر. الوصف بيجيلك نص، وتحته زر لو عايزه صوت.\n"
               "بيشتغل بمفتاح Gemini المجاني بتاعك من /keys، والفيديو بيستهلك من الحد المجاني أكتر من الصورة.\n"
               "لإنهاء الوضع اضغط الزر تحت أو ابعت /stop.")
+FOOTER = "تطوير محمد عبده المشرقي — تقنيات المستقبل"
 DESC_MAXMB = 20
 DESC_FILES_MIN = 900 * 1024
 DESC_CTX = {}
@@ -4849,17 +4959,22 @@ def desc_job(chat_id, uid, mid, ctx, question, first, st_mid=None):
             else: tg("sendMessage", chat_id=chat_id, text="ما قدرتش أوصف الملف دلوقتي، جرب تاني بعد شوية أو ابعت ملف تاني.", reply_to_message_id=mid)
             return
         out = _re_em.sub(r"[\*\#`_\[\]]+", "", out).strip()[:3600]
+        _voice_text = out[:1500]; _core = out
+        if FOOTER not in out: out = out + "\n\n" + FOOTER
         print("DESCTIME %.1fs kind=%s" % (time.time() - t0, ctx.get("kind")))
         keep = {k_: v_ for k_, v_ in ctx.items() if k_ != "data"}
-        c = {"ctx": keep, "hist": (hist + [((question or "اوصفلي ده بالتفصيل."), out)])[-6:], "t": time.time()}
+        c = {"ctx": keep, "hist": (hist + [((question or "اوصفلي ده بالتفصيل."), _core)])[-6:], "t": time.time()}
         DESC_CTX[uid] = c
         r = tg("sendMessage", chat_id=chat_id, text=out, reply_to_message_id=mid)
         try: rm = r["result"]["message_id"]
         except Exception: rm = mid
-        DESC_LAST.setdefault(uid, {})[str(rm)] = out
+        DESC_LAST.setdefault(uid, {})[str(rm)] = _core
         if len(DESC_LAST[uid]) > 12:
             for k_ in list(DESC_LAST[uid])[:-12]: DESC_LAST[uid].pop(k_, None)
         tg("editMessageReplyMarkup", chat_id=chat_id, message_id=rm, reply_markup=desc_kb(rm))
+        # the description comes back as a voice message too: he listens, he does not read
+        try: ai_say(chat_id, uid, rm, _voice_text)
+        except Exception as _ve: print("DESC_VOICE_ERR", type(_ve).__name__)
     except Exception:
         import traceback as _tb; _tb.print_exc()
         try: tg("sendMessage", chat_id=chat_id, text="حصلت مشكلة، جرب تاني.", reply_to_message_id=mid)
@@ -8042,6 +8157,17 @@ def on_message(m):
         threading.Thread(target=selftest_run,args=(chat_id,uid,mid),daemon=True).start(); return
     if not maint_ok(uid):
         tg("sendMessage", chat_id=chat_id, text=MAINT_TEXT, reply_to_message_id=mid); return
+    if (m.get("text") or "").strip() in ("/كاميرا", "/cam", "الكاميرا", "الوصف المباشر"):
+        tg("sendMessage", chat_id=chat_id, reply_to_message_id=mid,
+           text="الوصف المباشر بالكاميرا: اضغط الزرار تحت، واقبل الكاميرا، وهوصفلك اللي قدامك بالصوت.\nتطوير محمد عبده المشرقي — تقنيات المستقبل",
+           reply_markup={"inline_keyboard": [[{"text": "افتح الكاميرا", "web_app": {"url": CAM_URL}}]]}); return
+    if (m.get("text") or "").strip() in ("/وصف", "وصف", "/desc", "وصف صورة", "وصف فيديو") and not ed_media(m)[1]:
+        if not ukey(uid, "g"):
+            tg("sendMessage", chat_id=chat_id, text=AI_NOKEY, reply_to_message_id=mid,
+               reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
+        desc_start(uid)
+        tg("sendMessage", chat_id=chat_id, text=DESC_INTRO, reply_to_message_id=mid, reply_markup=desc_kb())
+        return
     text = m.get("text")
     _editor = ed_session(uid,chat_id)
     if _editor:
@@ -8801,6 +8927,11 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200); self.end_headers(); self.wfile.write(b"ok keys-v1")
     def do_GET(self):
+        if self.path.split("?")[0] == "/cam":
+            _b = CAM_PAGE.encode("utf-8")
+            self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(_b)))
+            self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(_b); return
         if self.path.startswith("/live"):
             if self.path.startswith("/live/diag"):
                 self.send_response(200); self.send_header("Content-Type", "application/json")
@@ -9031,6 +9162,17 @@ class H(BaseHTTPRequestHandler):
 
     def do_POST(self):
         n = int(self.headers.get("Content-Length",0)); body = self.rfile.read(n)
+        if self.path.split("?")[0] == "/cam/frame":
+            try:
+                _j = json.loads(body or b"{}")
+                _uid = tg_webapp_uid(_j.get("init") or "")
+                if not _uid: _out = {'error': 'الجلسة مش متأكدة. اقفل الصفحة وافتحها من الزرار في البوت تاني.'}
+                else: _out = cam_frame(_uid, _j.get("img") or "")
+            except Exception as _e:
+                print('CAM_FRAME_ERR', type(_e).__name__); _out = {'error': 'حصلت مشكلة، جرّب تاني.'}
+            _ob = json.dumps(_out, ensure_ascii=False).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
         if self.path.startswith("/stats"):
             import hashlib, urllib.parse as up
             try:

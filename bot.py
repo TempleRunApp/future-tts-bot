@@ -2989,7 +2989,7 @@ print('ELEPHANT_PULLED feel=%s brd_feel=%s'%('feel' in FX,'brd_feel' in FX))
 _BASE_FX='https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/'
 FX['el_elephant']=['فيل', ['فيل','فيلة','افيال','أفيال','فيله','elephant'], _BASE_FX+'elephant-real.mp3', 'صاحب البوت', 5.0, 1.0, 'فيل', 'صوت فيل من تسجيل صاحب البوت']
 FX['el_growl']=['زمجرة', ['حيوان مفترس','حيوان مفترس','زمجرة','زمجره','زئير','زئير حيوان','growl'], _BASE_FX+'predator-growl.mp3', 'صاحب البوت', 4.0, 1.0, 'زمجرة', 'زمجرة حيوان مفترس من تسجيل صاحب البوت']
-_AFX_STEMS.extend([('el_elephant',FX['el_elephant'][1]),('el_growl',FX['el_growl'][1])])
+_AFX_STEMS[0:0]=[('el_elephant',FX['el_elephant'][1]),('el_growl',FX['el_growl'][1])]
 FXALIAS.clear()
 for _k,_v in FX.items():
     for _a in _v[1]:

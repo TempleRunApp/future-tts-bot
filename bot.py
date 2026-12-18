@@ -7441,7 +7441,8 @@ def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,di
     for e in fx:
         p=ev_effect_asset(e['key'])
         if p: e['path']=p; paths.append(e)
-    if paths and not overlay and not stickers:
+    _ovx=overlay or {}
+    if paths and not stickers and not (_ovx.get('filter') or _ovx.get('text') or _ovx.get('wm') or _ovx.get('voice')):
         try:
             _seq=ev_render_seq(work,src,dur,music,fx,dims,timeline,segs)
             try: EV_LAST['seq']=bool(_seq)

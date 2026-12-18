@@ -6897,40 +6897,6 @@ def ed_voice_spec(text):
         if k in n or ed_normal(k) in n: return v,k
     return None,None
 
-def ev_effects(timeline, mood):
-    """Automatic effects only where the words actually name that sound."""
-    out=[]
-    for _it in timeline:
-        a,b,words=_it[0],_it[1],_it[2]
-        try:
-            ns,idx=_anorm_map(words); hits=_v68_hits(ns,mood)
-        except Exception: hits=[]
-        seen=set(); prev_end=-9.0
-        for s0,e0,k in hits:
-            if k in GENERIC_FX or k not in FX: continue
-            span=_anorm(ns[s0:e0])
-            if not any(span in (kn,'ال'+kn,kn+'ه') for kn in (_anorm(x) for x in FX[k][1]) if kn): continue
-            if k in seen: continue
-            seen.add(k)
-            pos=idx[s0] if s0<len(idx) else len(words)
-            _wt=getattr(words,'times',())
-            if _wt and len(_wt)==len(idx):
-                t=max(a,min(float(_wt[pos][1]),b-0.20))
-            else:
-                t=a+min(1.0,max(0.0,pos/max(1,len(words))))*(b-a)
-            dur=min(float(FX[k][4]),6.0)
-            if _wt and len(_wt)==len(idx):
-                _nxt=float(_wt[pos+1][1]) if pos+1<len(_wt) else None
-                if _nxt and _nxt>t+0.4: dur=min(dur,max(0.4,_nxt-t-0.2))
-            if t<prev_end+0.25: t=prev_end+0.25
-            if t>b-0.20: continue
-            before=[]
-            gain=min(1.6,max(0.45,float(FX[k][5])*1.4))
-            out.append({'t':round(t,3),'key':k,'word':(words[idx[s0]:idx[e0]] if e0<len(idx) else words[idx[s0]:])[:40],
-                        'dur':round(dur,3),'gain':round(gain,3)})
-            prev_end=t+dur
-    return out[:24]
-
 def _bed_gain(path, target=-20.0):
     """Linear gain that puts this background at about -19 dBFS mean on its own."""
     try:
@@ -6943,18 +6909,460 @@ def _bed_gain(path, target=-20.0):
     except Exception:
         return 0.35
 
-def ev_effect_asset(key):
-    try:
-        p=asset('x',key,0)
-        if p and os.path.exists(p) and os.path.getsize(p)>500: return p
-    except Exception as e: print('EV_FX_ASSET',key,type(e).__name__)
-    return None
-
 def _ed_fit(w,h):
     r=min(720.0/w,1280.0/h)
     return max(2,int(w*r)//2*2), max(2,int(h*r)//2*2)
 
-def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,dims=None,stickers=None):
+# ================= v218: the editor stops at every sentence that names a sound =================
+def ev_pcm(path,work):
+    """16 kHz mono PCM of the source audio, for finding real pauses."""
+    try:
+        import array
+        out=os.path.join(work,'src16.raw')
+        subprocess.run(['ffmpeg','-v','error','-y','-i',path,'-vn','-ac','1','-ar','16000','-f','s16le',out],
+                       capture_output=True,timeout=90,check=True)
+        a=array.array('h')
+        with open(out,'rb') as f: a.frombytes(f.read())
+        try: os.remove(out)
+        except OSError: pass
+        return a
+    except Exception:
+        return None
+
+def ev_quiet_point(raw,t,win=0.40,hop=0.01,frame=0.02):
+    """Small guard: if the sentence boundary sits on a syllable, move it a little,
+    but only inside the same short window. The rule (sentence end) does not change."""
+    if not raw: return t
+    sr=16000; n=len(raw)
+    step=int(hop*sr); fl=max(8,int(frame*sr))
+    a=max(0,int((t-win)*sr)); b=min(n,int((t+win)*sr))
+    if b-a<fl: return t
+    frames=[]; i=a
+    while i+fl<=b:
+        sm=0
+        for k in range(i,i+fl,4):
+            v=raw[k]; sm+=v*v
+        frames.append(((i+fl/2.0)/sr,sm)); i+=step
+    if not frames: return t
+    vals=sorted(x[1] for x in frames); med=vals[len(vals)//2] or 1
+    best=min(frames,key=lambda x:x[1])
+    return round(best[0],3) if best[1]<=0.06*med else t
+
+def ev_word_sentence(word,spans,t):
+    """Which sentence actually says the word that fired the effect."""
+    w=ed_normal(str(word or '')).strip()
+    if not w: return None
+    order=sorted(range(len(spans)),key=lambda i: min(abs(spans[i][0]-t),abs(spans[i][1]-t)))
+    for i in order:
+        if w in ed_normal(spans[i][2] or ''): return i
+    if w.startswith('ال') and len(w)>3:
+        core=w[2:]
+        for i in order:
+            if core in ed_normal(spans[i][2] or ''): return i
+    return None
+
+def ev_sentence_spans(segs,timeline=None):
+    """Sentences with their text, from the raw transcript segments."""
+    spans=[]; cur=None
+    def _flush(c):
+        if c is None: return
+        spans.append((round(c['s'],3),round(c['e'],3),c['t'].strip()))
+    for seg in (segs or []):
+        try:
+            a=float(seg[0]); b=float(seg[1]); tx=str(seg[2] or '')
+        except Exception:
+            continue
+        if cur is None: cur={'s':a,'e':b,'t':tx}
+        else: cur['t']+=' '+tx
+        cur['e']=b
+        if re.search(r'[.!?\u061f\u2026\u06d4]["\')\]]*\s*$', tx.strip()):
+            _flush(cur); cur=None
+    _flush(cur)
+    if len(spans)<=1 and segs and len(segs)>1:
+        spans=[]
+        for seg in segs:
+            try:
+                a=float(seg[0]); b=float(seg[1]); tx=str(seg[2] or '').strip()
+            except Exception:
+                continue
+            if b>a and tx: spans.append((round(a,3),round(b,3),tx))
+    if spans: return spans
+    for row in (timeline or []):
+        try:
+            a=float(row[0]); b=float(row[1]); tx=str(row[2] or '')
+        except Exception:
+            continue
+        parts=[x for x in re.split(r'(?<=[.!?\u061f\u2026])\s+', tx.strip()) if x]
+        if not parts: continue
+        tot=sum(len(x) for x in parts) or 1; pos=a
+        for x in parts:
+            nb=pos+(b-a)*len(x)/tot
+            if re.search(r'[.!?\u061f\u2026]["\')\]]*$', x.strip()): spans.append((round(pos,3),round(nb,3),x.strip()))
+            pos=nb
+    return spans
+
+def ev_place_effects(items,spans,dur,raw=None,minlen=10):
+    """The whole sentence that names the sound is spoken first, then the voice holds at
+    the sentence's end, the effect plays its own natural length alone, and the next
+    sentence carries on. The voice never stops inside a sentence, and an effect is
+    always charged to the sentence that actually says its name."""
+    if not items: return items
+    if not spans:
+        for it in items: it['t']=max(0.0,min(dur-0.6,it['t']))
+        return items
+    def owner(t):
+        for i,(a,b,tx) in enumerate(spans):
+            if a-0.01<=t<=b+0.01: return i
+        return min(range(len(spans)),key=lambda i: min(abs(spans[i][0]-t),abs(spans[i][1]-t)))
+    byspan={}
+    for it in items:
+        _t=float(it.get('w0') if it.get('w0') is not None else it['t'])
+        i=ev_word_sentence(it.get('word'),spans,_t)
+        if i is None: i=owner(_t)
+        while i<len(spans)-1 and len(spans[i][2] or '')<minlen: i+=1
+        byspan.setdefault(i,[]).append(it)
+    placed=[]
+    for i in sorted(byspan):
+        grp=sorted(byspan[i],key=lambda x:float(x.get('w0') if x.get('w0') is not None else x['t']))
+        t=spans[i][1]
+        if raw: t=ev_quiet_point(raw,t)
+        stop=min(round(t,3),max(0.0,dur-0.05))
+        for j,it in enumerate(grp):
+            it['stop']=stop; it['freeze']=stop
+            it['pause']=0.4 if j==0 else 0.05
+            t=t+it['pause']
+            it['t']=round(t,3)
+            it['play']=round(float(it['dur']),3)
+            it['dur']=round(float(it['dur'])+0.2,3)
+            t=t+it['dur']
+        placed.extend(grp)
+    # v232: keep sentence order, word order inside a sentence - never sort by time,
+    # or a second sound in an early sentence jumps behind a later sentence.
+    return placed
+
+def ev_render_seq(work,src,dur,music,fx,dims=None,timeline=None,segs=None):
+    """The same arrangement the audio path uses: speech runs to the end of the
+    sentence, a 0.4 s pause, the effect plays alone at the audio path's level and
+    fade, then speech carries on. The picture holds still for the pause and the
+    effect, which is the one thing the audio path does not have to do."""
+    items=[]
+    for e in sorted([x for x in (fx or []) if 0<=float(x['t'])<dur], key=lambda x: float(x['t'])):
+        k=e['key']
+        if k not in FX: continue
+        p=e.get('path') or ev_effect_asset(k)
+        if not p: continue
+        _rd=float(FX[k][4])
+        try:
+            _r=subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',p],capture_output=True,text=True,timeout=20)
+            _rv=float((_r.stdout or '').strip())
+            if _rv>0.1: _rd=_rv
+        except Exception: pass
+        if EV_TRIM:
+            try:
+                _tp=_ev_trim(p)
+                if _tp and _tp!=p:
+                    p=_tp
+                    _rv2=float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',p],capture_output=True,text=True,timeout=20).stdout.strip() or 0)
+                    if _rv2>0.05: _rd=_rv2
+            except Exception as e: print('EV_TRIM',k,type(e).__name__)
+        _rep=int(EV_REPEAT.get(k) or 1)
+        if _rep>1:
+            try:
+                _rp=_ev_repeat_file(p,_rep)
+                if _rp and os.path.exists(_rp) and os.path.getsize(_rp)>1000:
+                    p=_rp
+                    _rd=float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',p],capture_output=True,text=True,timeout=20).stdout.strip() or _rd)
+            except Exception as e: print('EV_REPEAT',k,type(e).__name__)
+        items.append({'t':float(e['t']),'key':k,'word':e.get('word'),'w0':e.get('w0'),'w1':e.get('w1'),
+                      'dur':min(_rd,8.0),'gain':float(FX[k][5]),'path':p})
+    if not items: return None
+    spans=ev_sentence_spans(segs,timeline)
+    items=ev_place_effects(items,spans,dur,ev_pcm(src,work))
+    if not items: return None
+    _wc=0
+    for _it in sorted(items,key=lambda x:x['t']):
+        if _it['key'] in ('brd_theeb','wolf'):
+            _k2=('brd_theeb','wolf')[_wc%2]
+            if _k2 in FX:
+                _p2=ev_effect_asset(_k2)
+                if _p2:
+                    _it['key']=_k2; _it['path']=_p2
+                    _it['dur']=min(float(FX[_k2][4]),5.0); _it['gain']=float(FX[_k2][5])
+            _wc+=1
+    W,H=(dims or (1280,720))
+    W=W//2*2; H=H//2*2
+    GAP=0.4; FADE=0.03
+    vparts=[]; aparts=[]; pos=0.0; k=0
+    def venc(args,out):
+        subprocess.run(['ffmpeg','-v','error','-y']+args+['-an','-c:v','libx264','-preset','veryfast','-pix_fmt','yuv420p',
+                        '-r','24','-threads','1','-crf','24',out],capture_output=True,timeout=90,check=True)
+    def aenc(args,out,d):
+        fo=max(0.0,d-FADE)
+        subprocess.run(['ffmpeg','-v','error','-y']+args+['-af','afade=t=in:st=0:d=%.3f,afade=t=out:st=%.3f:d=%.3f'%(FADE,fo,FADE),
+                        '-ac','2','-ar','48000',out],capture_output=True,timeout=90,check=True)
+    def still(tag,t,d):
+        fr=os.path.join(work,'f%d.png'%tag)
+        subprocess.run(['ffmpeg','-v','error','-y','-ss','%.3f'%max(0.0,t-0.04),'-i',src,'-frames:v','1',fr],capture_output=True,timeout=30)
+        v=os.path.join(work,'v%d.mp4'%tag)
+        if os.path.exists(fr) and os.path.getsize(fr)>1000:
+            venc(['-loop','1','-t','%.3f'%d,'-i',fr,'-vf','scale=%d:%d'%(W,H)],v)
+        else:
+            t2=min(max(0.0,t),max(0.0,dur-0.05))
+            venc(['-ss','%.3f'%t2,'-to','%.3f'%min(dur,t2+max(0.05,d)),'-i',src,'-vf','scale=%d:%d'%(W,H)],v)
+        return v
+    def silence(tag,d):
+        a=os.path.join(work,'a%d.wav'%tag)
+        subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','anullsrc=r=48000:cl=stereo','-t','%.3f'%d,
+                        '-ac','2','-ar','48000',a],capture_output=True,timeout=30,check=True)
+        return a
+    for it in items:
+        st=float(it.get('stop',it['t'])); pz=float(it.get('pause',GAP)); fz=float(it.get('freeze',st))
+        if st>pos+0.20:
+            d=st-pos
+            v=os.path.join(work,'v%d.mp4'%k); a=os.path.join(work,'a%d.wav'%k)
+            venc(['-ss','%.3f'%pos,'-to','%.3f'%st,'-i',src],v)
+            aenc(['-ss','%.3f'%pos,'-to','%.3f'%st,'-i',src,'-vn'],a,d)
+            vparts.append(v); aparts.append(a); k+=1
+            pos=st
+        if pz>0.001:
+            vparts.append(still(k,fz,pz)); aparts.append(silence(k,pz)); k+=1
+        v=still(k,fz,it['dur'])
+        a=os.path.join(work,'a%d.wav'%k)
+        boost=''
+        try:
+            _bg=_fxboost(it['path'],it['dur'])
+            if _bg>0.5: boost=',volume=%.1fdB,alimiter=limit=0.9'%_bg
+        except Exception: boost=''
+        subprocess.run(['ffmpeg','-v','error','-y','-i',it['path'],
+                        '-af','atrim=0:%.3f,asetpts=N/SR/TB,afade=t=out:st=%.3f:d=0.5,volume=%.3f%s,apad=whole_dur=%.3f'%(
+                            it['dur'],max(0.0,it['dur']-0.5),it['gain'],boost,it['dur']),
+                        '-t','%.3f'%it['dur'],'-ac','2','-ar','48000',a],capture_output=True,timeout=60,check=True)
+        vparts.append(v); aparts.append(a); k+=1
+    if dur>pos+0.03:
+        d=dur-pos
+        v=os.path.join(work,'v%d.mp4'%k); a=os.path.join(work,'a%d.wav'%k)
+        venc(['-ss','%.3f'%pos,'-to','%.3f'%dur,'-i',src],v)
+        aenc(['-ss','%.3f'%pos,'-to','%.3f'%dur,'-i',src,'-vn'],a,d)
+        vparts.append(v); aparts.append(a); k+=1
+    vl=os.path.join(work,'vlist.txt'); al=os.path.join(work,'alist.txt')
+    open(vl,'w').write(''.join("file '%s'\n"%x for x in vparts))
+    open(al,'w').write(''.join("file '%s'\n"%x for x in aparts))
+    silent=os.path.join(work,'video_only.mp4')
+    subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',vl,'-c','copy',silent],capture_output=True,timeout=120,check=True)
+    mix=os.path.join(work,'audio_all.wav')
+    subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',al,'-c','copy',mix],capture_output=True,timeout=120,check=True)
+    r=subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','default=nw=1:nk=1',silent],capture_output=True,text=True)
+    try: total=float(r.stdout.strip())
+    except Exception: total=dur
+    out=os.path.join(work,'montage-seq.mp4')
+    if music:
+        subprocess.run(['ffmpeg','-v','error','-y','-i',silent,'-i',mix,'-stream_loop','-1','-i',music,
+                        '-filter_complex','[2:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=%.3f[bed];[1:a][bed]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85:level=0[aout]'%_bed_gain(music,-22.0),
+                        '-map','0:v','-map','[aout]','-c:v','copy','-c:a','aac','-b:a','128k','-movflags','+faststart','-shortest',out],
+                       capture_output=True,timeout=150,check=True)
+    else:
+        subprocess.run(['ffmpeg','-v','error','-y','-i',silent,'-i',mix,'-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-b:a','128k','-movflags','+faststart',out],
+                       capture_output=True,timeout=150,check=True)
+    if os.path.getsize(out)>20*1024*1024: raise ValueError('الفيديو الناتج أكبر من حد الإرسال. جرّب نسخة أقصر.')
+    return out
+
+def _ev_trim(path,keep=0.05):
+    """Cut the leading and trailing silence off an effect file, leaving `keep` seconds
+    on each side. The sound itself is untouched."""
+    import hashlib
+    tag=hashlib.md5((str(path)+str(keep)).encode()).hexdigest()[:10]
+    out=os.path.join(MC,'fxtrim_'+tag+'.mp3')
+    if os.path.exists(out) and os.path.getsize(out)>1000: return out
+    os.makedirs(MC,exist_ok=True)
+    af=('silenceremove=start_periods=1:start_silence=%.3f:start_threshold=-45dB,'
+        'areverse,silenceremove=start_periods=1:start_silence=%.3f:start_threshold=-45dB,areverse')%(keep,keep)
+    subprocess.run(['ffmpeg','-v','error','-y','-i',path,'-af',af,'-ac','2','-ar','44100','-b:a','128k',out],
+                   capture_output=True,timeout=60)
+    return out if os.path.exists(out) and os.path.getsize(out)>1000 else path
+
+def _ev_repeat_file(path,n,clip=1.6,gap=0.15):
+    """Same recording played n times in a row, as one effect (a burst)."""
+    import hashlib
+    tag=hashlib.md5((str(path)+str(n)+str(clip)+str(gap)).encode()).hexdigest()[:10]
+    out=os.path.join(MC,'fxrep_'+tag+'.mp3')
+    if os.path.exists(out) and os.path.getsize(out)>1000: return out
+    os.makedirs(MC,exist_ok=True)
+    one=os.path.join(MC,'fxrep_one_'+tag+'.mp3')
+    subprocess.run(['ffmpeg','-v','error','-y','-i',path,'-t','%.3f'%clip,'-ac','2','-ar','44100','-b:a','128k',one],
+                   capture_output=True,timeout=60)
+    sil=os.path.join(MC,'fxrep_gap_'+tag+'.mp3')
+    subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','anullsrc=r=44100:cl=stereo','-t','%.3f'%gap,
+                    '-c:a','libmp3lame','-b:a','128k',sil],capture_output=True,timeout=30)
+    lst=os.path.join(MC,'fxrep_'+tag+'.txt')
+    with open(lst,'w') as f:
+        for i in range(n):
+            f.write("file '%s'\n"%one)
+            if i<n-1: f.write("file '%s'\n"%sil)
+    subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lst,'-c:a','libmp3lame','-b:a','128k',out],
+                   capture_output=True,timeout=60)
+    return out
+
+def _fx_rot_next(k):
+    """Rotate between the files of the same sound across runs, not just inside one video."""
+    try:
+        n=len(FX_VARIANTS.get(k) or [])
+    except Exception:
+        n=0
+    if n<=1: return 0
+    with _FX_ROT_LOCK:
+        try:
+            d=json.load(open(_FX_ROT_FILE,encoding='utf-8'))
+            if not isinstance(d,dict): d={}
+        except Exception:
+            d={}
+        i=int(d.get(k,0))%n
+        d[k]=(i+1)%n
+        try:
+            os.makedirs(MC,exist_ok=True)
+            tmp=_FX_ROT_FILE+'.tmp'
+            json.dump(d,open(tmp,'w',encoding='utf-8'))
+            os.replace(tmp,_FX_ROT_FILE)
+        except Exception:
+            pass
+        return i
+
+def _fx_rot_pick(k,n):
+    if n<=1: return 0
+    with _FX_ROT_LOCK:
+        try:
+            d=json.load(open(_FX_ROT_FILE,encoding='utf-8'))
+            if not isinstance(d,dict): d={}
+        except Exception: d={}
+        i=int(d.get('fam:'+k,0))%n
+        d['fam:'+k]=(i+1)%n
+        try:
+            tmp=_FX_ROT_FILE+'.tmp'; json.dump(d,open(tmp,'w',encoding='utf-8')); os.replace(tmp,_FX_ROT_FILE)
+        except Exception: pass
+        return i
+
+def _ev_override_asset(key):
+    """Editor-only sound choice. The audio path keeps its own table untouched."""
+    src=EV_SRC_OVERRIDE.get(key)
+    if not src: return None
+    out=os.path.join(MC,'evfix_%s.mp3'%key.replace(':','_'))
+    if os.path.exists(out) and os.path.getsize(out)>500: return out
+    try:
+        if src.startswith('brd:'): raw=_brd_file(src[4:])
+        elif src.startswith('fxp:'): raw=_fxp_file(src[4:])
+        elif src.startswith('emb:'): raw=_emb_file(src[4:])
+        else: raw=None
+        if not raw: return None
+        os.makedirs(MC,exist_ok=True)
+        subprocess.run(['ffmpeg','-v','error','-y','-i',raw,'-t','6','-ac','2','-ar','44100','-b:a','128k',out],
+                       capture_output=True,timeout=60,check=True)
+        return out if os.path.getsize(out)>500 else None
+    except Exception as e:
+        print('EV_OVR',key,type(e).__name__)
+        return None
+
+def ev_effect_asset(key):
+    _ov=_ev_override_asset(key)
+    if _ov: return _ov
+    _pin=EV_PIN.get(key)
+    if _pin:
+        try:
+            _p=asset('x',_pin[0],_pin[1])
+            if _p and os.path.exists(_p) and os.path.getsize(_p)>500: return _p
+        except Exception as e: print('EV_PIN',key,type(e).__name__)
+    _fam=[x for x in (EV_ALT_KEYS.get(key) or []) if x in FX]
+    if len(_fam)>1:
+        key=_fam[_fx_rot_pick(key,len(_fam))]
+
+    _n=len(FX_VARIANTS.get(key) or []) or 1
+    _start=_fx_rot_next(key)
+    for _k in range(_n):
+        try:
+            p=asset('x',key,(_start+_k)%_n)
+            if p and os.path.exists(p) and os.path.getsize(p)>500: return p
+        except Exception as e: print('EV_FX_ASSET',key,type(e).__name__)
+    return None
+
+def ev_effects(timeline, mood):
+    """Automatic effects only where the words actually name that sound."""
+    out=[]
+    for _it in timeline:
+        a,b,words=_it[0],_it[1],_it[2]
+        try:
+            ns,idx=_anorm_map(words); hits=_v68_hits(ns,mood)
+        except Exception: hits=[]
+        seen=set(); prev_end=-9.0
+        for s0,e0,k in hits:
+            if k in GENERIC_FX or k not in FX: continue
+            span=_anorm(ns[s0:e0])
+            if k in seen: continue
+            _w=_anorm(ns[s0:e0])
+            if k=='phone' and 'باب' in _w: k='doorbell' if 'doorbell' in FX else 'bell'
+            if k=='knock' and ('كلاكس' in _anorm(words) or 'بوق' in _anorm(words)): continue
+            if k in ('door','fm_door_1') and _w in ('هيفتح','يفتح','تفتح','هتفتح','يفتحوا','فتحت','فتح') and 'باب' not in _anorm(words): continue
+            seen.add(k)
+            pos=idx[s0] if s0<len(idx) else len(words)
+            _wt=getattr(words,'times',())
+            _tok=str(words).split()
+            _cs=[]; _cc=0
+            for _tk in _tok:
+                _pp=str(words).find(_tk,_cc)
+                if _pp<0: _pp=_cc
+                _cs.append(_pp); _cc=_pp+len(_tk)
+            _wi=None
+            if _wt and len(_wt)==len(_tok) and _cs:
+                import bisect as _bs
+                _wi=max(0,min(len(_tok)-1,_bs.bisect_right(_cs,pos)-1))
+                t=max(a,min(float(_wt[_wi][1]),b-0.20))
+            else:
+                t=a+min(1.0,max(0.0,pos/max(1,len(words))))*(b-a)
+            dur=min(float(FX[k][4]),6.0)
+            if _wi is not None and _wi+1<len(_wt):
+                _nxt=float(_wt[_wi+1][1])
+                if _nxt and _nxt>t+0.4: dur=min(dur,max(0.4,_nxt-t-0.2))
+            if t>prev_end: t=max(t,prev_end+0.05)
+            t=min(t,max(a,b-0.05))
+            before=[]
+            gain=min(1.6,max(0.45,float(FX[k][5])*1.4))
+            _w0=_w1=None
+            if _wi is not None:
+                try:
+                    _w0=float(_wt[_wi][1]); _w1=float(_wt[_wi][2])
+                except Exception:
+                    _w0=_w1=None
+            out.append({'t':round(t,3),'key':k,'word':(words[idx[s0]:idx[e0]] if e0<len(idx) else words[idx[s0]:])[:40],
+                        'dur':round(dur,3),'gain':round(gain,3),'w0':_w0,'w1':_w1})
+            prev_end=t+dur
+    # one sound per event: never two sounds for the same thing in one sentence
+    keep=[]
+    for e in out:
+        fam=_ev_family(e['key'])
+        clash=[x for x in keep if x['key'] in fam and abs(x['t']-e['t'])<=6.0]
+        if clash:
+            if e['key'].startswith('brd_') and not clash[0]['key'].startswith('brd_'):
+                keep[keep.index(clash[0])]=e
+            continue
+        keep.append(e)
+    return keep[:24]
+
+_FX_ROT_FILE=os.path.join(MC,'fx_rot.json')
+_FX_ROT_LOCK=threading.Lock()
+EV_SRC_OVERRIDE={'brd_saqr':'brd:nesr.mp3','bug':'fxp:n_bug_2.mp3'}
+EV_SAME_FAMILY=[{'brd_kalb','dog'},{'brd_dofda','frog'},{'bomb','explosion'},{'fm_applause_1','applause'},
+ {'brd_asfour','birds'},{'brd_theeb','wolf'},{'brd_qatta','cat'},
+ {'brd_qitta','cat'},{'brd_baqara','cow'},{'brd_kharoof','sheep'},{'brd_farkha','hen'},{'brd_arnab','rabbit'},
+ {'brd_batta','duck'},{'brd_ghurab','crow'},{'brd_saqr','falcon'},{'brd_birds_mix','birds'}]
+def _ev_family(k):
+    for f in EV_SAME_FAMILY:
+        if k in f: return f
+    return {k}
+EV_TRIM=True
+EV_REPEAT={}
+EV_PIN={'gun_auto':('heavy_gun',4),'shotgun':('shotgun_192',0)}
+EV_ALT_KEYS={'brd_baqara':['brd_baqara','cow'],'brd_kharoof':['brd_kharoof','sheep'],
+ 'brd_farkha':['brd_farkha','rooster'],'brd_batta':['brd_batta','duck'],'brd_arnab':['brd_arnab','rabbit'],
+ 'brd_kalb':['brd_kalb','dog'],'brd_qitta':['brd_qitta','cat'],'brd_ghurab':['brd_ghurab','crow'],
+ 'brd_saqr':['brd_saqr','hawk'],'brd_asfour':['brd_asfour','birds'],'brd_theeb':['brd_theeb','wolf']}
+def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,dims=None,stickers=None,segs=None):
     source=['-threads','1','-protocol_whitelist','file,pipe','-format_whitelist',ED_VIDEO_FORMATS,'-i',src]
     ch=os.path.join(work,'chapters.txt'); ev_chapters(ch,timeline)
     fx=[e for e in (fx or []) if 0<=e['t']<dur]
@@ -6962,6 +7370,12 @@ def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,di
     for e in fx:
         p=ev_effect_asset(e['key'])
         if p: e['path']=p; paths.append(e)
+    if paths and not overlay and not stickers:
+        try:
+            _seq=ev_render_seq(work,src,dur,music,fx,dims,timeline,segs)
+        except Exception as _es:
+            print('EV_SEQ_ERR',type(_es).__name__,str(_es)[:120]); _seq=None
+        if _seq: return _seq,''
     a=source.copy(); idx=1; midx=None
     if music:
         a+=['-stream_loop','-1','-i',music]; midx=idx; idx+=1
@@ -7163,7 +7577,8 @@ def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
             fxs=ev_effects(timeline,mood) if timeline else []
             ov=ed_overlay_spec(text)
             stk=[x for x in [ed_sticker_spec(text,dur)] if x]
-            out,cuts=ev_render(d,src,dur,timeline,track,has_audio=has_audio,fx=fxs,overlay=ov,dims=(sw,sh),stickers=stk)
+            _segs=(segs if 'segs' in locals() else None)
+            out,cuts=ev_render(d,src,dur,timeline,track,has_audio=has_audio,fx=fxs,overlay=ov,dims=(sw,sh),stickers=stk,segs=_segs)
             caption='ضفت موسيقى من غير قص. الصوت الأصلي محفوظ لو موجود.' if bed_only else 'الفيديو بعد التقسيم على الكلام. الصوت الأصلي محفوظ.'
             result=vd_send_file(chat,out,'video',caption,mid,stream_only=True)
             if not result.get('ok'):

@@ -2971,6 +2971,20 @@ FX['brd_birds_generic'][7]='طيور (عام) — تسجيل مختلط من ع�
 for _k,_v in FX.items():
     for _a in _v[1]:
         FXALIAS[_a.lower()]=_k; FXALIAS[_anorm(_a).lower()]=_k
+# generic bird/forest entries are pulled until the recordings are verified by ear
+for _k in list(FX):
+    _v=FX[_k]
+    _blob=_anorm(' '.join([str(_v[0])]+[str(_x) for _x in _v[1]]))
+    if _k in ('birds','brd_birds_generic','brd_forest_generic','forest','birdsong') or ('طيور' in _blob and 'عام' in _blob):
+        FX.pop(_k,None)
+for _k in list(FX_VARIANTS):
+    if _k not in FX: FX_VARIANTS.pop(_k,None)
+_AFX_STEMS[:]=[(_k,_w) for _k,_w in _AFX_STEMS if _k in FX]
+print('GENERIC_BIRDS_PULLED left=%d'%len(FX))
+FXALIAS.clear()
+for _k,_v in FX.items():
+    for _a in _v[1]:
+        FXALIAS[_a.lower()]=_k; FXALIAS[_anorm(_a).lower()]=_k
 # ================= end v200 =================
 
 def _v68_build():

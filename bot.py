@@ -4048,7 +4048,7 @@ def ai_say(chat_id, uid, mid, reply):
     tg("sendMessage", chat_id=chat_id, text="ViSCO-Ai كمان مش متاح دلوقتي، دي إجابة جيمناي مكتوبة:\\n\\n" + reply, reply_to_message_id=mid)
 
 def ai_menu_kb():
-    return {"inline_keyboard":[[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"تعديل فيديو","callback_data":"avd"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
+    return {"inline_keyboard":[[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"المحرر الذكي","callback_data":"ed:on"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"تعديل فيديو","callback_data":"avd"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
 def ai_stop_kb():
     return {"inline_keyboard":[[{"text":"تغيير صوت الدردشة","callback_data":"avm"}],[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}
 def ai_on(uid):
@@ -4126,7 +4126,7 @@ def img_worker():
     while True:
         job = IMG_Q.get()
         try:
-            chat_id, uid, mid, prompt = job
+            chat_id, uid, mid, prompt, editor_sid = job
             data = None; why = None
             for attempt in range(3):
                 wait = IMG_STATE["next_ok"] - time.time()
@@ -4140,6 +4140,7 @@ def img_worker():
                 IMG_STATE["pending"].pop(uid, None)
             if data:
                 r = tg_photo(chat_id, data, "الصورة اتولدت بـ Pollinations (مجاني). مقاسها 768 بكسل وعليها علامة pollinations.ai.", mid)
+                ed_image_done(uid, chat_id, mid, editor_sid, r)
                 if not r.get("ok"): tg("sendMessage", chat_id=chat_id, text="الصورة اتولدت بس ما قدرتش أبعتها، جرب تاني.", reply_to_message_id=mid)
             elif why == "blocked":
                 tg("sendMessage", chat_id=chat_id, text="الخدمة رفضت الوصف ده. جرب وصف تاني.", reply_to_message_id=mid)
@@ -4174,7 +4175,7 @@ def img_translate(keys, prompt):
                 except Exception:
                     break
     return None
-def img_handle(chat_id, uid, mid, text=None, voice=None):
+def img_handle(chat_id, uid, mid, text=None, voice=None, editor_sid=None):
     s = st(uid)
     prompt = text
     if voice is not None:
@@ -4215,7 +4216,7 @@ def img_handle(chat_id, uid, mid, text=None, voice=None):
         print("IMGTR ok=%s" % bool(_en))
         if _en: shown = _en
         else: tg("sendMessage", chat_id=chat_id, text="ملحوظة: الخدمة بتفهم الإنجليزي أحسن، وما قدرتش أترجم الوصف (محتاج مفتاح Gemini من /keys)، فالنتيجة ممكن تكون أضعف.", reply_to_message_id=mid)
-    IMG_Q.put((chat_id, uid, mid, shown))
+    IMG_Q.put((chat_id, uid, mid, shown, editor_sid))
     if eta > 8:
         tg("sendMessage", chat_id=chat_id, text=("استلمت الوصف. في %d طلب قبلك، فالصورة هتتأخر حوالي %d ثانية بسبب حد الخدمة المجانية." % (ahead, int(eta) + 10)) if ahead else ("استلمت الوصف. الصورة هتتأخر حوالي %d ثانية بسبب حد الخدمة المجانية (صورة كل 45 ثانية)." % (int(eta) + 10)), reply_to_message_id=mid)
     else:
@@ -5659,10 +5660,10 @@ def vd_receive(chat_id, uid, mid, m):
     st(uid)["aivd_at"] = time.time()
     VD_CTX[uid] = {"fid": fid, "size": size, "dur": dur, "at": time.time(), "await": None}
     tg("sendMessage", chat_id=chat_id, text="استلمت الفيديو. اختار اللي عايزه:", reply_markup=vd_ops_kb(), reply_to_message_id=mid)
-def _tg_stream_upload(method, head, field, fn, ctype, path):
+def _tg_stream_upload(method, head, field, fn, ctype, path, boundary):
     """upload a file to Telegram by streaming it from disk (no whole-file read, no double copy)"""
     import http.client as _hc
-    b = uuid.uuid4().hex
+    b = boundary
     hb = b"".join(head)
     hb += ('--%s\r\nContent-Disposition: form-data; name="%s"; filename="%s"\r\nContent-Type: %s\r\n\r\n' % (b, field, fn, ctype)).encode()
     tail = ('\r\n--%s--\r\n' % b).encode()
@@ -5686,7 +5687,7 @@ def _tg_stream_upload(method, head, field, fn, ctype, path):
         except Exception: pass
     return json.loads(body.decode("utf-8", "replace"))
 
-def vd_send_file(chat_id, path, kind, caption, reply_to):
+def vd_send_file(chat_id, path, kind, caption, reply_to, stream_only=False):
     b = uuid.uuid4().hex
     field, method, ctype = {"video": ("video", "sendVideo", "video/mp4"), "audio": ("audio", "sendAudio", "audio/mpeg")}[kind]
     head = []
@@ -5694,8 +5695,10 @@ def vd_send_file(chat_id, path, kind, caption, reply_to):
     f("chat_id", chat_id); f("caption", caption); f("reply_to_message_id", reply_to); f("allow_sending_without_reply", "true")
     if kind == "video": f("supports_streaming", "true")
     fn = "edited.mp4" if kind == "video" else "audio.mp3"
-    try: return _tg_stream_upload(method, head, field, fn, ctype, path)
-    except Exception as _se: print("VD_STREAM_FALLBACK", repr(_se)[:160])
+    try: return _tg_stream_upload(method, head, field, fn, ctype, path, b)
+    except Exception as _se:
+        if stream_only: return {"ok": False}
+        print("VD_STREAM_FALLBACK", type(_se).__name__)
     data = open(path, "rb").read()
     body = b"".join(head) + (f'--{b}\r\nContent-Disposition: form-data; name="{field}"; filename="{fn}"\r\nContent-Type: {ctype}\r\n\r\n').encode() + data + f"\r\n--{b}--\r\n".encode()
     r = urllib.request.Request(API + method, body, {"Content-Type": f"multipart/form-data; boundary={b}"})
@@ -5990,6 +5993,310 @@ def queue_text(chat_id, uid, text, mid):
         speak(e["chat"], uid, "\n".join(e["parts"]), e["mid"])
     threading.Thread(target=fire, daemon=True).start()
 
+# ---- Smart Editor: bounded private-chat sessions and single rendering worker ----
+ED_LOCK = threading.RLock()
+ED_SEM = threading.BoundedSemaphore(1)
+ED_CTX = {}
+ED_TTL = 1800
+ED_MB = 10 * 1024 * 1024
+ED_MAX = 6
+ED_AUDIO_FORMATS = 'aac,aiff,amr,flac,matroska,webm,mov,m4a,mp4,3gp,3g2,mj2,mp3,ogg,wav,asf'
+ED_HELP = ('المحرر الذكي. ابعت صور وقل «حوّل الصور لفيديو، كل صورة ٣ ثواني، بانتقال تدريجي». '
+           'ممكن تحدد مدد مختلفة، مثلاً «مدة كل صورة: ٢، ٤، ٣ ثواني»، أو تقول «انتقال مباشر».\n'
+           'اكتب «أنشئ صورة» وبعدها الوصف، أو «أنشئ موسيقى هادية» للموسيقى المؤقتة المصنوعة بالكود، مش بالذكاء الاصطناعي. '
+           'ابعت مقطع صوتي وقل «حوّل الصوت لفيديو». الفيديو يطلع بموجة صوت، أو اطلب صورة ثابتة.\n'
+           'الحد: ٦ صور، ١٠ ميجا للملف، والصوت لحد ٩٠ ثانية. الصور والصوت بيتحفظوا مؤقتاً في الجلسة.')
+
+def ed_kb():
+    return {'inline_keyboard':[[{'text':'قول طلبك بصوتك','callback_data':'ed:voice'}],
+                               [{'text':'ابدأ من جديد','callback_data':'ed:reset'},{'text':'اقفل المحرر','callback_data':'ed:off'}]]}
+
+def ed_session(uid, chat=None):
+    with ED_LOCK:
+        now=time.monotonic()
+        for k in list(ED_CTX):
+            if now-ED_CTX[k]['at']>ED_TTL: ED_CTX.pop(k,None)
+        c=ED_CTX.get(uid)
+        return c if c and (chat is None or c['chat']==chat) else None
+
+def ed_start(uid,chat):
+    ai_stop(uid)
+    with ED_LOCK:
+        ed_session(uid)
+        if len(ED_CTX)>=150 and uid not in ED_CTX:
+            ED_CTX.pop(min(ED_CTX,key=lambda k:ED_CTX[k]['at']),None)
+        ED_CTX[uid]={'at':time.monotonic(),'chat':chat,'id':uuid.uuid4().hex,'photos':{},'audio':None,'music':None,'voice':False}
+
+def ed_say(chat,mid,text):
+    tg('sendMessage',chat_id=chat,text=text,reply_to_message_id=mid,allow_sending_without_reply=True,reply_markup=ed_kb())
+
+def ed_normal(s):
+    return _anorm(s).translate(str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹٫','01234567890123456789.')).strip()
+
+def ed_intent(text):
+    n=ed_normal(text)
+    make=bool(re.search(r'انش[ئي]|ولد|توليد|اعمل|صمم|generate|create',n))
+    if re.search(r'منتج[هة]|مونتاج|مؤثرات حسب|music only.*video',n) and not re.search(r'صور|صوت لفيديو',n): return 'edit'
+    if make and re.search(r'\bصور[هة]?\b|\bimage\b',n) and not re.search(r'فيديو|video',n): return 'image'
+    if make and re.search(r'موسيقي|موسيقى|موسيقا|music',n) and not re.search(r'فيديو|video',n): return 'music'
+    if re.search(r'فيديو|video',n):
+        if re.search(r'صوت|تسجيل|audio',n) and not re.search(r'الصور|صور.*فيديو',n): return 'audio'
+        if re.search(r'حول|حوله|ركب|اعمل|انش|طلع|فيديو من|convert|make|render',n): return 'render'
+    return 'help'
+
+def ed_duration(t,count):
+    n=ed_normal(t)
+    m=re.search(r'(?:مده كل صوره|مدد الصور|كل صوره|للصوره الواحده)\s*[:=]?\s*(\d+(?:\.\d+)?(?:\s*[,، و]+\s*\d+(?:\.\d+)?)*)',n)
+    arr=[float(v) for v in re.findall(r'\d+(?:\.\d+)?',m[1])] if m else [3.0]
+    if len(arr)==1: arr*=count
+    if len(arr)!=count or any(not 1<=x<=10 for x in arr):
+        raise ValueError('اكتب مدة واحدة لكل الصور أو مدة لكل صورة بالترتيب، من ثانية لـ١٠ ثواني.')
+    return arr
+
+def ed_caption(t):
+    n=ed_normal(t)
+    return ('cut' if re.search(r'من غير انتقال|بدون انتقال|انتقال مباشر|\bcut\b',n) else 'fade',
+            not bool(re.search(r'من غير موسي|بدون موسي|بلا موسي|مش عايز موسي|no music|بدون صوت',n)),
+            bool(re.search(r'صوره ثابته|غلاف|static cover',n)))
+
+def ed_media(m):
+    if m.get('photo'): return 'image',m['photo'][-1]
+    for k in ('audio','voice'):
+        if m.get(k): return 'audio',m[k]
+    d=m.get('document') or {}; typ=(d.get('mime_type') or '').lower()
+    suffix=os.path.splitext(d.get('file_name') or '')[1].lower()
+    if typ.startswith('image/') or suffix in ('.jpg','.jpeg','.png','.webp','.heic','.avif','.bmp','.tif','.tiff'): return 'image',d
+    if typ.startswith('audio/') or suffix in ('.mp3','.m4a','.aac','.flac','.wav','.opus','.ogg','.oga','.aif','.aiff','.amr','.wma'): return 'audio',d
+    return None,None
+
+def ed_download(m,path):
+    r=tg('getFile',file_id=m['file_id']); info=r.get('result') or {}
+    f=info.get('file_path','')
+    if not f or int(info.get('file_size') or 0)>ED_MB or not re.fullmatch(r'[a-zA-Z0-9_./-]+',f) or '..' in f.split('/'):
+        raise ValueError('ما قدرتش أنزل الملف، أو حجمه أكبر من ١٠ ميجا.')
+    url='https://api.telegram.org/file/bot'+TOKEN+'/'+f
+    try:
+        # Prevent redirects from moving the credential in the request to another host.
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self,*a,**k): return None
+        with urllib.request.build_opener(NoRedirect()).open(url,timeout=25) as src, open(path,'wb') as dst:
+            start=time.monotonic(); total=0
+            while True:
+                b=src.read(65536)
+                if not b: break
+                total+=len(b)
+                if total>ED_MB or time.monotonic()-start>35: raise ValueError
+                dst.write(b)
+            if not total: raise ValueError
+    except Exception:
+        raise ValueError('تعذر تنزيل الملف في حدود الحجم والوقت. ابعت ملف أصغر وحاول تاني.') from None
+
+def ed_fit_pic(src,out):
+    from PIL import Image, ImageOps
+    try:
+        with Image.open(src) as img:
+            if img.width*img.height>12_000_000: raise ValueError
+            small=ImageOps.exif_transpose(img)
+            small.thumbnail((720,1280),Image.Resampling.LANCZOS)
+            bg=Image.new('RGB',(720,1280),(16,24,32))
+            point=((720-small.width)//2,(1280-small.height)//2)
+            if small.mode=='RGBA': bg.paste(small,point,small.getchannel('A'))
+            else: bg.paste(small.convert('RGB'),point)
+            bg.save(out,'JPEG',quality=91)
+    except Exception:
+        raise ValueError('الصورة مش مقروءة أو دقتها أكبر من ١٢ ميجابيكسل. جرّب JPEG أو PNG أصغر.') from None
+
+def ed_ff(args,seconds=60):
+    try:
+        subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-filter_threads','1','-filter_complex_threads','1']+args,
+                       check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=seconds)
+    except (subprocess.CalledProcessError,subprocess.TimeoutExpired):
+        raise ValueError('ما قدرتش أعالج الملف في الوقت المتاح أو الصيغة مش مدعومة. جرّب ملف أصغر أو صيغة تانية.') from None
+
+def ed_audio_probe(path):
+    try:
+        r=subprocess.run(['ffprobe','-v','error','-protocol_whitelist','file,pipe','-format_whitelist',ED_AUDIO_FORMATS,
+                          '-select_streams','a:0','-show_entries','stream=codec_type:format=duration','-of','json',path],
+                         check=True,capture_output=True,timeout=12)
+        d=json.loads(r.stdout); dur=float(d['format']['duration'])
+        if d['streams'] and 0.2<=dur<=90.01: return dur
+    except Exception: pass
+    raise ValueError('الصوت لازم يكون ملف مدعوم من ٠٫٢ لـ٩٠ ثانية. جرّب MP3 أو WAV أو OGG.')
+
+def ed_music(path,prompt,seconds):
+    import math, struct, wave
+    n=22050; tone=(293.66,311.13,369.99,392.,440.,466.16,440.,392.); seed=int(hashlib.sha256(prompt.encode()).hexdigest()[:4],16)
+    fast=bool(re.search(r'سريع|حماس|upbeat|energetic',ed_normal(prompt))); beat=.38 if fast else .72
+    def sin(x): return math.sin(2*math.pi*x)
+    with wave.open(path,'wb') as w:
+        w.setparams((1,2,n,0,'NONE','not compressed'))
+        for offset in range(0,int(n*seconds),2048):
+            buf=bytearray()
+            for i in range(offset,min(offset+2048,int(n*seconds))):
+                t=i/n; k=int(t/beat); d=t-k*beat; f=tone[(k+seed)%len(tone)]
+                a=min(1,d*150)*math.exp(-5*d)*(.24*sin(f*d)+.064*sin(2*f*d)+.035*sin(3*f*d))
+                a+=.052*sin(t*146.83)+.017*sin(t*220)+.062*math.exp(-26*d)*sin(d*74)
+                a*=max(0,min(1,t/.09,(seconds-t)/.7)); buf+=struct.pack('<h',int(32767*a))
+            w.writeframesraw(buf)
+
+def ed_render(work,pics,ds,transition,audio=None,cover=None,music=None):
+    out=os.path.join(work,'editor.mp4')
+    enc=['-an','-c:v','libx264','-threads','1','-preset','ultrafast','-crf','25','-pix_fmt','yuv420p','-r','24']
+    if pics:
+        segments=[]
+        for i,(pic,d) in enumerate(zip(pics,ds)):
+            frame=os.path.join(work,'frame%d.jpg'%i); ed_fit_pic(pic,frame)
+            seg='part%d.mp4'%i; segments.append(seg)
+            filters=[]
+            if transition=='fade':
+                if i: filters.append('fade=t=in:st=0:d=0.30')
+                if i+1<len(pics): filters.append('fade=t=out:st=%.3f:d=0.30'%(d-.30))
+            ed_ff(['-loop','1','-framerate','24','-i',frame,'-t',str(d)]+(['-vf',','.join(filters)] if filters else [])+enc+[os.path.join(work,seg)],30)
+        concat=os.path.join(work,'concat.txt')
+        with open(concat,'w',encoding='ascii') as f: f.writelines('file '+v+'\n' for v in segments)
+        base=['-f','concat','-safe','1','-i',concat]; dur=sum(ds)
+        if audio:
+            ed_audio_probe(audio)
+        if music and not audio:
+            audio=os.path.join(work,'bed.wav'); ed_music(audio,music,dur)
+        if audio:
+            base+=['-protocol_whitelist','file,pipe','-format_whitelist',ED_AUDIO_FORMATS,'-i',audio,'-map','0:v:0','-map','1:a:0','-af','apad,afade=t=out:st=%.3f:d=0.60'%max(0,dur-.6),'-t',str(dur),'-c:a','aac','-b:a','128k']
+        else: base+=['-map','0:v:0']
+        ed_ff(base+['-c:v','copy','-movflags','+faststart',out])
+    else:
+        dur=ed_audio_probe(audio)
+        inp=['-protocol_whitelist','file,pipe','-format_whitelist',ED_AUDIO_FORMATS,'-i',audio]
+        if cover:
+            frame=os.path.join(work,'cover.jpg'); ed_fit_pic(cover,frame)
+            args=['-loop','1','-framerate','24','-i',frame]+inp+['-map','0:v:0','-map','1:a:0','-c:v','libx264','-threads','1','-preset','ultrafast','-crf','29']
+        else:
+            args=inp+['-filter_complex','[0:a:0]showwaves=s=480x160:mode=cline:rate=24:colors=0x66CCFF,format=yuv420p,pad=480:854:0:347:color=0x101820[v]','-map','[v]','-map','0:a:0','-c:v','libx264','-threads','1','-preset','veryfast','-crf','31','-maxrate','800k','-bufsize','1600k']
+        ed_ff(args+['-r','24','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-t',str(dur),'-movflags','+faststart',out],90)
+    if not 1000<os.path.getsize(out)<=20*1024*1024:
+        raise ValueError('حجم الفيديو الناتج كبير. قلّل عدد الصور أو مدة الفيديو وحاول تاني.')
+    return out
+
+def ed_job(chat,uid,mid,photos,ds,transition,source,cover,music):
+    try:
+        with tempfile.TemporaryDirectory(prefix='smartedit-') as work:
+            pics=[]
+            for i,p in enumerate(photos):
+                path=os.path.join(work,'in%d'%i); ed_download(p,path); pics.append(path)
+            a=None
+            if source:
+                a=os.path.join(work,'audio.in'); ed_download(source,a)
+            v=None
+            if cover:
+                v=os.path.join(work,'cover.in'); ed_download(cover,v)
+            out=ed_render(work,pics,ds,transition,a,v,music)
+            cap='الفيديو جاهز من المحرر الذكي.'
+            if music and not source: cap+=' الموسيقى معمولة بالكود، مش بالذكاء الاصطناعي.'
+            r=vd_send_file(chat,out,'video',cap,mid,stream_only=True)
+            if not r.get('ok'): ed_say(chat,mid,'الفيديو اتعمل، بس تليجرام ما قدرش يستلمه. جرّب بعد شوية.')
+    except ValueError as e: ed_say(chat,mid,str(e))
+    except Exception as e:
+        print('ED_RENDER_ERR',type(e).__name__)
+        ed_say(chat,mid,'حصل خطأ أثناء المونتاج. جرّب تاني بملفات أصغر.')
+    finally: ED_SEM.release()
+
+def ed_voice_req(chat,uid,mid,voice,sid):
+    try:
+        with tempfile.TemporaryDirectory(prefix='smartedit-') as work:
+            src=os.path.join(work,'voice.in'); mp=os.path.join(work,'voice.mp3')
+            ed_download(voice,src)
+            ed_ff(['-protocol_whitelist','file,pipe','-format_whitelist',ED_AUDIO_FORMATS,'-i',src,'-vn','-ac','1','-ar','16000','-b:a','48k','-t','25',mp],20)
+            with open(mp,'rb') as f: txt,_,_,_=tl_transcribe(uid,f.read())
+    except Exception:
+        ed_say(chat,mid,'ما قدرتش أفهم الطلب الصوتي. اكتبه نص أو تأكد من مفتاح Groq أو Gemini.'); return
+    finally: ED_SEM.release()
+    c=ed_session(uid,chat)
+    if c and c['id']==sid: ed_route(chat,uid,mid,txt,c)
+
+def ed_make_music(chat,uid,mid,text,sid):
+    try:
+        with tempfile.TemporaryDirectory(prefix='smartedit-') as work:
+            wav=os.path.join(work,'music.wav'); mp=os.path.join(work,'music.mp3')
+            ed_music(wav,text,10); ed_ff(['-i',wav,'-c:a','libmp3lame','-b:a','96k',mp],18)
+            c=ed_session(uid,chat)
+            if not c or c['id']!=sid: return
+            r=vd_send_file(chat,mp,'audio','موسيقى مؤقتة معمولة بالكود (مش AI). هتستخدم في الفيديو لما تقول «حوّل الصور لفيديو».',mid,stream_only=True)
+            if not r.get('ok'): ed_say(chat,mid,'جهزت الموسيقى لكن تليجرام ما قدرش يبعتها.'); return
+            # Keep the exact exported version by Telegram file ID.
+            a=(r.get('result') or {}).get('audio')
+            if a:
+                with ED_LOCK:
+                    if ED_CTX.get(uid) is c: c['music']=a
+    except Exception as e:
+        print('ED_MUSIC_ERR',type(e).__name__); ed_say(chat,mid,'ما قدرتش أجهز الموسيقى المؤقتة. جرّب تاني.')
+    finally: ED_SEM.release()
+
+def ed_image_done(uid,chat,mid,sid,r):
+    if not sid or not r.get('ok'): return
+    p=(r.get('result') or {}).get('photo') or []
+    with ED_LOCK:
+        c=ed_session(uid,chat)
+        if c and c['id']==sid and p and len(c['photos'])<ED_MAX: c['photos'][mid]=p[-1]
+
+def ed_route(chat,uid,mid,text,c):
+    i=ed_intent(text); transition,music_ok,want_cover=ed_caption(text)
+    if i=='image':
+        p=re.sub(r'^.*?\b(?:صور[ةه]|image)\b\s*[:،]?\s*','',text,count=1,flags=re.I).strip()
+        if len(p)<3 or p==text: ed_say(chat,mid,'اكتب مثلاً «أنشئ صورة: مركب شراعي على النيل وقت الغروب».'); return
+        with ED_LOCK: full=len(c['photos'])>=ED_MAX
+        if full: ed_say(chat,mid,'الجلسة فيها ٦ صور. اعمل فيديو أو ابدأ جلسة جديدة عشان تضيف صور.'); return
+        img_handle(chat,uid,mid,text=p,editor_sid=c['id']); return
+    if i=='music':
+        if not ED_SEM.acquire(blocking=False): ed_say(chat,mid,'المحرر مشغول دلوقتي. جرّب بعد شوية.'); return
+        threading.Thread(target=ed_make_music,args=(chat,uid,mid,text,c['id']),daemon=True).start(); return
+    if i=='edit': ed_say(chat,mid,'المونتاج التلقائي لفيديو موجود لسه مش متاح. المرحلة دي بتحوّل الصور أو الصوت لفيديو.'); return
+    if i not in ('render','audio'): ed_say(chat,mid,ED_HELP); return
+    with ED_LOCK:
+        if ED_CTX.get(uid) is not c: return
+        ps=[p for _,p in sorted(c['photos'].items())]; a=c['audio']; bed=c['music']
+    if i=='audio' or (not ps and a):
+        if not a: ed_say(chat,mid,'ابعت المقطع الصوتي الأول.'); return
+        if want_cover and not ps: ed_say(chat,mid,'ابعت صورة الغلاف الأول، أو اطلب الفيديو بموجة الصوت.'); return
+        args=(chat,uid,mid,[],[],'cut',a,ps[-1] if want_cover else None,None)
+    else:
+        if not ps: ed_say(chat,mid,'ابعت صورة واحدة على الأقل، أو اطلب توليد صورة الأول.'); return
+        try: ds=ed_duration(text,len(ps))
+        except ValueError as e: ed_say(chat,mid,str(e)); return
+        bed=(a if re.search(r'الصوت|التسجيل|audio',ed_normal(text)) and a else bed) if music_ok else None
+        args=(chat,uid,mid,ps,ds,transition,bed,None,None)
+    if not ED_SEM.acquire(blocking=False): ed_say(chat,mid,'المحرر مشغول دلوقتي. جرّب بعد شوية.'); return
+    threading.Thread(target=ed_job,args=args,daemon=True).start()
+    ed_say(chat,mid,'بدأت أعمل الفيديو. هبعته هنا لما يخلص.')
+
+def ed_handle(m,c):
+    chat=m['chat']['id']; uid=m['from']['id']; mid=m['message_id']
+    text=m.get('text') or m.get('caption') or ''
+    kind,f=ed_media(m)
+    if (not kind and not text) or len(text)>2500:
+        ed_say(chat,mid,'ابعت صور أو ملف صوتي أو اكتب طلب قصير.'); return
+    vc=False; error=None; size=0
+    with ED_LOCK:
+        if ED_CTX.get(uid) is not c: return
+        c['at']=time.monotonic()
+        if f:
+            if int(f.get('file_size') or 0)>ED_MB: error='الملف أكبر من ١٠ ميجا.'
+            elif kind=='image':
+                if len(c['photos'])>=ED_MAX and mid not in c['photos']: error='وصلت لحد ٦ صور. اعمل فيديو أو ابدأ من جديد.'
+                else: c['photos'][mid]=f; size=len(c['photos'])
+            elif m.get('voice') and c['voice']:
+                c['voice']=False; vc=True
+                if (f.get('duration') or 0)>25: error='الطلب الصوتي لازم يكون ٢٥ ثانية أو أقل.'
+                elif not (ukey(uid,'q') or ukey(uid,'g')): error='الطلب الصوتي محتاج مفتاح Groq أو Gemini من /keys. تقدر تكتبه نص.'
+            else: c['audio']=f
+    if error: ed_say(chat,mid,error); return
+    if vc:
+        if limited(uid): ed_say(chat,mid,'استنى شوية وجرب تاني.'); return
+        if not ED_SEM.acquire(blocking=False): ed_say(chat,mid,'المحرر مشغول. جرّب بعد شوية.'); return
+        threading.Thread(target=ed_voice_req,args=(chat,uid,mid,f,c['id']),daemon=True).start(); return
+    if text: ed_route(chat,uid,mid,text,c); return
+    if kind=='image': ed_say(chat,mid,'استلمت صورة رقم %d. ابعت الباقي أو قل «حوّل الصور لفيديو».'%size)
+    if kind=='audio': ed_say(chat,mid,'استلمت الصوت. قل «حوّل الصوت لفيديو» أو «حوّل الصور لفيديو بالمقطع الصوتي».')
+
+
 def on_message(m):
     chat_id = m["chat"]["id"]; uid = m["from"]["id"]; mid = m["message_id"]
     if m["chat"].get("type") != "private": return
@@ -6001,6 +6308,17 @@ def on_message(m):
     if not maint_ok(uid):
         tg("sendMessage", chat_id=chat_id, text=MAINT_TEXT, reply_to_message_id=mid); return
     text = m.get("text")
+    _editor = ed_session(uid,chat_id)
+    if _editor:
+        _t = (text or "").strip()
+        if _t.startswith(("/stop", "/start", "/cancel", "/الغاء", "/video")):
+            with ED_LOCK: ED_CTX.pop(uid,None)
+        elif not _t.startswith("/"):
+            if CHANNELS:
+                _ok = is_member(uid)
+                if _ok is False: gate_msg(chat_id); return
+                if _ok is None: return
+            ed_handle(m,_editor); return
     doc = m.get("document")
     if not text and doc and doc_kind(doc):
         if doc.get("file_size", 0) > 15000000:
@@ -6262,6 +6580,22 @@ def on_cb(q):
     if CHANNELS and not is_member(uid):
         tg("answerCallbackQuery", callback_query_id=q["id"], text="اشترك في القناة الأول", show_alert=True); return
     tg("answerCallbackQuery", callback_query_id=q["id"])
+    if d.startswith("ed:"):
+        if q["message"]["chat"].get("type") != "private": return
+        _mid=q["message"]["message_id"]
+        if d in ("ed:on","ed:reset"):
+            ed_start(uid,chat_id); ed_say(chat_id,_mid,ED_HELP)
+        elif d=="ed:off":
+            with ED_LOCK: ED_CTX.pop(uid,None)
+            tg("sendMessage",chat_id=chat_id,text="قفلت المحرر الذكي.",reply_markup=ai_menu_kb())
+        elif d=="ed:voice":
+            with ED_LOCK:
+                _c=ed_session(uid,chat_id)
+                if _c: _c["voice"]=True; _c["at"]=time.monotonic()
+            ed_say(chat_id,_mid,"ابعت طلب صوتي لحد ٢٥ ثانية." if _c else "افتح المحرر الذكي من قسم الذكاء الاصطناعي الأول.")
+        return
+    if d in ("aii","aim","aid","aitx","aitl","aicr","avd","aic","lp:0"):
+        with ED_LOCK: ED_CTX.pop(uid,None)
     if d == "ai":
         tg("sendMessage", chat_id=chat_id, text=AI_MENU_TEXT, reply_markup=ai_menu_kb()); return
     if d == "gm":
@@ -6825,32 +7159,6 @@ class H(BaseHTTPRequestHandler):
             _obm = json.dumps(_st, ensure_ascii=False).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(_obm))); self.end_headers(); self.wfile.write(_obm); return
-        if self.path.startswith("/musgen"):
-            import hashlib as _hmg, urllib.parse as _umg, struct as _smg
-            _kmg = self.headers.get("X-Batch-Key", "") or ""
-            if not BATCH_KEY_SHA or _hmg.sha256(_kmg.encode()).hexdigest() != BATCH_KEY_SHA:
-                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
-            _qmg = _umg.parse_qs(_umg.urlparse(self.path).query)
-            _pmg = (_qmg.get("p") or [""])[0][:300]
-            try: _smg_s = float((_qmg.get("s") or ["8"])[0])
-            except Exception: _smg_s = 8.0
-            try:
-                _body = None; _mime = "audio/mpeg"; _errs = []
-                for _mdl in ("lyria-3-clip-preview", "lyria-3.5"):
-                    for _kk in (GKEYS or [""]):
-                        try:
-                            _body, _mime = _lyria_gen(_pmg, model=_mdl, key=_kk)
-                            if _body: break
-                        except Exception as _eg:
-                            _errs.append("%s:%s" % (_mdl, str(_eg)[:80])); continue
-                    if _body: break
-                if not _body: raise RuntimeError("all_failed " + " | ".join(_errs[-3:]))
-                self.send_response(200); self.send_header("Content-Type", _mime or "audio/mpeg")
-                self.send_header("Content-Length", str(len(_body))); self.end_headers(); self.wfile.write(_body); return
-            except Exception as _emg:
-                _ob = json.dumps({"error": str(_emg)[:200], "diag": _MUS_DIAG}, ensure_ascii=False).encode()
-                self.send_response(500); self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
         if self.path.startswith("/fxtest"):
             import hashlib as _hf3, urllib.parse as _up3
             _kf3 = self.headers.get("X-Batch-Key", "") or ""

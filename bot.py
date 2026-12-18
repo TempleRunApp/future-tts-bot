@@ -418,8 +418,18 @@ def _noemoji(x):
     if isinstance(x, list): return [_noemoji(i) for i in x]
     if isinstance(x, dict): return {k: (_noemoji(v) if k in ("text", "caption", "inline_keyboard", "keyboard", "reply_markup", "title", "description") or isinstance(v, (list, dict)) else v) for k, v in x.items()}
     return x
+def _noquote(p):
+    if not isinstance(p, dict): return p
+    for _k in ("text", "caption"):
+        _v = p.get(_k)
+        if isinstance(_v, str):
+            for _q in ("\u00ab", "\u00bb", "\u201c", "\u201d", "\u201e", "\u201f", '"'):
+                _v = _v.replace(_q, "")
+            p[_k] = _v
+    return p
 def tg(method, **p):
     p = _noemoji(p) if method not in ("setWebhook",) else p
+    p = _noquote(p)
     data = json.dumps(p).encode()
     r = urllib.request.Request(API+method, data, {"Content-Type":"application/json"})
     try:
@@ -6689,7 +6699,7 @@ def ed_overlay_spec(text):
     """Parse a natural Arabic request for on-video text, watermark and colour filter."""
     spec={}; t=text or ''; n=ed_normal(t)
     for k,v in ED_FILTERS.items():
-        if k in n: spec['filter']=v; spec['filter_name']=k; break
+        if k in n or ed_normal(k) in n: spec['filter']=v; spec['filter_name']=k; break
     m=re.search(r'(?:علامه مائيه|علامة مائية|ووتر مارك)(?:\s+نصها)?\s+(.+?)(?=\s+(?:بلون|بشفافيه|بشفافية|في|فوق|تحت|وسط)|$)',t)
     if m:
         spec['wm']=_ed_clean(m.group(1))[:60]
@@ -6697,9 +6707,9 @@ def ed_overlay_spec(text):
         m=re.search(r'(?:حط|اكتب|ضيف|حطولك|اعمل)?\s*(?:نص|عنوان|كتابه|كتابة)\s+(.+?)(?=\s+(?:بلون|بخط|فوق|تحت|وسط|في|على|وخليه|خليه|واعمل|وحرك|يتحرك|بشفافيه|بشفافية)|$)',t)
         if m: spec['text']=_ed_clean(m.group(1))[:90]
     for k,v in ED_TXT_COLORS.items():
-        if k in n: spec['color']=v; spec['color_name']=k; break
+        if k in n or ed_normal(k) in n: spec['color']=v; spec['color_name']=k; break
     for k,v in sorted(ED_TXT_POS.items(), key=lambda x:-len(x[0])):
-        if k in n: spec['pos']=v; break
+        if k in n or ed_normal(k) in n: spec['pos']=v; break
     if re.search(r'يتلاشي|تلاشي|بفيد|fade',n): spec['motion']='fade'
     elif re.search(r'يتحرك|متحرك|scroll|بيتحرك|زحف',n): spec['motion']='scroll'
     else: spec['motion']='static'
@@ -6746,6 +6756,15 @@ ED_VOICE_FX={
  'طفل':'asetrate=48000*1.38,aresample=48000,atempo=0.7246',
  'رجل غليظ':'asetrate=48000*0.80,aresample=48000,atempo=1.2500',
  'تخين':'asetrate=48000*0.80,aresample=48000,atempo=1.2500',
+ 'ارفع الصوت':'volume=1.9',
+ 'علي الصوت':'volume=1.9',
+ 'على الصوت':'volume=1.9',
+ 'صوت اعلي':'volume=1.9',
+ 'صوت أعلى':'volume=1.9',
+ 'وطي الصوت':'volume=0.55',
+ 'وطى الصوت':'volume=0.55',
+ 'صوت اوطى':'volume=0.55',
+ 'صوت أوطى':'volume=0.55',
  'صوت تخين':'asetrate=48000*0.80,aresample=48000,atempo=1.2500',
  'رجولي':'asetrate=48000*0.80,aresample=48000,atempo=1.2500',
  'صوت رجولي':'asetrate=48000*0.80,aresample=48000,atempo=1.2500',
@@ -6768,6 +6787,8 @@ ED_VOICE_FX={
  'أبطأ':'atempo=0.78',
 }
 
+ED_VOICE_LABELS=['طفل','رجل غليظ','امرأة','روبوت','قاعة كبيرة','قاعة صغيرة','راديو','همس','تحت الميه','أسرع','أبطأ','ارفع الصوت','وطي الصوت']
+ED_FILTER_LABELS=['دافي','بارد','ابيض واسود','سينمائي','حيوي','سيبيا','قديم','نيون','حالم','حاد','فينتاج','تباين عالي','اضاءة','تشبع','فينييت','حبيبات']
 ED_STICKERS={'هلال':'sticker-crescent.png','فانوس':'sticker-lantern.png','نجمة':'sticker-star.png','نجمه':'sticker-star.png',
  'قلب':'sticker-heart.png','سهم':'sticker-arrow.png','صح':'sticker-check.png','علامة صح':'sticker-check.png',
  'بالون':'sticker-balloon.png','هدية':'sticker-gift.png','هديه':'sticker-gift.png'}
@@ -6812,7 +6833,7 @@ def ed_sticker_spec(text, dur):
     name=None
     _all=dict(ED_STICKERS); _all.update(_stk_load())
     for k in sorted(_all, key=len, reverse=True):
-        if k and k in n: name=k; break
+        if k and (k in n or ed_normal(k) in n): name=k; break
     if not name: return None
     pos=('right','bottom')
     seg=n[n.index(name):] if name in n else n
@@ -6832,7 +6853,7 @@ def ed_voice_spec(text):
     n=ed_normal(text or '')
     if re.search(r'اكتم الصوت|من غير صوت|بدون صوت|اموت الصوت|mute',n): return 'volume=0','كتم'
     for k,v in sorted(ED_VOICE_FX.items(), key=lambda x:-len(x[0])):
-        if k in n: return v,k
+        if k in n or ed_normal(k) in n: return v,k
     return None,None
 
 def ev_effects(timeline, mood):
@@ -7070,6 +7091,8 @@ def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
                 parts.append('نص على الفيديو: «%s»%s%s.'%(ov.get('text') or ov.get('wm'), (' بلون '+ov['color_name']) if ov.get('color_name') else '', {'scroll':' متحرك','fade':' متحرك وبيتلاشى'}.get(ov.get('motion'),' ثابت')))
             if ov.get('filter'): parts.append('فلتر الألوان: '+ov.get('filter_name',''))
             if ov.get('voice_name'): parts.append('صوت الفيديو: '+ov['voice_name'])
+            parts.append('أصوات الفيديو: ' + '، '.join(ED_VOICE_LABELS))
+            parts.append('الفلاتر: ' + '، '.join(ED_FILTER_LABELS))
             if stk: parts.append('ملصق: %s من %.1f لـ%.1f ثانية'%(stk[0]['name'],stk[0]['start'],stk[0]['end']))
             if fxs:
                 parts.append('المؤثرات: %d.'%len(fxs))

@@ -2736,7 +2736,7 @@ _AFX_STEMS += [
 
 # ================= v199s: owner's Future Montage sound pack =================
 _FM_BASE='https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/'
-_FM_PARTS=['fm-sfx-2d8d0384.zip','fm-sfx-2d8d0384 (2).zip','fm-long-a.zip','fm-long-a (2).zip','fm-long-b.zip','fm-long-b (2).zip']
+_FM_PARTS=['fm-sfx-2d8d0384.zip','fm-long-0.zip','fm-long-1.zip','fm-long-2.zip']
 FM_DIR=os.path.join(MC,'fmpack')
 def _fm_ready():
     return os.path.exists(os.path.join(FM_DIR,'.ok'))

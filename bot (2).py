@@ -2170,9 +2170,19 @@ def asset(kind, key, idx=0):
         else:
             _vv = FX_VARIANTS.get(key)
             _src = _vv[idx % len(_vv)][0] if _vv else FX[key][2]
-            if str(_src).startswith("emb:"):
+            if str(_src).startswith("carpack:"):
+                _name=_src[8:]; raw=_car_asset_to(_name,raw)
+                args=["ffmpeg","-v","error","-y","-i",raw,"-t",str(_CAR_FX_LEN[_name]),"-ac","2","-ar","44100","-b:a","128k",out]
+            elif str(_src).startswith("donia:"):
+                raw = _donia_file(_src[6:])
+                if not raw: raise RuntimeError("donia missing")
+                args = ["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB","-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","128k",out]
+            elif str(_src).startswith("emb:"):
                 raw = _emb_file(_src[4:])
                 args = ["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB","-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","96k",out]
+            elif str(_src).startswith("fmpack:"):
+                raw = _fm_file(_src[7:])
+                args = ["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB","-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","128k",out]
             elif str(_src).startswith("fxp:"):
                 _fn = _src[4:]
                 raw = _fxp_file(_fn)
@@ -2378,12 +2388,158 @@ _AFX_STEMS.append(("knock", ["دق", "دقات", "دق على الباب", "طر
 _A_CAR = "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/"
 FX["cardoor"] = ["باب عربية يفتح", ["باب عربية", "باب العربية", "باب السيارة", "باب العربيه", "فتح باب العربية", "فتح باب السيارة", "car door open"], _A_CAR + "car_door_open_1.mp3", "https://freesound.org/people/mincedbeats/sounds/630562/", 0.65, 1.0, "باب عربية يفتح (تسجيل حقيقي)", "mincedbeats - CC0"]
 FX_VARIANTS["cardoor"] = [
+ (_A_CAR + "car_door_open_1.mp3", "https://freesound.org/people/mincedbeats/sounds/630562/", "باب عربية يفتح - نسخة 1", "mincedbeats - CC0"),
  (_A_CAR + "car_door_open_2.mp3", "https://freesound.org/people/mincedbeats/sounds/630562/", "باب عربية يفتح - نسخة 2", "mincedbeats - CC0"),
  (_A_CAR + "car_door_open_3.mp3", "https://freesound.org/people/kennydoug/sounds/485993/", "باب عربية يفتح - نسخة 3", "kennydoug - CC0"),
 ]
 FX["cardoorclose"] = ["باب عربية يقفل", ["قفل باب العربية", "قفل باب السيارة", "باب العربية بيتقفل", "قفل باب عربية", "car door close"], _A_CAR + "car_door_close.mp3", "", 0.66, 1.0, "باب عربية يقفل (تسجيل حقيقي)", "AardsReal - CC0 (Freesound)"]
 _AFX_STEMS.append(("cardoor", ["باب عربية", "باب العربية", "باب السيارة", "باب العربيه"]))
 _AFX_STEMS.append(("cardoorclose", ["قفل باب العربية", "قفل باب السيارة", "قفل باب عربية"]))
+
+
+
+
+# Approved car engine and brake archive.
+_CAR_FX_HASH='f53d013f13a2e1f2bc685bd02cf9b1d9f94d771419682f7987bac91b148162a3'
+_CAR_FX_URL=_A_CAR+'car-fx-v1.zip'
+_CAR_FX_LEN={'engine_ferrari_812.mp3': 17.5, 'engine_ferrari_roma.mp3': 16.8, 'engine_laferrari.mp3': 16.7, 'engine_espada.mp3': 15.9, 'brake_skid_1.mp3': 2.4, 'brake_skid_2.mp3': 2.8, 'brake_skid_3.mp3': 1.6}
+_CAR_FX_BYTES={'engine_ferrari_812.mp3': 280912, 'engine_ferrari_roma.mp3': 270045, 'engine_laferrari.mp3': 268373, 'engine_espada.mp3': 255417, 'brake_skid_1.mp3': 39332, 'brake_skid_2.mp3': 46019, 'brake_skid_3.mp3': 26793}
+def _car_asset_to(name,raw):
+    import zipfile
+    expected=_CAR_FX_BYTES.get(name)
+    if not expected: raise ValueError('unknown car effect')
+    archive=os.path.join(MC,'car-fx-v1.zip')
+    if not os.path.exists(archive):
+        with urllib.request.urlopen(_CAR_FX_URL,timeout=20) as r: payload=r.read(1_500_000)
+        if hashlib.sha256(payload).hexdigest()!=_CAR_FX_HASH: raise ValueError('car archive integrity')
+        tmp=archive+'.tmp'
+        with open(tmp,'wb') as f: f.write(payload)
+        os.replace(tmp,archive)
+    with zipfile.ZipFile(archive) as z:
+        if z.getinfo(name).file_size!=expected: raise ValueError('car source size')
+        with z.open(name) as src, open(raw,'wb') as dst: shutil.copyfileobj(src,dst,65536)
+    return raw
+FX['engine812'] = ['موتور فيراري 812', ['فيراري 812', 'فيراري ٨١٢', 'فيراري سوبرفاست', 'Ferrari 812', '812 Superfast'], 'carpack:engine_ferrari_812.mp3', 'https://commons.wikimedia.org/wiki/File:Ferrari_812_Superfast_-_engine_and_exhaust_sound_(YouTube_UbQ5e4z5WXc).opus', 17.5, 0.82, 'موتور فيراري 812', 'Hungarian Supercar Spotters, CC BY 3.0']
+_AFX_STEMS.append(('engine812',['فيراري 812', 'فيراري ٨١٢', 'فيراري سوبرفاست', 'Ferrari 812', '812 Superfast']))
+FX['engineroma'] = ['موتور فيراري روما', ['فيراري روما', 'Ferrari Roma'], 'carpack:engine_ferrari_roma.mp3', 'https://commons.wikimedia.org/wiki/File:Ferrari_Roma_-_engine_and_exhaust_sound_(YouTube_Rs9bRm4e3YE).opus', 16.8, 0.82, 'موتور فيراري روما', 'Hungarian Supercar Spotters, CC BY 3.0']
+_AFX_STEMS.append(('engineroma',['فيراري روما', 'Ferrari Roma']))
+FX['enginela'] = ['موتور لافيراري', ['لافيراري', 'لا فيراري', 'فيراري لافيراري', 'LaFerrari'], 'carpack:engine_laferrari.mp3', 'https://commons.wikimedia.org/wiki/File:Ferrari_LaFerrari_-_engine_and_exhaust_sound_(YouTube_miX50gTQndk).opus', 16.7, 0.82, 'موتور لافيراري', 'Erwin Lindsen, CC BY 3.0']
+_AFX_STEMS.append(('enginela',['لافيراري', 'لا فيراري', 'فيراري لافيراري', 'LaFerrari']))
+FX['engineespada'] = ['موتور لامبورجيني إسبادا', ['لامبورجيني', 'لامبورغيني', 'لامبورجيني إسبادا', 'لامبورغيني إسبادا', 'إسبادا', 'Lamborghini Espada'], 'carpack:engine_espada.mp3', 'https://commons.wikimedia.org/wiki/File:Lamborghini_Espada_-_engine_and_exhaust_sound_(YouTube_3D3ryefwttM).opus', 15.9, 0.82, 'موتور لامبورجيني إسبادا', 'NICKATION, CC BY 3.0']
+_AFX_STEMS.append(('engineespada',['لامبورجيني', 'لامبورغيني', 'لامبورجيني إسبادا', 'لامبورغيني إسبادا', 'إسبادا', 'Lamborghini Espada']))
+FX['carengine'] = ['تشغيل موتور عربية', ['تشغيل موتور عربية', 'تشغيل موتور العربية', 'موتور عربية', 'موتور العربية', 'دوران موتور', 'عربية بتتحرك', 'العربية بتتحرك', 'تشغيل محرك عربية', 'محرك سيارة', 'car engine start'], 'carpack:engine_ferrari_812.mp3', 'https://commons.wikimedia.org/wiki/File:Ferrari_812_Superfast_-_engine_and_exhaust_sound_(YouTube_UbQ5e4z5WXc).opus', 17.5, 0.82, 'تشغيل موتور عربية', 'Hungarian Supercar Spotters, CC BY 3.0']
+FX_VARIANTS['carengine'] = [('carpack:engine_ferrari_812.mp3', 'https://commons.wikimedia.org/wiki/File:Ferrari_812_Superfast_-_engine_and_exhaust_sound_(YouTube_UbQ5e4z5WXc).opus', 'تشغيل موتور عربية (engine_ferrari_812.mp3)', 'Hungarian Supercar Spotters, CC BY 3.0'), ('carpack:engine_ferrari_roma.mp3', 'https://commons.wikimedia.org/wiki/File:Ferrari_Roma_-_engine_and_exhaust_sound_(YouTube_Rs9bRm4e3YE).opus', 'تشغيل موتور عربية (engine_ferrari_roma.mp3)', 'Hungarian Supercar Spotters, CC BY 3.0'), ('carpack:engine_laferrari.mp3', 'https://commons.wikimedia.org/wiki/File:Ferrari_LaFerrari_-_engine_and_exhaust_sound_(YouTube_miX50gTQndk).opus', 'تشغيل موتور عربية (engine_laferrari.mp3)', 'Erwin Lindsen, CC BY 3.0'), ('carpack:engine_espada.mp3', 'https://commons.wikimedia.org/wiki/File:Lamborghini_Espada_-_engine_and_exhaust_sound_(YouTube_3D3ryefwttM).opus', 'تشغيل موتور عربية (engine_espada.mp3)', 'NICKATION, CC BY 3.0')]
+_AFX_STEMS.append(('carengine',['تشغيل موتور عربية', 'تشغيل موتور العربية', 'موتور عربية', 'موتور العربية', 'دوران موتور', 'عربية بتتحرك', 'العربية بتتحرك', 'تشغيل محرك عربية', 'محرك سيارة', 'car engine start']))
+FX['carbrake'] = ['فرامل عربية', ['فرملة', 'فرامل', 'فرملة عربية', 'صرير فرامل', 'صرير الفرامل', 'تزحيط كاوتش', 'فرملة يد', 'انطلاق بعجل', 'فرملة قوية', 'tire skid', 'brake squeal'], 'carpack:brake_skid_1.mp3', 'https://freesound.org/people/audible-edge/sounds/71741/', 2.8, 0.82, 'فرامل عربية', 'audible-edge, CC0 1.0']
+FX_VARIANTS['carbrake'] = [('carpack:brake_skid_1.mp3', 'https://freesound.org/people/audible-edge/sounds/71741/', 'فرامل عربية (brake_skid_1.mp3)', 'audible-edge, CC0 1.0'), ('carpack:brake_skid_2.mp3', 'https://freesound.org/people/therisingorder/sounds/271337/', 'فرامل عربية (brake_skid_2.mp3)', 'therisingorder, CC0 1.0'), ('carpack:brake_skid_3.mp3', 'https://freesound.org/people/egomassive/sounds/536769/', 'فرامل عربية (brake_skid_3.mp3)', 'egomassive, CC0 1.0')]
+_AFX_STEMS.append(('carbrake',['فرملة', 'فرامل', 'فرملة عربية', 'صرير فرامل', 'صرير الفرامل', 'تزحيط كاوتش', 'فرملة يد', 'انطلاق بعجل', 'فرملة قوية', 'tire skid', 'brake squeal']))
+
+# ================= v198u: community archive (lazy zip extract) =================
+_DONIA_URL = "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/telegram-donia-effects-183fdc73.zip"
+_DONIA_DIR = "/tmp/doniafx"
+def _donia_file(rel):
+    """v198u: extract the community archive once into /tmp and return the local path."""
+    p = os.path.join(_DONIA_DIR, rel.replace("/", "__"))
+    if os.path.exists(p): return p
+    if not os.path.exists(os.path.join(_DONIA_DIR, ".ok")):
+        try:
+            import zipfile as _zf, io as _io
+            raw = _dl(_DONIA_URL)
+            z = _zf.ZipFile(_io.BytesIO(raw))
+            os.makedirs(_DONIA_DIR, exist_ok=True)
+            for n in z.namelist():
+                if n.endswith("/"): continue
+                base = n.split("telegram-donia-effects/")[-1]
+                if not base.lower().endswith((".ogg",".mp3",".wav",".opus")): continue
+                open(os.path.join(_DONIA_DIR, base.replace("/","__")), "wb").write(z.read(n))
+            open(os.path.join(_DONIA_DIR, ".ok"), "w").write("1")
+            print("DONIA_EXTRACT ok")
+        except Exception as _e:
+            print("DONIA_ERR", str(_e)[:120])
+            return None
+    return p if os.path.exists(p) else None
+FX["ui_lock"] = ["قفل الشاشة", ["قفل الشاشة", "اقفل الشاشة", "قفل الموبايل", "lock screen"], "donia:effects/cute-jumping/screen lock.ogg", "donia-archive", 0.96, 1.0, "قفل الشاشة", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_lock"] = [("donia:effects/hearthstone/lock.ogg", "donia-archive", "قفل الشاشة - lock", "أرشيف مجتمعي"), ("donia:phones/funtouch/screen_off__Lock.ogg", "donia-archive", "قفل الشاشة - screen_off__Lock", "أرشيف مجتمعي"), ("donia:phones/huawei-harmonyos/focus2__Lock.ogg", "donia-archive", "قفل الشاشة - focus2__Lock", "أرشيف مجتمعي"), ("donia:phones/infinix/dialog__Lock.ogg", "donia-archive", "قفل الشاشة - dialog__Lock", "أرشيف مجتمعي"), ("donia:phones/lg/Lock.ogg", "donia-archive", "قفل الشاشة - Lock", "أرشيف مجتمعي"), ("donia:phones/lg/click__Lock2.ogg", "donia-archive", "قفل الشاشة - click__Lock2", "أرشيف مجتمعي"), ("donia:phones/oxygenos/scroll_up__Lock.ogg", "donia-archive", "قفل الشاشة - scroll_up__Lock", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Lock.ogg", "donia-archive", "قفل الشاشة - Lock", "أرشيف مجتمعي"), ("donia:phones/sony-xperia/screen_off__Lock.ogg", "donia-archive", "قفل الشاشة - screen_off__Lock", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_lock", ["قفل الشاشة", "اقفل الشاشة"]))
+FX["ui_unlock"] = ["فتح الشاشة", ["فتح الشاشة", "افتح الشاشة", "فتح الموبايل", "unlock screen"], "donia:effects/effects-pack-1/device_unlock.ogg", "donia-archive", 1.55, 1.0, "فتح الشاشة", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_unlock"] = [("donia:effects/effects-pack-2/Unlock.ogg", "donia-archive", "فتح الشاشة - Unlock", "أرشيف مجتمعي"), ("donia:effects/hearthstone/unlock.ogg", "donia-archive", "فتح الشاشة - unlock", "أرشيف مجتمعي"), ("donia:phones/funtouch/Unlock.ogg", "donia-archive", "فتح الشاشة - Unlock", "أرشيف مجتمعي"), ("donia:phones/huawei-harmonyos/Unlock.ogg", "donia-archive", "فتح الشاشة - Unlock", "أرشيف مجتمعي"), ("donia:phones/infinix/Unlock.ogg", "donia-archive", "فتح الشاشة - Unlock", "أرشيف مجتمعي"), ("donia:phones/lg/Unlock.ogg", "donia-archive", "فتح الشاشة - Unlock", "أرشيف مجتمعي"), ("donia:phones/lg/Unlock2.ogg", "donia-archive", "فتح الشاشة - Unlock2", "أرشيف مجتمعي"), ("donia:phones/oxygenos/Unlock.ogg", "donia-archive", "فتح الشاشة - Unlock", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Unlock.ogg", "donia-archive", "فتح الشاشة - Unlock", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Unlock_VA_Mode.ogg", "donia-archive", "فتح الشاشة - Unlock_VA_Mode", "أرشيف مجتمعي"), ("donia:phones/sony-xperia/Unlock.ogg", "donia-archive", "فتح الشاشة - Unlock", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_unlock", ["فتح الشاشة", "افتح الشاشة"]))
+FX["ui_click"] = ["كليك", ["كليك", "ضغطة", "لمسة", "ضغط زر", "tap", "click"], "donia:effects/cute-jumping/click.mp3", "donia-archive", 0.16, 1.0, "كليك", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_click"] = [("donia:effects/cute-jumping/long click.mp3", "donia-archive", "كليك - long click", "أرشيف مجتمعي"), ("donia:effects/effects-pack-1/click.ogg", "donia-archive", "كليك - click", "أرشيف مجتمعي"), ("donia:effects/great-sound-effect/click.ogg", "donia-archive", "كليك - click", "أرشيف مجتمعي"), ("donia:effects/great-sound-effect/long_clicked.ogg", "donia-archive", "كليك - long_clicked", "أرشيف مجتمعي"), ("donia:effects/hearthstone/long_touch.ogg", "donia-archive", "كليك - long_touch", "أرشيف مجتمعي"), ("donia:effects/hearthstone/touch.ogg", "donia-archive", "كليك - touch", "أرشيف مجتمعي"), ("donia:phones/funtouch/TW_Touch.ogg", "donia-archive", "كليك - TW_Touch", "أرشيف مجتمعي"), ("donia:phones/huawei-harmonyos/Effect_Tick.ogg", "donia-archive", "كليك - Effect_Tick", "أرشيف مجتمعي"), ("donia:phones/infinix/Effect_Tick.ogg", "donia-archive", "كليك - Effect_Tick", "أرشيف مجتمعي"), ("donia:phones/lg/TW_Touch.ogg", "donia-archive", "كليك - TW_Touch", "أرشيف مجتمعي"), ("donia:phones/oxygenos/TW_Touch.ogg", "donia-archive", "كليك - TW_Touch", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Effect_Tick.ogg", "donia-archive", "كليك - Effect_Tick", "أرشيف مجتمعي"), ("donia:phones/samsung-system/S_HW_Touch.ogg", "donia-archive", "كليك - S_HW_Touch", "أرشيف مجتمعي"), ("donia:phones/samsung-system/S_HW_Touch_Calm.ogg", "donia-archive", "كليك - S_HW_Touch_Calm", "أرشيف مجتمعي"), ("donia:phones/samsung-system/S_HW_Touch_Fun.ogg", "donia-archive", "كليك - S_HW_Touch_Fun", "أرشيف مجتمعي"), ("donia:phones/samsung-system/S_HW_Touch_Retro.ogg", "donia-archive", "كليك - S_HW_Touch_Retro", "أرشيف مجتمعي"), ("donia:phones/samsung-system/TW_Touch.ogg", "donia-archive", "كليك - TW_Touch", "أرشيف مجتمعي"), ("donia:phones/samsung-system/TW_Touch_Calm.ogg", "donia-archive", "كليك - TW_Touch_Calm", "أرشيف مجتمعي"), ("donia:phones/samsung-system/TW_Touch_Fun.ogg", "donia-archive", "كليك - TW_Touch_Fun", "أرشيف مجتمعي"), ("donia:phones/samsung-system/TW_Touch_Retro.ogg", "donia-archive", "كليك - TW_Touch_Retro", "أرشيف مجتمعي"), ("donia:phones/samsung-talkback/click__b2.ogg", "donia-archive", "كليك - click__b2", "أرشيف مجتمعي"), ("donia:phones/samsung-talkback/long_click__7u.ogg", "donia-archive", "كليك - long_click__7u", "أرشيف مجتمعي"), ("donia:phones/sony-xperia/Effect_Tick.ogg", "donia-archive", "كليك - Effect_Tick", "أرشيف مجتمعي"), ("donia:ui-clicks/bike_bell_1.mp3", "donia-archive", "كليك - bike_bell_1", "أرشيف مجتمعي"), ("donia:ui-clicks/button_clicked.ogg", "donia-archive", "كليك - button_clicked", "أرشيف مجتمعي"), ("donia:ui-clicks/click.ogg", "donia-archive", "كليك - click", "أرشيف مجتمعي"), ("donia:ui/digital-ui/click.ogg", "donia-archive", "كليك - click", "أرشيف مجتمعي"), ("donia:ui/digital-ui/keybord click.ogg", "donia-archive", "كليك - keybord click", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_click", ["كليك", "ضغطة"]))
+FX["ui_key"] = ["كتابة على الكيبورد", ["كتابة", "كيبورد", "زر كيبورد", "typing", "keypress"], "donia:phones/huawei-harmonyos/KeypressReturn.ogg", "donia-archive", 0.09, 1.0, "كتابة على الكيبورد", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_key"] = [("donia:phones/huawei-harmonyos/KeypressSpacebar.ogg", "donia-archive", "كتابة على الكيبورد - KeypressSpacebar", "أرشيف مجتمعي"), ("donia:phones/huawei-harmonyos/KeypressStandard.ogg", "donia-archive", "كتابة على الكيبورد - KeypressStandard", "أرشيف مجتمعي"), ("donia:phones/infinix/KeypressReturn.ogg", "donia-archive", "كتابة على الكيبورد - KeypressReturn", "أرشيف مجتمعي"), ("donia:phones/infinix/KeypressSpacebar.ogg", "donia-archive", "كتابة على الكيبورد - KeypressSpacebar", "أرشيف مجتمعي"), ("donia:phones/infinix/KeypressStandard.ogg", "donia-archive", "كتابة على الكيبورد - KeypressStandard", "أرشيف مجتمعي"), ("donia:phones/samsung-system/KeypressReturn.ogg", "donia-archive", "كتابة على الكيبورد - KeypressReturn", "أرشيف مجتمعي"), ("donia:phones/samsung-system/KeypressSpacebar.ogg", "donia-archive", "كتابة على الكيبورد - KeypressSpacebar", "أرشيف مجتمعي"), ("donia:phones/samsung-system/KeypressStandard.ogg", "donia-archive", "كتابة على الكيبورد - KeypressStandard", "أرشيف مجتمعي"), ("donia:phones/sony-xperia/KeypressReturn.ogg", "donia-archive", "كتابة على الكيبورد - KeypressReturn", "أرشيف مجتمعي"), ("donia:phones/sony-xperia/KeypressSpacebar.ogg", "donia-archive", "كتابة على الكيبورد - KeypressSpacebar", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_key", ["كتابة", "كيبورد"]))
+FX["ui_delete"] = ["مسح حرف", ["مسح حرف", "باك سبيس", "حذف حرف", "backspace"], "donia:phones/infinix/KeypressDelete.ogg", "donia-archive", 0.11, 1.0, "مسح حرف", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_delete"] = [("donia:phones/samsung-system/KeypressDelete.ogg", "donia-archive", "مسح حرف - KeypressDelete", "أرشيف مجتمعي"), ("donia:phones/samsung-system/S_SIP_Backspace.ogg", "donia-archive", "مسح حرف - S_SIP_Backspace", "أرشيف مجتمعي"), ("donia:phones/samsung-system/S_SIP_Backspace_Calm.ogg", "donia-archive", "مسح حرف - S_SIP_Backspace_Calm", "أرشيف مجتمعي"), ("donia:phones/samsung-system/S_SIP_Backspace_Fun.ogg", "donia-archive", "مسح حرف - S_SIP_Backspace_Fun", "أرشيف مجتمعي"), ("donia:phones/samsung-system/S_SIP_Backspace_Retro.ogg", "donia-archive", "مسح حرف - S_SIP_Backspace_Retro", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_delete", ["مسح حرف", "باك سبيس"]))
+FX["ui_camera"] = ["كاميرا", ["كاميرا", "صورة", "تصوير", "camera", "shutter"], "donia:phones/funtouch/camera_click.ogg", "donia-archive", 0.18, 1.0, "كاميرا", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_camera"] = [("donia:phones/funtouch/camera_focus.ogg", "donia-archive", "كاميرا - camera_focus", "أرشيف مجتمعي"), ("donia:phones/google-android11/Cam_Stop.ogg", "donia-archive", "كاميرا - Cam_Stop", "أرشيف مجتمعي"), ("donia:phones/google-android11/Shutter.ogg", "donia-archive", "كاميرا - Shutter", "أرشيف مجتمعي"), ("donia:phones/infinix/camera_click.ogg", "donia-archive", "كاميرا - camera_click", "أرشيف مجتمعي"), ("donia:phones/infinix/camera_focus.ogg", "donia-archive", "كاميرا - camera_focus", "أرشيف مجتمعي"), ("donia:phones/infinix/camera_shutter.ogg", "donia-archive", "كاميرا - camera_shutter", "أرشيف مجتمعي"), ("donia:phones/lg/Cam_Start.ogg", "donia-archive", "كاميرا - Cam_Start", "أرشيف مجتمعي"), ("donia:phones/lg/Cam_Stop.ogg", "donia-archive", "كاميرا - Cam_Stop", "أرشيف مجتمعي"), ("donia:phones/lg/Shutter.ogg", "donia-archive", "كاميرا - Shutter", "أرشيف مجتمعي"), ("donia:phones/oxygenos/Shutter.ogg", "donia-archive", "كاميرا - Shutter", "أرشيف مجتمعي"), ("donia:phones/oxygenos/camera_click.ogg", "donia-archive", "كاميرا - camera_click", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Cam_Start.ogg", "donia-archive", "كاميرا - Cam_Start", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Cam_Stop.ogg", "donia-archive", "كاميرا - Cam_Stop", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Shutter.ogg", "donia-archive", "كاميرا - Shutter", "أرشيف مجتمعي"), ("donia:phones/sony-xperia/camera_click.ogg", "donia-archive", "كاميرا - camera_click", "أرشيف مجتمعي"), ("donia:phones/sony-xperia/camera_focus.ogg", "donia-archive", "كاميرا - camera_focus", "أرشيف مجتمعي"), ("donia:ui-clicks/camera_click.ogg", "donia-archive", "كاميرا - camera_click", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_camera", ["كاميرا", "صورة"]))
+FX["ui_video"] = ["تصوير فيديو", ["تصوير فيديو", "تسجيل فيديو", "video record"], "donia:phones/funtouch/VideoRecord.ogg", "donia-archive", 0.24, 1.0, "تصوير فيديو", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_video"] = [("donia:phones/funtouch/VideoStop.ogg", "donia-archive", "تصوير فيديو - VideoStop", "أرشيف مجتمعي"), ("donia:phones/infinix/VideoRecord.ogg", "donia-archive", "تصوير فيديو - VideoRecord", "أرشيف مجتمعي"), ("donia:phones/infinix/VideoStop.ogg", "donia-archive", "تصوير فيديو - VideoStop", "أرشيف مجتمعي"), ("donia:phones/oxygenos/VideoRecord.ogg", "donia-archive", "تصوير فيديو - VideoRecord", "أرشيف مجتمعي"), ("donia:phones/oxygenos/VideoStop.ogg", "donia-archive", "تصوير فيديو - VideoStop", "أرشيف مجتمعي"), ("donia:phones/sony-xperia/VideoRecord.ogg", "donia-archive", "تصوير فيديو - VideoRecord", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_video", ["تصوير فيديو", "تسجيل فيديو"]))
+FX["ui_charge"] = ["شحن", ["شحن", "بدء الشحن", "الشاحن", "charging"], "donia:phones/funtouch/ChargingStarted.ogg", "donia-archive", 0.49, 1.0, "شحن", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_charge"] = [("donia:phones/google-android11/ChargingStarted.ogg", "donia-archive", "شحن - ChargingStarted", "أرشيف مجتمعي"), ("donia:phones/google-android11/ChargingStarted2.ogg", "donia-archive", "شحن - ChargingStarted2", "أرشيف مجتمعي"), ("donia:phones/google-android11/WirelessChargingStarted.ogg", "donia-archive", "شحن - WirelessChargingStarted", "أرشيف مجتمعي"), ("donia:phones/huawei-harmonyos/PowerConnected.ogg", "donia-archive", "شحن - PowerConnected", "أرشيف مجتمعي"), ("donia:phones/infinix/WirelessChargingStarted.ogg", "donia-archive", "شحن - WirelessChargingStarted", "أرشيف مجتمعي"), ("donia:phones/lg/ChargingStarted.ogg", "donia-archive", "شحن - ChargingStarted", "أرشيف مجتمعي"), ("donia:phones/oxygenos/ChargingStarted.ogg", "donia-archive", "شحن - ChargingStarted", "أرشيف مجتمعي"), ("donia:phones/samsung-system/ChargingStarted.ogg", "donia-archive", "شحن - ChargingStarted", "أرشيف مجتمعي"), ("donia:phones/samsung-system/ChargingStarted_Calm.ogg", "donia-archive", "شحن - ChargingStarted_Calm", "أرشيف مجتمعي"), ("donia:phones/samsung-system/ChargingStarted_Fast.ogg", "donia-archive", "شحن - ChargingStarted_Fast", "أرشيف مجتمعي"), ("donia:phones/samsung-system/ChargingStarted_Fast_Calm.ogg", "donia-archive", "شحن - ChargingStarted_Fast_Cal", "أرشيف مجتمعي"), ("donia:phones/samsung-system/ChargingStarted_Fast_Fun.ogg", "donia-archive", "شحن - ChargingStarted_Fast_Fun", "أرشيف مجتمعي"), ("donia:phones/samsung-system/ChargingStarted_Fast_Retro.ogg", "donia-archive", "شحن - ChargingStarted_Fast_Ret", "أرشيف مجتمعي"), ("donia:phones/samsung-system/ChargingStarted_Fun.ogg", "donia-archive", "شحن - ChargingStarted_Fun", "أرشيف مجتمعي"), ("donia:phones/samsung-system/ChargingStarted_Retro.ogg", "donia-archive", "شحن - ChargingStarted_Retro", "أرشيف مجتمعي"), ("donia:phones/samsung-system/WirelessChargingStarted.ogg", "donia-archive", "شحن - WirelessChargingStarted", "أرشيف مجتمعي"), ("donia:phones/sony-xperia/WirelessChargingStarted.ogg", "donia-archive", "شحن - WirelessChargingStarted", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_charge", ["شحن", "بدء الشحن"]))
+FX["ui_lowbat"] = ["بطارية ضعيفة", ["بطارية ضعيفة", "البطارية خلصت", "بطارية منخفضة", "low battery"], "donia:phones/funtouch/LowBattery.ogg", "donia-archive", 0.44, 1.0, "بطارية ضعيفة", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_lowbat"] = [("donia:phones/google-android11/LowBattery.ogg", "donia-archive", "بطارية ضعيفة - LowBattery", "أرشيف مجتمعي"), ("donia:phones/google-android11/LowBattery2.ogg", "donia-archive", "بطارية ضعيفة - LowBattery2", "أرشيف مجتمعي"), ("donia:phones/huawei-harmonyos/LowBattery.ogg", "donia-archive", "بطارية ضعيفة - LowBattery", "أرشيف مجتمعي"), ("donia:phones/infinix/LowBattery.ogg", "donia-archive", "بطارية ضعيفة - LowBattery", "أرشيف مجتمعي"), ("donia:phones/lg/LowBattery.ogg", "donia-archive", "بطارية ضعيفة - LowBattery", "أرشيف مجتمعي"), ("donia:phones/oxygenos/LowBattery.ogg", "donia-archive", "بطارية ضعيفة - LowBattery", "أرشيف مجتمعي"), ("donia:phones/samsung-system/LowBattery.ogg", "donia-archive", "بطارية ضعيفة - LowBattery", "أرشيف مجتمعي"), ("donia:phones/samsung-system/LowBattery_Calm.ogg", "donia-archive", "بطارية ضعيفة - LowBattery_Calm", "أرشيف مجتمعي"), ("donia:phones/samsung-system/LowBattery_Fun.ogg", "donia-archive", "بطارية ضعيفة - LowBattery_Fun", "أرشيف مجتمعي"), ("donia:phones/samsung-system/LowBattery_Retro.ogg", "donia-archive", "بطارية ضعيفة - LowBattery_Retro", "أرشيف مجتمعي"), ("donia:phones/samsung-system/TW_Battery_caution.ogg", "donia-archive", "بطارية ضعيفة - TW_Battery_caution", "أرشيف مجتمعي"), ("donia:phones/samsung-system/TW_Battery_swelling_warning.ogg", "donia-archive", "بطارية ضعيفة - TW_Battery_swelling_warn", "أرشيف مجتمعي"), ("donia:phones/sony-xperia/LowBattery.ogg", "donia-archive", "بطارية ضعيفة - LowBattery", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_lowbat", ["بطارية ضعيفة", "البطارية خلصت"]))
+FX["ui_notify"] = ["إشعار", ["إشعار", "اشعار", "رسالة جديدة", "notification"], "donia:notifications/bright_notification.mp3", "donia-archive", 1.19, 1.0, "إشعار", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_notify"] = [("donia:phones/infinix/InCallNotification.ogg", "donia-archive", "إشعار - InCallNotification", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Alert_on_call.ogg", "donia-archive", "إشعار - Alert_on_call", "أرشيف مجتمعي"), ("donia:phones/samsung-system/MMS.ogg", "donia-archive", "إشعار - MMS", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_notify", ["إشعار", "اشعار"]))
+FX["ui_call"] = ["اتصال", ["اتصال", "رنة اتصال", "تليفون بيرن", "dialing"], "donia:effects/cute-jumping/dialog.mp3", "donia-archive", 0.58, 1.0, "اتصال", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_call"] = [("donia:effects/great-sound-effect/dialog.ogg", "donia-archive", "اتصال - dialog", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Call_Connect.ogg", "donia-archive", "اتصال - Call_Connect", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Dial_Calm.ogg", "donia-archive", "اتصال - Dial_Calm", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Dial_Fun.ogg", "donia-archive", "اتصال - Dial_Fun", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Dial_Retro.ogg", "donia-archive", "اتصال - Dial_Retro", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Dialer_new.ogg", "donia-archive", "اتصال - Dialer_new", "أرشيف مجتمعي"), ("donia:phones/samsung-talkback/dialog__wb.ogg", "donia-archive", "اتصال - dialog__wb", "أرشيف مجتمعي"), ("donia:ui/digital-ui/Dialogue box.ogg", "donia-archive", "اتصال - Dialogue box", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_call", ["اتصال", "رنة اتصال"]))
+FX["ui_callend"] = ["نهاية مكالمة", ["قفل المكالمة", "نهاية المكالمة", "call end"], "donia:phones/samsung-system/TW_Call_Disconnect.ogg", "donia-archive", 1.0, 1.0, "نهاية مكالمة", "أرشيف مجتمعي"]
+_AFX_STEMS.append(("ui_callend", ["قفل المكالمة", "نهاية المكالمة"]))
+FX["ui_volume"] = ["التحكم في الصوت", ["التحكم في الصوت", "علو الصوت", "volume"], "donia:phones/samsung-system/TW_Volume_control.ogg", "donia-archive", 0.5, 1.0, "التحكم في الصوت", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_volume"] = [("donia:phones/samsung-system/TW_Volume_control_Calm.ogg", "donia-archive", "التحكم في الصوت - TW_Volume_control_Calm", "أرشيف مجتمعي"), ("donia:phones/samsung-system/TW_Volume_control_Fun.ogg", "donia-archive", "التحكم في الصوت - TW_Volume_control_Fun", "أرشيف مجتمعي"), ("donia:phones/samsung-system/TW_Volume_control_Retro.ogg", "donia-archive", "التحكم في الصوت - TW_Volume_control_Retro", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_volume", ["التحكم في الصوت", "علو الصوت"]))
+FX["ui_screenshot"] = ["سكرين شوت", ["سكرين شوت", "صورة للشاشة", "screenshot"], "donia:phones/samsung-system/Screen_Capture.ogg", "donia-archive", 0.21, 1.0, "سكرين شوت", "أرشيف مجتمعي"]
+_AFX_STEMS.append(("ui_screenshot", ["سكرين شوت", "صورة للشاشة"]))
+FX["ui_water"] = ["تحذير ماء", ["تحذير ماء", "الموبايل وقع في الماية"], "donia:phones/huawei-harmonyos/WaterWarning.ogg", "donia-archive", 2.65, 1.0, "تحذير ماء", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_water"] = [("donia:phones/samsung-system/Water_Protection.ogg", "donia-archive", "تحذير ماء - Water_Protection", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_water", ["تحذير ماء", "الموبايل وقع في الماية"]))
+FX["ui_error"] = ["خطأ", ["خطأ", "غلط", "error"], "donia:feedback/error_1.ogg", "donia-archive", 0.14, 1.0, "خطأ", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_error"] = [("donia:feedback/error_2.ogg", "donia-archive", "خطأ - error_2", "أرشيف مجتمعي"), ("donia:phones/infinix/KeypressInvalid.ogg", "donia-archive", "خطأ - KeypressInvalid", "أرشيف مجتمعي"), ("donia:phones/samsung-system/KeypressInvalid_1.ogg", "donia-archive", "خطأ - KeypressInvalid_1", "أرشيف مجتمعي"), ("donia:phones/samsung-system/No_Key.ogg", "donia-archive", "خطأ - No_Key", "أرشيف مجتمعي"), ("donia:phones/samsung-system/S_Beam_error.ogg", "donia-archive", "خطأ - S_Beam_error", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_error", ["خطأ", "غلط"]))
+FX["coin"] = ["عملة", ["عملة", "عملات", "جمع عملات", "coin"], "donia:coins/coin2.mp3", "donia-archive", 1.04, 1.0, "عملة", "أرشيف مجتمعي"]
+FX_VARIANTS["coin"] = [("donia:coins/coins.mp3", "donia-archive", "عملة - coins", "أرشيف مجتمعي"), ("donia:effects/coins/Coin07.mp3", "donia-archive", "عملة - Coin07", "أرشيف مجتمعي"), ("donia:effects/coins/Coin08.mp3", "donia-archive", "عملة - Coin08", "أرشيف مجتمعي"), ("donia:effects/coins/Coin09.mp3", "donia-archive", "عملة - Coin09", "أرشيف مجتمعي"), ("donia:effects/coins/coin5.mp3", "donia-archive", "عملة - coin5", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("coin", ["عملة", "عملات"]))
+FX["waterdrop"] = ["قطرة ماء", ["قطرة ماء", "قطرات", "water drop"], "donia:water/water_drop_1.ogg", "donia-archive", 1.0, 1.0, "قطرة ماء", "أرشيف مجتمعي"]
+FX_VARIANTS["waterdrop"] = [("donia:water/water_drop_2.ogg", "donia-archive", "قطرة ماء - water_drop_2", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("waterdrop", ["قطرة ماء", "قطرات"]))
+FX["doorbell"] = ["جرس باب", ["جرس باب", "جرس الباب", "doorbell"], "donia:doors/door_bell_1.mp3", "donia-archive", 3.88, 1.0, "جرس باب", "أرشيف مجتمعي"]
+FX_VARIANTS["doorbell"] = [("donia:doors/doorbell.mp3", "donia-archive", "جرس باب - doorbell", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("doorbell", ["جرس باب", "جرس الباب"]))
+FX["door_extra"] = ["باب بديل", ["باب بديل", "باب من الارشيف"], "donia:doors/door_close.ogg", "donia-archive", 0.63, 1.0, "باب بديل", "أرشيف مجتمعي"]
+FX_VARIANTS["door_extra"] = [("donia:doors/door_generic.mp3", "donia-archive", "باب بديل - door_generic", "أرشيف مجتمعي"), ("donia:doors/door_open.ogg", "donia-archive", "باب بديل - door_open", "أرشيف مجتمعي"), ("donia:doors/door_open_tap.ogg", "donia-archive", "باب بديل - door_open_tap", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("door_extra", ["باب بديل", "باب من الارشيف"]))
+FX["ui_a11y"] = ["أصوات قارئ الشاشة", ["قارئ الشاشة", "توك باك", "talkback"], "donia:phones/samsung-talkback/4q.ogg", "donia-archive", 0.05, 1.0, "أصوات قارئ الشاشة", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_a11y"] = [("donia:phones/samsung-talkback/PN (2).ogg", "donia-archive", "أصوات قارئ الشاشة - PN (2)", "أرشيف مجتمعي"), ("donia:phones/samsung-talkback/beep__uD.ogg", "donia-archive", "أصوات قارئ الشاشة - beep__uD", "أرشيف مجتمعي"), ("donia:phones/samsung-talkback/focus0__15.ogg", "donia-archive", "أصوات قارئ الشاشة - focus0__15", "أرشيف مجتمعي"), ("donia:phones/samsung-talkback/focus2__Dr.ogg", "donia-archive", "أصوات قارئ الشاشة - focus2__Dr", "أرشيف مجتمعي"), ("donia:phones/samsung-talkback/focus3__c5.ogg", "donia-archive", "أصوات قارئ الشاشة - focus3__c5", "أرشيف مجتمعي"), ("donia:phones/samsung-talkback/h9.ogg", "donia-archive", "أصوات قارئ الشاشة - h9", "أرشيف مجتمعي"), ("donia:phones/samsung-talkback/screen_off__gS.ogg", "donia-archive", "أصوات قارئ الشاشة - screen_off__gS", "أرشيف مجتمعي"), ("donia:phones/samsung-talkback/scroll_down__UP.ogg", "donia-archive", "أصوات قارئ الشاشة - scroll_down__UP", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_a11y", ["قارئ الشاشة", "توك باك"]))
+FX["ui_keypad"] = ["نغمات كيبورد", ["نغمات كيبورد", "نغمة كيبورد", "keypad tone"], "donia:effects/techno-iphone-keypad/LC.ogg", "donia-archive", 1.19, 1.0, "نغمات كيبورد", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_keypad"] = [("donia:effects/techno-iphone-keypad/delete.wav", "donia-archive", "نغمات كيبورد - delete", "أرشيف مجتمعي"), ("donia:effects/techno-iphone-keypad/delete_ios.mp3", "donia-archive", "نغمات كيبورد - delete_ios", "أرشيف مجتمعي"), ("donia:effects/techno-iphone-keypad/delete_samsung.ogg", "donia-archive", "نغمات كيبورد - delete_samsung", "أرشيف مجتمعي"), ("donia:effects/techno-iphone-keypad/fx_modern_delete.wav", "donia-archive", "نغمات كيبورد - fx_modern_delete", "أرشيف مجتمعي"), ("donia:effects/techno-iphone-keypad/fx_modern_spacebar.wav", "donia-archive", "نغمات كيبورد - fx_modern_spacebar", "أرشيف مجتمعي"), ("donia:effects/techno-iphone-keypad/fx_modern_standard.wav", "donia-archive", "نغمات كيبورد - fx_modern_standard", "أرشيف مجتمعي"), ("donia:effects/techno-iphone-keypad/fx_surface_delete.ogg", "donia-archive", "نغمات كيبورد - fx_surface_delete", "أرشيف مجتمعي"), ("donia:effects/techno-iphone-keypad/mM.ogg", "donia-archive", "نغمات كيبورد - mM", "أرشيف مجتمعي"), ("donia:effects/techno-iphone-keypad/pO.ogg", "donia-archive", "نغمات كيبورد - pO", "أرشيف مجتمعي"), ("donia:effects/techno-iphone-keypad/vq.ogg", "donia-archive", "نغمات كيبورد - vq", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_keypad", ["نغمات كيبورد", "نغمة كيبورد"]))
+FX["ui_digital"] = ["واجهة رقمية", ["واجهة رقمية", "صوت واجهة", "digital ui"], "donia:ui/digital-ui/Border.ogg", "donia-archive", 1.0, 1.0, "واجهة رقمية", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_digital"] = [("donia:ui/digital-ui/Focusable element.ogg", "donia-archive", "واجهة رقمية - Focusable element", "أرشيف مجتمعي"), ("donia:ui/digital-ui/Gesture start and end.ogg", "donia-archive", "واجهة رقمية - Gesture start and end", "أرشيف مجتمعي"), ("donia:ui/digital-ui/Long press.ogg", "donia-archive", "واجهة رقمية - Long press", "أرشيف مجتمعي"), ("donia:ui/digital-ui/Scroll down 2.ogg", "donia-archive", "واجهة رقمية - Scroll down 2", "أرشيف مجتمعي"), ("donia:ui/digital-ui/Scroll down.ogg", "donia-archive", "واجهة رقمية - Scroll down", "أرشيف مجتمعي"), ("donia:ui/digital-ui/Scroll up.ogg", "donia-archive", "واجهة رقمية - Scroll up", "أرشيف مجتمعي"), ("donia:ui/digital-ui/anounssment.ogg", "donia-archive", "واجهة رقمية - anounssment", "أرشيف مجتمعي"), ("donia:ui/digital-ui/screen off.ogg", "donia-archive", "واجهة رقمية - screen off", "أرشيف مجتمعي"), ("donia:ui/digital-ui/screen on.ogg", "donia-archive", "واجهة رقمية - screen on", "أرشيف مجتمعي"), ("donia:ui/digital-ui/stop-13692.ogg", "donia-archive", "واجهة رقمية - stop-13692", "أرشيف مجتمعي"), ("donia:ui/digital-ui/svipe.ogg", "donia-archive", "واجهة رقمية - svipe", "أرشيف مجتمعي"), ("donia:ui/digital-ui/windo change.ogg", "donia-archive", "واجهة رقمية - windo change", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_digital", ["واجهة رقمية", "صوت واجهة"]))
+FX["ui_game"] = ["مؤثر لعبة", ["مؤثر لعبة", "صوت لعبة", "game sfx"], "donia:effects/hearthstone/away.ogg", "donia-archive", 0.24, 1.0, "مؤثر لعبة", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_game"] = [("donia:effects/hearthstone/cancel.ogg", "donia-archive", "مؤثر لعبة - cancel", "أرشيف مجتمعي"), ("donia:effects/hearthstone/item.ogg", "donia-archive", "مؤثر لعبة - item", "أرشيف مجتمعي"), ("donia:effects/hearthstone/menu.ogg", "donia-archive", "مؤثر لعبة - menu", "أرشيف مجتمعي"), ("donia:effects/hearthstone/roll.ogg", "donia-archive", "مؤثر لعبة - roll", "أرشيف مجتمعي"), ("donia:effects/hearthstone/title.ogg", "donia-archive", "مؤثر لعبة - title", "أرشيف مجتمعي"), ("donia:effects/hearthstone/warp.mp3collection_manager_book_latch_jiggle.ogg", "donia-archive", "مؤثر لعبة - warp.mp3collection_manag", "أرشيف مجتمعي"), ("donia:effects/hearthstone/window.ogg", "donia-archive", "مؤثر لعبة - window", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_game", ["مؤثر لعبة", "صوت لعبة"]))
+FX["ui_jump"] = ["قفزة", ["قفزة", "نطة", "jump"], "donia:effects/cute-jumping/Focus1.ogg", "donia-archive", 0.5, 1.0, "قفزة", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_jump"] = [("donia:effects/cute-jumping/beep.ogg", "donia-archive", "قفزة - beep", "أرشيف مجتمعي"), ("donia:effects/cute-jumping/focus2.mp3", "donia-archive", "قفزة - focus2", "أرشيف مجتمعي"), ("donia:effects/cute-jumping/keyboard.ogg", "donia-archive", "قفزة - keyboard", "أرشيف مجتمعي"), ("donia:effects/cute-jumping/scroll.mp3", "donia-archive", "قفزة - scroll", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_jump", ["قفزة", "نطة"]))
+FX["ui_focus"] = ["تركيز", ["تركيز", "فوكس", "focus"], "donia:effects/effects-pack-1/focus0.mp3", "donia-archive", 0.05, 1.0, "تركيز", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_focus"] = [("donia:effects/effects-pack-1/focus3.mp3", "donia-archive", "تركيز - focus3", "أرشيف مجتمعي"), ("donia:effects/great-sound-effect/focus1.ogg", "donia-archive", "تركيز - focus1", "أرشيف مجتمعي"), ("donia:effects/great-sound-effect/focus2.ogg", "donia-archive", "تركيز - focus2", "أرشيف مجتمعي"), ("donia:effects/great-sound-effect/focus3.ogg", "donia-archive", "تركيز - focus3", "أرشيف مجتمعي"), ("donia:effects/great-sound-effect/focus4.ogg", "donia-archive", "تركيز - focus4", "أرشيف مجتمعي"), ("donia:phones/infinix/focus0__Dock.ogg", "donia-archive", "تركيز - focus0__Dock", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Air_Command_Hover_Focus.ogg", "donia-archive", "تركيز - Air_Command_Hover_Focus", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_focus", ["تركيز", "فوكس"]))
+FX["ui_screen"] = ["تغيير شاشة", ["تغيير شاشة", "نافذة", "window change"], "donia:effects/effects-pack-1/ScreenOff.mp3", "donia-archive", 0.29, 1.0, "تغيير شاشة", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_screen"] = [("donia:effects/effects-pack-1/ScreenOn.mp3", "donia-archive", "تغيير شاشة - ScreenOn", "أرشيف مجتمعي"), ("donia:effects/effects-pack-1/window.ogg", "donia-archive", "تغيير شاشة - window", "أرشيف مجتمعي"), ("donia:effects/effects-pack-1/window_state_changed.ogg", "donia-archive", "تغيير شاشة - window_state_changed", "أرشيف مجتمعي"), ("donia:effects/great-sound-effect/window_state.ogg", "donia-archive", "تغيير شاشة - window_state", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Multi_window_Floating_buttons.ogg", "donia-archive", "تغيير شاشة - Multi_window_Floating_bu", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_screen", ["تغيير شاشة", "نافذة"]))
+FX["ui_misc"] = ["مؤثرات متنوعة", ["مؤثر", "صوت", "مؤثر متنوع", "sfx"], "donia:effects/coins/cambio de ventana.mp3", "donia-archive", 1.23, 1.0, "مؤثرات متنوعة", "أرشيف مجتمعي"]
+FX_VARIANTS["ui_misc"] = [("donia:effects/coins/cambio de ventana.wav", "donia-archive", "مؤثرات متنوعة - cambio de ventana", "أرشيف مجتمعي"), ("donia:effects/coins/cerrar ventana.mp3", "donia-archive", "مؤثرات متنوعة - cerrar ventana", "أرشيف مجتمعي"), ("donia:effects/coins/foco seleccionable.mp3", "donia-archive", "مؤثرات متنوعة - foco seleccionable", "أرشيف مجتمعي"), ("donia:effects/effects-pack-1/WaterDrop_preview.mp3", "donia-archive", "مؤثرات متنوعة - WaterDrop_preview", "أرشيف مجتمعي"), ("donia:effects/effects-pack-1/feer foco seleccionable1 2.mp3", "donia-archive", "مؤثرات متنوعة - feer foco seleccionable1", "أرشيف مجتمعي"), ("donia:effects/effects-pack-1/窗口改变.mp3", "donia-archive", "مؤثرات متنوعة - 窗口改变", "أرشيف مجتمعي"), ("donia:effects/effects-pack-2/1d0f85d8-f743-4fdf-b746-236e7d06b6b0.mp3", "donia-archive", "مؤثرات متنوعة - 1d0f85d8-f743-4fdf-b746-", "أرشيف مجتمعي"), ("donia:effects/effects-pack-2/Actions available.ogg", "donia-archive", "مؤثرات متنوعة - Actions available", "أرشيف مجتمعي"), ("donia:effects/effects-pack-2/Bean_Drain.ogg", "donia-archive", "مؤثرات متنوعة - Bean_Drain", "أرشيف مجتمعي"), ("donia:effects/effects-pack-2/CCSS_DLC_gift_drop_01.ogg", "donia-archive", "مؤثرات متنوعة - CCSS_DLC_gift_drop_01", "أرشيف مجتمعي"), ("donia:effects/effects-pack-2/arrow_gunempty.ogg", "donia-archive", "مؤثرات متنوعة - arrow_gunempty", "أرشيف مجتمعي"), ("donia:effects/effects-pack-2/cheer.mp3", "donia-archive", "مؤثرات متنوعة - cheer", "أرشيف مجتمعي"), ("donia:effects/effects-pack-2/concrete3step3.ogg", "donia-archive", "مؤثرات متنوعة - concrete3step3", "أرشيف مجتمعي"), ("donia:effects/effects-pack-2/dataitem.wav", "donia-archive", "مؤثرات متنوعة - dataitem", "أرشيف مجتمعي"), ("donia:effects/effects-pack-2/delete3.mp3", "donia-archive", "مؤثرات متنوعة - delete3", "أرشيف مجتمعي"), ("donia:effects/effects-pack-2/enter_ios.mp3", "donia-archive", "مؤثرات متنوعة - enter_ios", "أرشيف مجتمعي"), ("donia:effects/effects-pack-2/f382cca3-1a47-4816-aef4-90a4a5305f5c.mp3", "donia-archive", "مؤثرات متنوعة - f382cca3-1a47-4816-aef4-", "أرشيف مجتمعي"), ("donia:effects/effects-pack-2/fx_blip_standard.mp3", "donia-archive", "مؤثرات متنوعة - fx_blip_standard", "أرشيف مجتمعي"), ("donia:effects/effects-pack-2/fx_modern_delete.wav", "donia-archive", "مؤثرات متنوعة - fx_modern_delete", "أرشيف مجتمعي"), ("donia:effects/effects-pack-2/noitem.ogg", "donia-archive", "مؤثرات متنوعة - noitem", "أرشيف مجتمعي"), ("donia:effects/effects-pack-2/r9.ogg", "donia-archive", "مؤثرات متنوعة - r9", "أرشيف مجتمعي"), ("donia:effects/effects-pack-2/typewriter.ogg", "donia-archive", "مؤثرات متنوعة - typewriter", "أرشيف مجتمعي"), ("donia:effects/effects-pack-2/vintage_keyboard.mp3", "donia-archive", "مؤثرات متنوعة - vintage_keyboard", "أرشيف مجتمعي"), ("donia:effects/effects-pack-2/التمرير.wav", "donia-archive", "مؤثرات متنوعة - التمرير", "أرشيف مجتمعي"), ("donia:effects/great-sound-effect/beep.ogg", "donia-archive", "مؤثرات متنوعة - beep", "أرشيف مجتمعي"), ("donia:effects/great-sound-effect/screen_off.ogg", "donia-archive", "مؤثرات متنوعة - screen_off", "أرشيف مجتمعي"), ("donia:effects/great-sound-effect/screen_on.ogg", "donia-archive", "مؤثرات متنوعة - screen_on", "أرشيف مجتمعي"), ("donia:effects/great-sound-effect/scroll .ogg", "donia-archive", "مؤثرات متنوعة - scroll ", "أرشيف مجتمعي"), ("donia:phones/funtouch/charge_full.ogg", "donia-archive", "مؤثرات متنوعة - charge_full", "أرشيف مجتمعي"), ("donia:phones/infinix/Cobalt.ogg", "donia-archive", "مؤثرات متنوعة - Cobalt", "أرشيف مجتمعي"), ("donia:phones/infinix/Trusted.ogg", "donia-archive", "مؤثرات متنوعة - Trusted", "أرشيف مجتمعي"), ("donia:phones/infinix/Undock.ogg", "donia-archive", "مؤثرات متنوعة - Undock", "أرشيف مجتمعي"), ("donia:phones/infinix/delete.ogg", "donia-archive", "مؤثرات متنوعة - delete", "أرشيف مجتمعي"), ("donia:phones/infinix/sent_message_success.ogg", "donia-archive", "مؤثرات متنوعة - sent_message_success", "أرشيف مجتمعي"), ("donia:phones/infinix/usb_effect.ogg", "donia-archive", "مؤثرات متنوعة - usb_effect", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Bixby_BOS.ogg", "donia-archive", "مؤثرات متنوعة - Bixby_BOS", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Detach.ogg", "donia-archive", "مؤثرات متنوعة - Detach", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Gather_Drop.ogg", "donia-archive", "مؤثرات متنوعة - Gather_Drop", "أرشيف مجتمعي"), ("donia:phones/samsung-system/HoverPointer.ogg", "donia-archive", "مؤثرات متنوعة - HoverPointer", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Pen_att_noti1.ogg", "donia-archive", "مؤثرات متنوعة - Pen_att_noti1", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Pen_det_alert.ogg", "donia-archive", "مؤثرات متنوعة - Pen_det_alert", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Pen_det_noti1.ogg", "donia-archive", "مؤثرات متنوعة - Pen_det_noti1", "أرشيف مجتمعي"), ("donia:phones/samsung-system/SIP_Modifier.ogg", "donia-archive", "مؤثرات متنوعة - SIP_Modifier", "أرشيف مجتمعي"), ("donia:phones/samsung-system/SIP_Modifier_Calm.ogg", "donia-archive", "مؤثرات متنوعة - SIP_Modifier_Calm", "أرشيف مجتمعي"), ("donia:phones/samsung-system/SIP_Modifier_Fun.ogg", "donia-archive", "مؤثرات متنوعة - SIP_Modifier_Fun", "أرشيف مجتمعي"), ("donia:phones/samsung-system/SIP_Modifier_Retro.ogg", "donia-archive", "مؤثرات متنوعة - SIP_Modifier_Retro", "أرشيف مجتمعي"), ("donia:phones/samsung-system/S_Beam_end.ogg", "donia-archive", "مؤثرات متنوعة - S_Beam_end", "أرشيف مجتمعي"), ("donia:phones/samsung-system/S_Beam_start.ogg", "donia-archive", "مؤثرات متنوعة - S_Beam_start", "أرشيف مجتمعي"), ("donia:phones/samsung-system/SideSync_Connected.ogg", "donia-archive", "مؤثرات متنوعة - SideSync_Connected", "أرشيف مجتمعي"), ("donia:phones/samsung-system/TW_SIP.ogg", "donia-archive", "مؤثرات متنوعة - TW_SIP", "أرشيف مجتمعي"), ("donia:phones/samsung-system/TW_SIP_Calm.ogg", "donia-archive", "مؤثرات متنوعة - TW_SIP_Calm", "أرشيف مجتمعي"), ("donia:phones/samsung-system/TW_SIP_Fun.ogg", "donia-archive", "مؤثرات متنوعة - TW_SIP_Fun", "أرشيف مجتمعي"), ("donia:phones/samsung-system/TW_SIP_Retro.ogg", "donia-archive", "مؤثرات متنوعة - TW_SIP_Retro", "أرشيف مجتمعي"), ("donia:phones/samsung-system/TW_Silent_mode_off.ogg", "donia-archive", "مؤثرات متنوعة - TW_Silent_mode_off", "أرشيف مجتمعي"), ("donia:phones/samsung-system/TW_Silent_mode_off_Calm.ogg", "donia-archive", "مؤثرات متنوعة - TW_Silent_mode_off_Calm", "أرشيف مجتمعي"), ("donia:phones/samsung-system/TW_Silent_mode_off_Fun.ogg", "donia-archive", "مؤثرات متنوعة - TW_Silent_mode_off_Fun", "أرشيف مجتمعي"), ("donia:phones/samsung-system/TW_Silent_mode_off_Retro.ogg", "donia-archive", "مؤثرات متنوعة - TW_Silent_mode_off_Retro", "أرشيف مجتمعي"), ("donia:phones/samsung-system/TextSelection.ogg", "donia-archive", "مؤثرات متنوعة - TextSelection", "أرشيف مجتمعي"), ("donia:phones/samsung-system/Timepicker_scroll.ogg", "donia-archive", "مؤثرات متنوعة - Timepicker_scroll", "أرشيف مجتمعي"), ("donia:phones/samsung-system/VIB_Vibration_Call.ogg", "donia-archive", "مؤثرات متنوعة - VIB_Vibration_Call", "أرشيف مجتمعي"), ("donia:phones/samsung-system/airbutton_close.ogg", "donia-archive", "مؤثرات متنوعة - airbutton_close", "أرشيف مجتمعي"), ("donia:phones/samsung-system/airbutton_open.ogg", "donia-archive", "مؤثرات متنوعة - airbutton_open", "أرشيف مجتمعي"), ("donia:phones/samsung-system/picker_fast.ogg", "donia-archive", "مؤثرات متنوعة - picker_fast", "أرشيف مجتمعي"), ("donia:phones/samsung-system/picker_slow.ogg", "donia-archive", "مؤثرات متنوعة - picker_slow", "أرشيف مجتمعي"), ("donia:phones/samsung-system/simple_ripple_down.ogg", "donia-archive", "مؤثرات متنوعة - simple_ripple_down", "أرشيف مجتمعي"), ("donia:phones/samsung-system/simple_ripple_up.ogg", "donia-archive", "مؤثرات متنوعة - simple_ripple_up", "أرشيف مجتمعي"), ("donia:phones/sony-xperia/ChargerPluggedIn.ogg", "donia-archive", "مؤثرات متنوعة - ChargerPluggedIn", "أرشيف مجتمعي")]
+_AFX_STEMS.append(("ui_misc", ["مؤثر", "صوت"]))
 
 FX_VARIANTS.setdefault("reload", []).extend([_fxpv("w_reload_2.mp3", "شحن السلاح"), _fxpv("w_reload_3.mp3", "تركيب مخزن")])
 FX_VARIANTS.setdefault("click", []).extend([_fxpv("u_click_2.mp3", "نقرة كيبورد")])
@@ -2554,6 +2710,177 @@ _SUF_B = r"(?:ات|ان|ين|ون|ها|هم|هن|تها|ته|تان|تين|اب|
 _PRE_N = r"(?:و|ف)?(?:ال|بال|لل|كال|ب|ل|ك)?"
 _SUF_N = r"(?:ات|ان|ين|ون|ها|ه)?"
 _LB = r"(?<![\u0621-\u064Aa-z0-9])"; _LA = r"(?![\u0621-\u064Aa-z0-9])"
+# ================= v199q: licensed machine gun + four car engine recordings =================
+_A_NEW = "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/"
+FX['gun_auto'][2] = _A_NEW + 'machine_gun.mp3'
+FX['gun_auto'][3] = 'https://archive.org/details/aporee_6669_8227'
+FX['gun_auto'][4] = 5.0
+FX['gun_auto'][5] = 0.95
+FX['gun_auto'][6] = 'رشاش ثقيل - neoscenes'
+FX['gun_auto'][7] = 'John Hopkins — Internet Archive — CC BY-SA 3.0'
+FX['engineaventador'] = ['موتور لامبورجيني أفينتادور', ['أفينتادور', 'افينتادور', 'أفنتادور', 'لامبورجيني أفينتادور', 'لامبورغيني أفينتادور', 'aventador'], _A_NEW + 'aventador_svj.mp3', 'https://commons.wikimedia.org/wiki/File:Lamborghini_Aventador_SVJ_-_engine_and_exhaust_sound_(YouTube_zqv9zLtHsUM).opus', 6.0, 0.85, 'أفينتادور SVJ', 'ePic eXhaust — Wikimedia Commons — CC BY 3.0']
+FX['enginegallardo'] = ['موتور لامبورجيني جالاردو', ['جالتو', 'جالاردو', 'لامبورجيني جالتو', 'لامبورغيني جالاردو', 'gallardo'], _A_NEW + 'gallardo.mp3', 'https://commons.wikimedia.org/wiki/File:Lamborghini_Gallardo_LP550-2_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_LNT1slgKrkQ).opus', 6.0, 0.85, 'جالتو LP550-2', 'FiExhaust — Wikimedia Commons — CC BY 3.0']
+FX['engine911'] = ['موتور بورش ٩١١', ['بورش ٩١١', 'بورش 911', 'بورش', 'porsche 911'], _A_NEW + 'porsche_911_992.mp3', 'https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_(992)_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_-ZK8A1PT-4k).opus', 6.0, 0.85, 'بورش 911 GT3', 'CARSMANIA — Wikimedia Commons — CC BY 3.0']
+FX['enginee63'] = ['موتور مرسيدس E63', ['مرسيدس e63', 'مرسيدس إي ٦٣', 'e63 amg', 'mercedes e63', 'مرسيدس amg'], _A_NEW + 'mercedes_amg_e63.mp3', 'https://commons.wikimedia.org/wiki/File:Mercedes-Benz_E63_AMG_-_engine_and_exhaust_sound_(YouTube_xgud4Ao26co).opus', 6.0, 0.85, 'مرسيدس E63 AMG', 'Mercedes Benz World — Wikimedia Commons — CC BY 3.0']
+FX['carengine'][4] = 6.0
+FX_VARIANTS['carengine'] = [(_A_NEW + 'aventador_svj.mp3', 'https://commons.wikimedia.org/wiki/File:Lamborghini_Aventador_SVJ_-_engine_and_exhaust_sound_(YouTube_zqv9zLtHsUM).opus', 'تشغيل موتور عربية - أفينتادور SVJ', 'ePic eXhaust — Wikimedia Commons — CC BY 3.0')]
+_AFX_STEMS[:] = [(k, [w for w in ws if w not in ('طلقات', 'ضرب نار', 'ضرب النار')]) if k == 'gun' else (k, ws) for k, ws in _AFX_STEMS]
+_AFX_STEMS += [
+ ('gun_auto', ['طلقات', 'ضرب نار', 'ضرب النار']),
+ ('engineaventador', ['أفينتادور', 'افينتادور', 'أفنتادور', 'لامبورجيني أفينتادور', 'لامبورغيني أفينتادور']),
+ ('enginegallardo', ['جالتو', 'جالاردو', 'لامبورجيني جالتو', 'لامبورغيني جالاردو']),
+ ('engine911', ['بورش ٩١١', 'بورش 911', 'بورش']),
+ ('enginee63', ['مرسيدس e63', 'مرسيدس إي ٦٣', 'e63 amg', 'مرسيدس amg']),
+]
+# ================= end v199q =================
+
+# ================= v199s: owner's Future Montage sound pack =================
+_FM_BASE='https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/'
+_FM_PARTS=['fm-sfx-2d8d0384.zip','fm-bg-0.zip','fm-bg-4.zip','fm-bg-8.zip','fm-bg-12.zip','fm-bg-16.zip']
+FM_DIR=os.path.join(MC,'fmpack')
+def _fm_ready():
+    return os.path.exists(os.path.join(FM_DIR,'.ok'))
+def _fm_prepare():
+    if _fm_ready(): return True
+    os.makedirs(FM_DIR,exist_ok=True)
+    import zipfile as _zf
+    for _p in _FM_PARTS:
+        _z=os.path.join(FM_DIR,_p.replace('/','_'))
+        try:
+            if not (os.path.exists(_z) and os.path.getsize(_z)>1000): _fetch(_FM_BASE+_p.replace(' ','%20'),_z)
+            with _zf.ZipFile(_z) as _zz: _zz.extractall(FM_DIR)
+        except Exception as _e:
+            print('FM_PACK_TRY',_p,type(_e).__name__)
+    _have_sfx=os.path.isdir(os.path.join(FM_DIR,'assets','sfx'))
+    _have_long=os.path.isdir(os.path.join(FM_DIR,'long'))
+    if not (_have_sfx or _have_long):
+        print('FM_PACK_INCOMPLETE'); return False
+    open(os.path.join(FM_DIR,'.ok'),'w').write(('sfx' if _have_sfx else '')+('long' if _have_long else ''))
+    return True
+def _fm_file(rel):
+    if not _fm_prepare(): raise RuntimeError('fm pack missing')
+    p=os.path.join(FM_DIR,rel)
+    if not os.path.exists(p): raise RuntimeError('fm file missing')
+    return p
+FM_BEDS={'مطر':'long/rain_1.mp3','بحر':'long/sea_1.mp3','رعب':'long/horror_1.mp3','اسلامي':'long/islamic_1.mp3','ليل':'long/night_1.mp3','قريه':'long/village_1.mp3','جمهور':'long/crowd_1.mp3','نار':'long/fire_1.mp3','رعد':'long/thunder_1.mp3','هوا':'long/wind_1.mp3','عصافير':'long/birds_1.mp3','تحت الميه':'long/underwater_1.mp3'}
+_FM_SFX=[
+ ('fm_engage_1', 'اشتراك ولايك وجرس 1', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_1.mp3', 4.9),
+ ('fm_engage_2', 'اشتراك ولايك وجرس 2', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_2.mp3', 6.0),
+ ('fm_engage_3', 'اشتراك ولايك وجرس 3', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_3.mp3', 6.2),
+ ('fm_engage_4', 'اشتراك ولايك وجرس 4', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_4.mp3', 5.2),
+ ('fm_engage_5', 'اشتراك ولايك وجرس 5', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_5.mp3', 5.3),
+ ('fm_engage_6', 'اشتراك ولايك وجرس 6', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_6.mp3', 7.8),
+ ('fm_engage_7', 'اشتراك ولايك وجرس 7', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_7.mp3', 5.1),
+ ('fm_engage_8', 'اشتراك ولايك وجرس 8', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_8.mp3', 10.7),
+ ('fm_engage_9', 'اشتراك ولايك وجرس 9', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_9.mp3', 8.8),
+ ('fm_engage_10', 'اشتراك ولايك وجرس 10', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '10'], 'sfx/engage_10.mp3', 6.0),
+ ('fm_engage_11', 'اشتراك ولايك وجرس 11', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '11'], 'sfx/engage_11.mp3', 5.1),
+ ('fm_engage_12', 'اشتراك ولايك وجرس 12', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '12'], 'sfx/engage_12.mp3', 5.9),
+ ('fm_engage_13', 'اشتراك ولايك وجرس 13', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '13'], 'sfx/engage_13.mp3', 5.0),
+ ('fm_engage_14', 'اشتراك ولايك وجرس 14', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '14'], 'sfx/engage_14.mp3', 8.1),
+ ('fm_engage_15', 'اشتراك ولايك وجرس 15', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '15'], 'sfx/engage_15.mp3', 6.8),
+ ('fm_engage_16', 'اشتراك ولايك وجرس 16', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '16'], 'sfx/engage_16.mp3', 6.9),
+ ('fm_engage_17', 'اشتراك ولايك وجرس 17', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '17'], 'sfx/engage_17.mp3', 4.2),
+ ('fm_engage_18', 'اشتراك ولايك وجرس 18', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '18'], 'sfx/engage_18.mp3', 4.1),
+ ('fm_engage_19', 'اشتراك ولايك وجرس 19', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '19'], 'sfx/engage_19.mp3', 5.0),
+ ('fm_engage_20', 'اشتراك ولايك وجرس 20', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '20'], 'sfx/engage_20.mp3', 4.2),
+ ('fm_nasheed_1', 'نشيد قصير 1', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_1.mp3', 65.0),
+ ('fm_nasheed_2', 'نشيد قصير 2', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_2.mp3', 50.6),
+ ('fm_nasheed_3', 'نشيد قصير 3', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_3.mp3', 23.9),
+ ('fm_nasheed_4', 'نشيد قصير 4', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_4.mp3', 17.9),
+ ('fm_nasheed_5', 'نشيد قصير 5', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_5.mp3', 37.0),
+ ('fm_nasheed_6', 'نشيد قصير 6', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_6.mp3', 16.4),
+ ('fm_quran_1', 'قرآن قصير 1', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_1.mp3', 22.8),
+ ('fm_quran_2', 'قرآن قصير 2', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_2.mp3', 39.0),
+ ('fm_quran_3', 'قرآن قصير 3', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_3.mp3', 40.8),
+ ('fm_quran_4', 'قرآن قصير 4', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_4.mp3', 19.0),
+ ('fm_quran_5', 'قرآن قصير 5', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_5.mp3', 24.8),
+ ('fm_quran_6', 'قرآن قصير 6', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_6.mp3', 29.8),
+ ('fm_quran_7', 'قرآن قصير 7', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_7.mp3', 58.3),
+ ('fm_quran_8', 'قرآن قصير 8', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_8.mp3', 12.8),
+ ('fm_quran_9', 'قرآن قصير 9', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_9.mp3', 59.9),
+ ('fm_quran_10', 'قرآن قصير 10', ['قصيرة', 'قرآن', 'قصير', 'آية', '10'], 'sfx/quran_10.mp3', 61.5),
+ ('fm_quran_11', 'قرآن قصير 11', ['قصيرة', 'قرآن', 'قصير', 'آية', '11'], 'sfx/quran_11.mp3', 47.7),
+ ('fm_quran_12', 'قرآن قصير 12', ['قصيرة', 'قرآن', 'قصير', 'آية', '12'], 'sfx/quran_12.mp3', 112.7),
+ ('fm_whoosh_1', 'ووش 1', ['انتقال', 'سريع', 'ووش'], 'sfx/whoosh_1.mp3', 6.0),
+ ('fm_whoosh_2', 'ووش 2', ['انتقال', 'سريع', 'ووش'], 'sfx/whoosh_2.mp3', 4.1),
+ ('fm_whoosh_3', 'ووش 3', ['انتقال', 'سريع', 'ووش'], 'sfx/whoosh_3.mp3', 10.2),
+ ('fm_whoosh_4', 'ووش 4', ['انتقال', 'سريع', 'ووش'], 'sfx/whoosh_4.mp3', 12.0),
+ ('fm_whoosh_5', 'ووش 5', ['انتقال', 'سريع', 'ووش'], 'sfx/whoosh_5.mp3', 4.6),
+ ('fm_whoosh_6', 'ووش 6', ['انتقال', 'سريع', 'ووش'], 'sfx/whoosh_6.mp3', 4.7),
+ ('fm_boom_1', 'بوم 1', ['اهتزاز', 'بوم', 'قوي'], 'sfx/boom_1.mp3', 4.8),
+ ('fm_boom_2', 'بوم 2', ['اهتزاز', 'بوم', 'قوي'], 'sfx/boom_2.mp3', 9.1),
+ ('fm_boom_3', 'بوم 3', ['اهتزاز', 'بوم', 'قوي'], 'sfx/boom_3.mp3', 4.8),
+ ('fm_boom_4', 'بوم 4', ['اهتزاز', 'بوم', 'قوي'], 'sfx/boom_4.mp3', 7.9),
+ ('fm_boom_5', 'بوم 5', ['اهتزاز', 'بوم', 'قوي'], 'sfx/boom_5.mp3', 4.8),
+ ('fm_riser_1', 'رايزر 1', ['تصاعد', 'رايزر', 'تشويق'], 'sfx/riser_1.mp3', 5.3),
+ ('fm_riser_2', 'رايزر 2', ['تصاعد', 'رايزر', 'تشويق'], 'sfx/riser_2.mp3', 4.3),
+ ('fm_riser_3', 'رايزر 3', ['تصاعد', 'رايزر', 'تشويق'], 'sfx/riser_3.mp3', 5.3),
+ ('fm_riser_4', 'رايزر 4', ['تصاعد', 'رايزر', 'تشويق'], 'sfx/riser_4.mp3', 5.4),
+ ('fm_riser_5', 'رايزر 5', ['تصاعد', 'رايزر', 'تشويق'], 'sfx/riser_5.mp3', 7.0),
+ ('fm_pop_1', 'بوب 1', ['خفيفة', 'فرقعة', 'بوب'], 'sfx/pop_1.mp3', 6.7),
+ ('fm_pop_2', 'بوب 2', ['خفيفة', 'فرقعة', 'بوب'], 'sfx/pop_2.mp3', 4.6),
+ ('fm_pop_3', 'بوب 3', ['خفيفة', 'فرقعة', 'بوب'], 'sfx/pop_3.mp3', 4.9),
+ ('fm_pop_4', 'بوب 4', ['خفيفة', 'فرقعة', 'بوب'], 'sfx/pop_4.mp3', 7.5),
+ ('fm_pop_5', 'بوب 5', ['خفيفة', 'فرقعة', 'بوب'], 'sfx/pop_5.mp3', 6.6),
+ ('fm_ding_1', 'دينج 1', ['تنبيه', 'دينج', 'دنق', 'جرس'], 'sfx/ding_1.mp3', 4.4),
+ ('fm_ding_2', 'دينج 2', ['تنبيه', 'دينج', 'دنق', 'جرس'], 'sfx/ding_2.mp3', 5.0),
+ ('fm_ding_3', 'دينج 3', ['تنبيه', 'دينج', 'دنق', 'جرس'], 'sfx/ding_3.mp3', 4.5),
+ ('fm_ding_4', 'دينج 4', ['تنبيه', 'دينج', 'دنق', 'جرس'], 'sfx/ding_4.mp3', 5.1),
+ ('fm_ding_5', 'دينج 5', ['تنبيه', 'دينج', 'دنق', 'جرس'], 'sfx/ding_5.mp3', 5.4),
+ ('fm_camera_1', 'كاميرا 1', ['كاميرا', 'تصوير', 'فلاش'], 'sfx/camera_1.mp3', 9.6),
+ ('fm_camera_2', 'كاميرا 2', ['كاميرا', 'تصوير', 'فلاش'], 'sfx/camera_2.mp3', 4.6),
+ ('fm_camera_3', 'كاميرا 3', ['كاميرا', 'تصوير', 'فلاش'], 'sfx/camera_3.mp3', 4.6),
+ ('fm_camera_4', 'كاميرا 4', ['كاميرا', 'تصوير', 'فلاش'], 'sfx/camera_4.mp3', 4.6),
+ ('fm_applause_1', 'تصفيق 1', ['تصفيق', 'جمهور'], 'sfx/applause_1.mp3', 25.7),
+ ('fm_applause_2', 'تصفيق 2', ['تصفيق', 'جمهور'], 'sfx/applause_2.mp3', 9.3),
+ ('fm_applause_3', 'تصفيق 3', ['تصفيق', 'جمهور'], 'sfx/applause_3.mp3', 25.8),
+ ('fm_applause_4', 'تصفيق 4', ['تصفيق', 'جمهور'], 'sfx/applause_4.mp3', 6.5),
+ ('fm_laugh_1', 'ضحك 1', ['كوميدي', 'ضحك'], 'sfx/laugh_1.mp3', 10.1),
+ ('fm_laugh_2', 'ضحك 2', ['كوميدي', 'ضحك'], 'sfx/laugh_2.mp3', 6.3),
+ ('fm_laugh_3', 'ضحك 3', ['كوميدي', 'ضحك'], 'sfx/laugh_3.mp3', 5.6),
+ ('fm_laugh_4', 'ضحك 4', ['كوميدي', 'ضحك'], 'sfx/laugh_4.mp3', 28.5),
+ ('fm_wow_1', 'دهشة 1', ['دهشة', 'واو'], 'sfx/wow_1.mp3', 4.8),
+ ('fm_wow_2', 'دهشة 2', ['دهشة', 'واو'], 'sfx/wow_2.mp3', 6.9),
+ ('fm_wow_3', 'دهشة 3', ['دهشة', 'واو'], 'sfx/wow_3.mp3', 4.1),
+ ('fm_wow_4', 'دهشة 4', ['دهشة', 'واو'], 'sfx/wow_4.mp3', 7.0),
+ ('fm_scratch_1', 'سكراتش 1', ['سكراتش', 'جي', 'دي'], 'sfx/scratch_1.mp3', 9.7),
+ ('fm_scratch_2', 'سكراتش 2', ['سكراتش', 'جي', 'دي'], 'sfx/scratch_2.mp3', 9.8),
+ ('fm_scratch_3', 'سكراتش 3', ['سكراتش', 'جي', 'دي'], 'sfx/scratch_3.mp3', 6.0),
+ ('fm_glass_1', 'كسر زجاج 1', ['زجاج', 'كسر'], 'sfx/glass_1.mp3', 4.5),
+ ('fm_glass_2', 'كسر زجاج 2', ['زجاج', 'كسر'], 'sfx/glass_2.mp3', 4.1),
+ ('fm_glass_3', 'كسر زجاج 3', ['زجاج', 'كسر'], 'sfx/glass_3.mp3', 4.7),
+ ('fm_heartbeat_1', 'نبض قلب 1', ['قلب', 'نبض'], 'sfx/heartbeat_1.mp3', 11.1),
+ ('fm_heartbeat_2', 'نبض قلب 2', ['قلب', 'نبض'], 'sfx/heartbeat_2.mp3', 5.1),
+ ('fm_heartbeat_3', 'نبض قلب 3', ['قلب', 'نبض'], 'sfx/heartbeat_3.mp3', 20.0),
+ ('fm_notification_1', 'تنبيه 1', ['موبايل', 'تنبيه', 'إشعار'], 'sfx/notification_1.mp3', 6.7),
+ ('fm_notification_2', 'تنبيه 2', ['موبايل', 'تنبيه', 'إشعار'], 'sfx/notification_2.mp3', 4.9),
+ ('fm_notification_3', 'تنبيه 3', ['موبايل', 'تنبيه', 'إشعار'], 'sfx/notification_3.mp3', 5.2),
+ ('fm_notification_4', 'تنبيه 4', ['موبايل', 'تنبيه', 'إشعار'], 'sfx/notification_4.mp3', 5.2),
+ ('fm_animals_1', 'حيوانات 1', ['حيوانات', 'طبيعة'], 'sfx/animals_1.mp3', 6.5),
+ ('fm_animals_2', 'حيوانات 2', ['حيوانات', 'طبيعة'], 'sfx/animals_2.mp3', 7.3),
+ ('fm_door_1', 'باب 1', ['فتح', 'قفل', 'باب'], 'sfx/door_1.mp3', 5.2),
+ ('fm_door_2', 'باب 2', ['فتح', 'قفل', 'باب'], 'sfx/door_2.mp3', 5.1),
+ ('fm_steps_1', 'خطوات 1', ['خطوات', 'مشي'], 'sfx/steps_1.mp3', 6.1),
+ ('fm_steps_2', 'خطوات 2', ['خطوات', 'مشي'], 'sfx/steps_2.mp3', 5.7),
+ ('fm_typing_1', 'كتابة 1', ['كيبورد', 'كتابة'], 'sfx/typing_1.mp3', 19.0),
+ ('fm_typing_2', 'كتابة 2', ['كيبورد', 'كتابة'], 'sfx/typing_2.mp3', 8.8),
+ ('fm_success_1', 'نجاح 1', ['مبروك', 'نجاح'], 'sfx/success_1.mp3', 6.3),
+ ('fm_success_2', 'نجاح 2', ['مبروك', 'نجاح'], 'sfx/success_2.mp3', 5.7),
+ ('fm_error_1', 'خطأ 1', ['تنبيه', 'خطأ'], 'sfx/error_1.mp3', 6.3),
+ ('fm_transition_1', 'انتقال 1', ['انتقال', 'مشهد'], 'sfx/transition_1.mp3', 5.0),
+ ('fm_transition_2', 'انتقال 2', ['انتقال', 'مشهد'], 'sfx/transition_2.mp3', 5.8),
+ ('fm_transition_3', 'انتقال 3', ['انتقال', 'مشهد'], 'sfx/transition_3.mp3', 5.2),
+]
+for _fid,_ft,_fw,_frel,_fd in _FM_SFX:
+    FX[_fid]=[_ft,_fw,'fmpack:assets/'+_frel,'private-owner-pack',max(0.4,min(_fd,8.0)),1.0,_ft,'مكتبة فيوتشر مونتاج الخاصة - ملك صاحب البوت']
+    _AFX_STEMS.append((_fid,_fw))
+FXALIAS={}
+for _k,_v in FX.items():
+    for _a in _v[1]:
+        FXALIAS[_a.lower()]=_k; FXALIAS[_anorm(_a).lower()]=_k
+# ================= end v199s =================
+
 def _v68_build():
     out = []
     for k, ws in _v68_stems().items():
@@ -2599,8 +2926,21 @@ def _v68_hits(ns, mood=None):
         if k == "dog" and ns[s:e] in ("جروا", "جروو", "بيجروا", "هيجروا"): continue  # v128: "جروا" (they ran) is not a puppy bark
         if k == "wolf" and _re.search(r"مش\s+$", ns[max(0, s - 8):s]): continue  # v128: "مش عواء" is negation
         res.append((s, e, k))
+    _named_cars={"engine812","engineroma","enginela","engineespada"}
+    if any(h[2] in _named_cars for h in res):
+        res=[h for h in res if h[2]!="carengine"]
     res = [h for h in res if _v72_ok(ns, h[0], h[1], h[2])]  # v74: every named sound lands in any section; negation never does
     return res
+_v68_hits_raw = _v68_hits
+def _v68_hits(ns, mood=None):
+    out = []
+    for s0, e0, k in _v68_hits_raw(ns, mood):
+        w = _anorm(ns[s0:e0])
+        if k == 'gun' and w in ('طلقات', 'ضرب نار', 'ضرب النار', 'طلقات ناريه'):
+            k = 'gun_auto'
+        out.append((s0, e0, k))
+    return out
+
 def auto_fx_parts(text, maxn=400, mood=None):
     """-> ('t', str) / ('x', _Auto key). The effect is cut in right before the word that names the sound."""
     out = []; n = 0; cnt = {}; lastpos = {}; base = 0
@@ -2703,6 +3043,8 @@ def _v71_ok(ns, s, e, k):
 FX_UNIVERSAL = {"ringtecno","ringinfinix","sampon","sampoff","callstart","callend","phonetouch","phonelock","ringsamsung","ringxiaomi","streetcrowd","traffic","pen","dooropen","fireworks","reload","door","steps","rain","thunder","car","horn","phone","bell","applause","cheer","dog","dogs","cat","birds","wind","water",
  "glass","clock","heartbeat","keys","paper","coins","fire","laugh","splash","typing","camera","msg","notify","ding","whoosh","click",
  "static","siren","alarm","slam","creak","horn","coins"}
+FX_UNIVERSAL |= {'engineaventador','enginegallardo','engine911','enginee63','gun_auto'}
+
 def _v72_pack(mood):
     return FX_PACK.get(mood, set()) | FX_UNIVERSAL
 def _v72_ok(ns, s, e, k):
@@ -3308,6 +3650,9 @@ def music_kb():
     return {"inline_keyboard": kb_rows(its, 2) + [[{"text": "تلقائي حسب النص", "callback_data": "mu:auto"}], [{"text": "بدون موسيقى", "callback_data": "mu:none"}]]}
 EFFECTS_TEXT = ("المؤثرات الصوتية\n\nاكتب اسم المؤثر بين قوسين مربعين في النص، وهو بيتحط بعد الكلام اللي قبله (أو قبل الكلام لو كتبته أول السطر). مثال:\nالراوي: دخل أحمد البيت [باب]\n\nالمؤثرات المتاحة:\n" + "\n".join("• [" + v[0] + "] أو [" + v[1][-1] + "]" for v in FX.values()) + "\n\nأي وسم مش معروف بيتشال ومش بيتقري. شغال مع الوضع العادي ووضع الحوار.")
 CREDITS_TEXT = ("مصادر الموسيقى والمؤثرات\n"
+                'أصوات مواتير من ويكيميديا كومنز، ترخيص CC BY 3.0: Ferrari 812 وFerrari Roma — Hungarian Supercar Spotters؛ Ferrari LaFerrari — Erwin Lindsen؛ Lamborghini Espada — NICKATION. تم قص المقاطع ودمجها.\n'
+                'https://creativecommons.org/licenses/by/3.0/\n'
+
  "موسيقى Kevin MacLeod (incompetech.com) برخصة CC BY 4.0 (creativecommons.org/licenses/by/4.0)\n"
  "موسيقى ومؤثرات من OpenGameArt برخصة CC0، ومن SoundBible برخصة CC BY 3.0 أو Public Domain\n"
  + "\n".join(f"• {x[2]} - {x[3]}" for v in TRACKS.values() for x in v)
@@ -3935,7 +4280,7 @@ def ai_say(chat_id, uid, mid, reply):
     tg("sendMessage", chat_id=chat_id, text="ViSCO-Ai كمان مش متاح دلوقتي، دي إجابة جيمناي مكتوبة:\\n\\n" + reply, reply_to_message_id=mid)
 
 def ai_menu_kb():
-    return {"inline_keyboard":[[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"تعديل فيديو","callback_data":"avd"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
+    return {"inline_keyboard":[[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى بالذكاء الاصطناعي","callback_data":"aim"}],[{"text":"المحرر الذكي","callback_data":"ed:on"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"تعديل فيديو","callback_data":"avd"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
 def ai_stop_kb():
     return {"inline_keyboard":[[{"text":"تغيير صوت الدردشة","callback_data":"avm"}],[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}
 def ai_on(uid):
@@ -3956,11 +4301,12 @@ IMG_TTL = 1800
 IMG_GAP = 46
 IMG_MAXQ = 8
 IMG_INTRO = ("توليد صور جاهز. ابعت وصف الصورة بنص أو برسالة صوتية، بالعربي أو بالإنجليزي، وهرجعلك صورة.\n"
-             "الخدمة مجانية من Pollinations وبتولد صورة واحدة كل 45 ثانية لكل المستخدمين مع بعض، فلو في دور هقولك قد إيه تستنى. الصورة الواحدة بتاخد حوالي 10 ثواني لما يجيلها دورها.\n"
-             "الصور مقاسها 768 بكسل وعليها علامة pollinations.ai، وده من الخدمة المجانية.\n"
+             "البوت بينظّم طلبات الصور المجانية على دور واحد للجميع. لو فيه انتظار هقولك.\n"
+             "البوت بيستخدم خدمة توليد الصور المتاحة مجانًا.\n"
              "الخدمة بتفهم الإنجليزي أحسن، فالوصف العربي بيتترجم الأول بمفتاح Gemini بتاعك (طلب صغير من حدك المجاني).\n"
              "الوصف المفصل بيدي نتيجة أحسن. لإنهاء الوضع اضغط الزر تحت أو ابعت /stop.")
-IMG_DOWN = "خدمة توليد الصور المجانية مش متاحة دلوقتي. جرب تاني بعد شوية."
+IMG_DOWN = "توليد الصور مش متاح حاليًا من البوت. تقدر تبعت صور من عندك في المحرر الذكي وتحوّلها لفيديو."
+IMG_EDITOR_KB = {"inline_keyboard": [[{"text":"افتح المحرر الذكي وارفع صورك","callback_data":"ed:on"}]]}
 IMG_Q = _queue.Queue()
 IMG_LOCK = threading.Lock()
 IMG_STATE = {"next_ok": 0.0, "pending": {}, "n": 0}
@@ -3990,48 +4336,60 @@ def tg_photo(chat_id, jpg, caption, reply_to):
         except Exception: return {"ok": False}
     except Exception:
         return {"ok": False}
+IMG_PROVIDER_LOCK=threading.Lock()
 def pollinations(prompt):
-    """returns (jpg_bytes, None) or (None, reason). reason: 'limit'|'down'|'blocked'"""
-    import urllib.parse as _up, random as _rnd
-    url = "https://image.pollinations.ai/prompt/" + _up.quote(prompt[:600], safe="") + "?width=1024&height=1024&nologo=true&seed=%d" % _rnd.randint(1, 10**9)
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 FutureTechBot"})
+    url='https://image.pollinations.ai/prompt/'+urllib.parse.quote(prompt[:600],safe='')+'?width=720&height=1280&nologo=true&model=flux'
     try:
-        r = urllib.request.urlopen(req, timeout=100)
-        data = r.read()
-        if data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n": return data, None
-        return None, "down"
+        with urllib.request.urlopen(url,timeout=35) as r:
+            data=r.read(4_500_001)
+            if len(data)<=4_500_000 and (data[:3]==b"\xff\xd8\xff" or data[:8]==b"\x89PNG\r\n\x1a\n"):
+                return data,None
+        return None,'bad_image'
     except urllib.error.HTTPError as e:
-        try: body = e.read().decode("utf-8", "replace")[:300]
-        except Exception: body = ""
-        print("IMG_ERR", e.code, body.replace("\n", " "))
-        if e.code == 402 or "FREE_LIMIT" in body: return None, "limit"
-        if e.code in (400, 422) : return None, "blocked"
-        return None, "down"
+        print('IMG_CLASSIC_HTTP',e.code,flush=True)
+        if e.code in (402,429):
+            return None,'limit_'+str(e.code)
+        if e.code in (400,422): return None,'blocked'
+        return None,'http_'+str(e.code)
     except Exception as e:
-        print("IMG_ERR", str(e)[:200]); return None, "down"
+        why=e.reason if isinstance(e,urllib.error.URLError) else e
+        print('IMG_CLASSIC_ERR',type(why).__name__,flush=True)
+        # Retry only a failed DNS/TCP connection before posting any request, never a service response or read timeout.
+        import socket
+        if isinstance(why,(socket.gaierror,ConnectionRefusedError)):
+            return None,'preconnect'
+        return None,'down'
+
+def img_provider_call(prompt):
+    with IMG_PROVIDER_LOCK:
+        wait=IMG_STATE['next_ok']-time.time()
+        if wait>0: time.sleep(min(wait,IMG_GAP))
+        try:
+            for i in range(3):
+                data,why=pollinations(prompt)
+                if why!='preconnect' or i==2: return data,why
+                time.sleep(5)
+        finally: IMG_STATE['next_ok']=time.time()+IMG_GAP
+
 def img_worker():
     while True:
         job = IMG_Q.get()
         try:
-            chat_id, uid, mid, prompt = job
+            chat_id, uid, mid, prompt, editor_sid = job
             data = None; why = None
-            for attempt in range(3):
-                wait = IMG_STATE["next_ok"] - time.time()
-                if wait > 0: time.sleep(wait)
-                t0 = time.time()
-                data, why = pollinations(prompt)
-                IMG_STATE["next_ok"] = time.time() + IMG_GAP if (why in (None, "limit")) else IMG_STATE["next_ok"]
-                print("IMGTIME %.1fs ok=%s why=%s attempt=%d" % (time.time() - t0, bool(data), why, attempt + 1))
-                if data or why != "limit": break
+            t0=time.time()
+            data,why=img_provider_call(prompt)
+            print('IMGTIME %.1fs ok=%s why=%s' % (time.time()-t0,bool(data),why))
             with IMG_LOCK:
                 IMG_STATE["pending"].pop(uid, None)
             if data:
-                r = tg_photo(chat_id, data, "الصورة اتولدت بـ Pollinations (مجاني). مقاسها 768 بكسل وعليها علامة pollinations.ai.", mid)
+                r = tg_photo(chat_id, data, "الصورة اتولدت بـ Pollinations (مجاني).", mid)
+                ed_image_done(uid, chat_id, mid, editor_sid, r)
                 if not r.get("ok"): tg("sendMessage", chat_id=chat_id, text="الصورة اتولدت بس ما قدرتش أبعتها، جرب تاني.", reply_to_message_id=mid)
             elif why == "blocked":
                 tg("sendMessage", chat_id=chat_id, text="الخدمة رفضت الوصف ده. جرب وصف تاني.", reply_to_message_id=mid)
-            elif why == "limit":
-                tg("sendMessage", chat_id=chat_id, text="الدور على توليد الصور زحمة دلوقتي ومقدرتش أخلص طلبك. جرب تاني كمان دقيقة.", reply_to_message_id=mid)
+            elif (why or "").startswith("limit_"):
+                tg("sendMessage", chat_id=chat_id, text="توليد الصور مشغول دلوقتي، جرّب بعد دقيقة.", reply_to_message_id=mid)
             else:
                 tg("sendMessage", chat_id=chat_id, text=IMG_DOWN, reply_to_message_id=mid)
         except Exception:
@@ -4040,7 +4398,6 @@ def img_worker():
                 with IMG_LOCK: IMG_STATE["pending"].pop(job[1], None)
                 tg("sendMessage", chat_id=job[0], text=IMG_DOWN, reply_to_message_id=job[2])
             except Exception: pass
-threading.Thread(target=img_worker, daemon=True).start()
 def img_translate(keys, prompt):
     """Arabic prompt -> short English image prompt using the user's own Gemini key. returns text or None."""
     body = {"contents":[{"role":"user","parts":[{"text":"Translate this image description into one clear, vivid English image-generation prompt. Keep every detail and the meaning exactly. Output only the English prompt, no quotes, no extra words.\n\n" + prompt}]}],
@@ -4061,56 +4418,14 @@ def img_translate(keys, prompt):
                 except Exception:
                     break
     return None
-def img_handle(chat_id, uid, mid, text=None, voice=None):
-    s = st(uid)
-    prompt = text
-    if voice is not None:
-        keys = ukey(uid, "g")
-        if not keys:
-            tg("sendMessage", chat_id=chat_id, text="الرسالة الصوتية بتحتاج مفتاح Gemini المجاني بتاعك من /keys. أو اكتب وصف الصورة نص.", reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}, reply_to_message_id=mid); return
-        if voice.get("duration", 0) > 90:
-            tg("sendMessage", chat_id=chat_id, text="الرسالة الصوتية طويلة، ابعت وصف أقل من دقيقة ونص.", reply_to_message_id=mid); return
-        try:
-            r = tg("getFile", file_id=voice["file_id"])
-            audio = urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/" + r["result"]["file_path"], timeout=40).read()
-            mime = voice.get("mime_type") or "audio/ogg"
-            if mime in ("audio/x-opus+ogg", "audio/opus"): mime = "audio/ogg"
-        except Exception:
-            tg("sendMessage", chat_id=chat_id, text="ما قدرتش أنزل الرسالة الصوتية، ابعتها تاني.", reply_to_message_id=mid); return
-        tg("sendChatAction", chat_id=chat_id, action="typing")
-        try:
-            prompt, _r = ai_call(keys, [], audio=audio, mime=mime)
-        except RuntimeError as e:
-            if str(e) == "quota": tg("sendMessage", chat_id=chat_id, text=AI_QUOTA, reply_to_message_id=mid)
-            else: tg("sendMessage", chat_id=chat_id, text="ما قدرتش أفهم الرسالة الصوتية، جرب تاني أو اكتب الوصف.", reply_to_message_id=mid)
-            return
-    prompt = (prompt or "").strip()
-    if not prompt:
-        tg("sendMessage", chat_id=chat_id, text="ما فهمتش وصف الصورة، جرب تاني.", reply_to_message_id=mid); return
-    with IMG_LOCK:
-        if uid in IMG_STATE["pending"]:
-            tg("sendMessage", chat_id=chat_id, text="لسه بولد صورتك اللي فاتت، استنى لما تخلص وبعدها ابعت التانية.", reply_to_message_id=mid); return
-        ahead = len(IMG_STATE["pending"])
-        if IMG_Q.qsize() >= IMG_MAXQ:
-            tg("sendMessage", chat_id=chat_id, text="الدور على توليد الصور زحمة دلوقتي، جرب تاني بعد دقيقة.", reply_to_message_id=mid); return
-        IMG_STATE["pending"][uid] = True
-        eta = max(0, IMG_STATE["next_ok"] - time.time()) + ahead * IMG_GAP
-    s["aiimg_at"] = time.time(); save()
-    shown = prompt
-    if any("\u0600" <= c <= "\u06ff" for c in prompt):
-        _k = ukey(uid, "g"); _en = img_translate(_k, prompt) if _k else None
-        print("IMGTR ok=%s" % bool(_en))
-        if _en: shown = _en
-        else: tg("sendMessage", chat_id=chat_id, text="ملحوظة: الخدمة بتفهم الإنجليزي أحسن، وما قدرتش أترجم الوصف (محتاج مفتاح Gemini من /keys)، فالنتيجة ممكن تكون أضعف.", reply_to_message_id=mid)
-    IMG_Q.put((chat_id, uid, mid, shown))
-    if eta > 8:
-        tg("sendMessage", chat_id=chat_id, text=("استلمت الوصف. في %d طلب قبلك، فالصورة هتتأخر حوالي %d ثانية بسبب حد الخدمة المجانية." % (ahead, int(eta) + 10)) if ahead else ("استلمت الوصف. الصورة هتتأخر حوالي %d ثانية بسبب حد الخدمة المجانية (صورة كل 45 ثانية)." % (int(eta) + 10)), reply_to_message_id=mid)
-    else:
-        tg("sendMessage", chat_id=chat_id, text="استلمت الوصف، بولد الصورة (حوالي 10 ثواني).", reply_to_message_id=mid)
+def img_handle(chat_id, uid, mid, text=None, voice=None, editor_sid=None):
+    img_stop(uid)
+    tg("sendMessage",chat_id=chat_id,text=IMG_DOWN,reply_to_message_id=mid,reply_markup=IMG_EDITOR_KB)
 
 
 # ---- AI music generation: Google Lyria RealTime on the user's own Gemini key (free, experimental). ----
 MUS_TTL = 1800
+MUS_UNAVAILABLE = "توليد الموسيقى بالذكاء الاصطناعي مش متاح حاليًا. لسه مفيش مزوّد متحقق نقدر نربطه بمفتاح كل مستخدم من غير دفع افتراضي. ما تبعتش مفاتيح في الشات. في المحرر الذكي تقدر تستخدم مقطع ترفعه، أو تطلب موسيقى إجرائية معمولة بالكود."
 MUS_SECS = 30
 MUS_INTRO = ("توليد موسيقى جاهز. ابعت وصف الموسيقى اللي عايزها بنص أو برسالة صوتية، بالعربي أو بالإنجليزي، زي: موسيقى هادية بالبيانو، أو إيقاع حماسي لمشهد أكشن.\n"
              "هولدلك مقطع حوالي 30 ثانية، موسيقى بس من غير كلام، وبياخد من نص دقيقة لدقيقة.\n"
@@ -4132,6 +4447,28 @@ def mus_start(uid):
 def mus_stop(uid):
     s = st(uid); s["aimus"] = False; s.pop("aimus_at", None); save()
 
+
+def _lyria_gen(prompt, model="lyria-3-clip-preview", key=None, fmt="AUDIO_MP3"):
+    """v199b: non-realtime Lyria via generateContent (v1beta). Returns (bytes, mime)."""
+    key = key or (GKEYS[0] if GKEYS else "")
+    url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % model
+    body = json.dumps({"contents": [{"parts": [{"text": prompt[:600]}]}],
+                       "generationConfig": {"responseFormat": {"audio": {"mimeType": fmt}}}}).encode()
+    r = urllib.request.Request(url, body, {"Content-Type": "application/json", "x-goog-api-key": key})
+    try:
+        j = json.loads(urllib.request.urlopen(r, timeout=180).read().decode("utf-8", "replace"))
+    except urllib.error.HTTPError as e:
+        _b = ""
+        try: _b = e.read().decode("utf-8", "replace")[:300]
+        except Exception: pass
+        raise RuntimeError("http%d %s" % (e.code, _b))
+    for p in ((j.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []:
+        _in = p.get("inlineData") or p.get("inline_data") or {}
+        if _in.get("data"):
+            return base64.b64decode(_in["data"]), (_in.get("mimeType") or _in.get("mime_type") or "audio/mpeg")
+    raise RuntimeError("no_audio " + json.dumps(j)[:200])
+
+_MUS_DIAG = {"stage": "init", "why": "", "pcm": 0, "secs": 0.0}
 def _ws_music(key, prompt, secs=30, ver="v1alpha"):
     """Lyria RealTime over a plain WebSocket (stdlib). Returns raw PCM s16le 48 kHz stereo bytes. Raises RuntimeError('quota'|'fail')."""
     import socket, ssl, struct, os as _o
@@ -4140,6 +4477,7 @@ def _ws_music(key, prompt, secs=30, ver="v1alpha"):
     ctx = ssl.create_default_context()
     raw = socket.create_connection((host, 443), timeout=20)
     sk = ctx.wrap_socket(raw, server_hostname=host); sk.settimeout(30)
+    _MUS_DIAG.update(stage="connect", why="", pcm=0)
     try:
         wk = base64.b64encode(_o.urandom(16)).decode()
         sk.sendall(("GET %s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\nx-goog-api-key: %s\r\n\r\n" % (path, host, wk, key)).encode())
@@ -4172,14 +4510,19 @@ def _ws_music(key, prompt, secs=30, ver="v1alpha"):
                 elif ln == 127: ln = struct.unpack(">Q", recvn(8))[0]
                 p = recvn(ln); op = b0 & 0x0f
                 if op == 8:
-                    why = p[2:200].decode("utf-8", "replace"); print("MUSIC ws close", why)
+                    why = p[2:400].decode("utf-8", "replace"); print("MUSIC ws close", why)
+                    _MUS_DIAG["why"] = why[:300]
                     raise RuntimeError("quota" if ("quota" in why.lower() or "429" in why or "exhaust" in why.lower()) else "fail")
                 if op in (9, 10): continue
                 data += p
                 if b0 & 0x80: return data
+        _MUS_DIAG["stage"] = "setup"
         send({"setup": {"model": "models/lyria-realtime-exp"}})
         m = recv_msg()
-        if b"setupComplete" not in m: raise RuntimeError("fail")
+        _MUS_DIAG["stage"] = "setup_reply"
+        if b"setupComplete" not in m:
+            _MUS_DIAG["why"] = m[:300].decode("utf-8", "replace")
+            raise RuntimeError("setup_failed")
         send({"clientContent": {"weightedPrompts": [{"text": prompt, "weight": 1.0}]}})
         send({"playbackControl": "PLAY"})
         want = 192000 * secs; pcm = bytearray(); t0 = time.time()
@@ -4191,7 +4534,8 @@ def _ws_music(key, prompt, secs=30, ver="v1alpha"):
                 pcm += base64.b64decode(ch.get("data", ""))
         try: send({"playbackControl": "STOP"})
         except Exception: pass
-        if len(pcm) < 192000 * 3: raise RuntimeError("fail")
+        _MUS_DIAG.update(stage="chunks", pcm=len(pcm), secs=round(len(pcm)/192000.0, 2))
+        if len(pcm) < 192000 * 3: raise RuntimeError("no_chunks")
         print("MUSIC pcm=%.1fs in %.1fs" % (len(pcm) / 192000.0, time.time() - t0))
         return bytes(pcm[:want])
     finally:
@@ -4250,37 +4594,8 @@ def mus_job(chat_id, uid, mid, prompt):
         MUS_PENDING.discard(uid)
 
 def mus_handle(chat_id, uid, mid, text=None, voice=None):
-    s = st(uid)
-    keys = ukey(uid, "g")
-    if not keys:
-        tg("sendMessage", chat_id=chat_id, text="توليد الموسيقى بيحتاج مفتاح Gemini المجاني بتاعك من /keys.", reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
-    prompt = text
-    if voice is not None:
-        if voice.get("duration", 0) > 90:
-            tg("sendMessage", chat_id=chat_id, text="الرسالة الصوتية طويلة، ابعت وصف أقل من دقيقة ونص.", reply_to_message_id=mid); return
-        try:
-            r = tg("getFile", file_id=voice["file_id"])
-            audio = urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/" + r["result"]["file_path"], timeout=40).read()
-            mime = voice.get("mime_type") or "audio/ogg"
-            if mime in ("audio/x-opus+ogg", "audio/opus"): mime = "audio/ogg"
-        except Exception:
-            tg("sendMessage", chat_id=chat_id, text="ما قدرتش أنزل الرسالة الصوتية، ابعتها تاني.", reply_to_message_id=mid); return
-        tg("sendChatAction", chat_id=chat_id, action="typing")
-        try:
-            prompt, _r = ai_call(keys, [], audio=audio, mime=mime)
-        except RuntimeError as e:
-            if str(e) == "quota": tg("sendMessage", chat_id=chat_id, text=AI_QUOTA, reply_to_message_id=mid)
-            else: tg("sendMessage", chat_id=chat_id, text="ما قدرتش أفهم الرسالة الصوتية، جرب تاني أو اكتب الوصف.", reply_to_message_id=mid)
-            return
-    prompt = (prompt or "").strip()
-    if not prompt:
-        tg("sendMessage", chat_id=chat_id, text="ما فهمتش وصف الموسيقى، جرب تاني.", reply_to_message_id=mid); return
-    if uid in MUS_PENDING:
-        tg("sendMessage", chat_id=chat_id, text="لسه بولد موسيقتك اللي فاتت، استنى لما تخلص وبعدها ابعت التانية.", reply_to_message_id=mid); return
-    MUS_PENDING.add(uid)
-    s["aimus_at"] = time.time(); save()
-    tg("sendMessage", chat_id=chat_id, text="استلمت الوصف، بولد مقطع موسيقى حوالي 30 ثانية. هياخد من نص دقيقة لدقيقة.", reply_to_message_id=mid)
-    threading.Thread(target=mus_job, args=(chat_id, uid, mid, prompt[:600]), daemon=True).start()
+    mus_stop(uid)
+    tg("sendMessage",chat_id=chat_id,text=MUS_UNAVAILABLE,reply_to_message_id=mid,reply_markup=ai_menu_kb())
 
 
 # ---- AI image + video description (Gemini vision on the user's own key; free). ----
@@ -4758,7 +5073,7 @@ def tl_post_doc(chat_id, name, data, caption, reply_to):
     try: return json.load(urllib.request.urlopen(r, timeout=120))
     except Exception as e: return {"ok": False, "err": str(e)}
 
-def tl_transcribe(uid, mp3):
+def tl_transcribe(uid, mp3, timestamps_only=False):
     """returns (text, lang, segs, engine). segs may be []"""
     for k in ukey(uid, "q"):
         try:
@@ -4783,7 +5098,7 @@ def tl_transcribe(uid, mp3):
             print("TL_GROQ_ERR", e.code, _b.replace("\n", " "))
         except Exception as e:
             print("TL_GROQ_ERR", str(e)[:200])
-    gk = ukey(uid, "g")
+    gk = ukey(uid, "g") if not timestamps_only else None
     if gk:
         return tr_gemini(gk, mp3), "", [], "Gemini"
     raise RuntimeError("fail")
@@ -5517,10 +5832,10 @@ def vd_receive(chat_id, uid, mid, m):
     st(uid)["aivd_at"] = time.time()
     VD_CTX[uid] = {"fid": fid, "size": size, "dur": dur, "at": time.time(), "await": None}
     tg("sendMessage", chat_id=chat_id, text="استلمت الفيديو. اختار اللي عايزه:", reply_markup=vd_ops_kb(), reply_to_message_id=mid)
-def _tg_stream_upload(method, head, field, fn, ctype, path):
+def _tg_stream_upload(method, head, field, fn, ctype, path, boundary):
     """upload a file to Telegram by streaming it from disk (no whole-file read, no double copy)"""
     import http.client as _hc
-    b = uuid.uuid4().hex
+    b = boundary
     hb = b"".join(head)
     hb += ('--%s\r\nContent-Disposition: form-data; name="%s"; filename="%s"\r\nContent-Type: %s\r\n\r\n' % (b, field, fn, ctype)).encode()
     tail = ('\r\n--%s--\r\n' % b).encode()
@@ -5544,7 +5859,7 @@ def _tg_stream_upload(method, head, field, fn, ctype, path):
         except Exception: pass
     return json.loads(body.decode("utf-8", "replace"))
 
-def vd_send_file(chat_id, path, kind, caption, reply_to):
+def vd_send_file(chat_id, path, kind, caption, reply_to, stream_only=False):
     b = uuid.uuid4().hex
     field, method, ctype = {"video": ("video", "sendVideo", "video/mp4"), "audio": ("audio", "sendAudio", "audio/mpeg")}[kind]
     head = []
@@ -5552,8 +5867,10 @@ def vd_send_file(chat_id, path, kind, caption, reply_to):
     f("chat_id", chat_id); f("caption", caption); f("reply_to_message_id", reply_to); f("allow_sending_without_reply", "true")
     if kind == "video": f("supports_streaming", "true")
     fn = "edited.mp4" if kind == "video" else "audio.mp3"
-    try: return _tg_stream_upload(method, head, field, fn, ctype, path)
-    except Exception as _se: print("VD_STREAM_FALLBACK", repr(_se)[:160])
+    try: return _tg_stream_upload(method, head, field, fn, ctype, path, b)
+    except Exception as _se:
+        if stream_only: return {"ok": False}
+        print("VD_STREAM_FALLBACK", type(_se).__name__)
     data = open(path, "rb").read()
     body = b"".join(head) + (f'--{b}\r\nContent-Disposition: form-data; name="{field}"; filename="{fn}"\r\nContent-Type: {ctype}\r\n\r\n').encode() + data + f"\r\n--{b}--\r\n".encode()
     r = urllib.request.Request(API + method, body, {"Content-Type": f"multipart/form-data; boundary={b}"})
@@ -5848,6 +6165,814 @@ def queue_text(chat_id, uid, text, mid):
         speak(e["chat"], uid, "\n".join(e["parts"]), e["mid"])
     threading.Thread(target=fire, daemon=True).start()
 
+# ---- Smart Editor: bounded private-chat sessions and single rendering worker ----
+ED_LOCK = threading.RLock()
+ED_SEM = threading.BoundedSemaphore(1)
+ED_CTX = {}
+ED_TTL = 1800
+ED_MB = 10 * 1024 * 1024
+ED_VIDEO_MB = 20_000_000
+ED_MAX = 6
+ED_AUDIO_FORMATS = 'aac,aiff,amr,flac,matroska,webm,mov,m4a,mp4,3gp,3g2,mj2,mp3,ogg,wav,asf'
+ED_HELP = ('المحرر الذكي. ابعت صور وقل «حوّل الصور لفيديو، كل صورة ٣ ثواني، بانتقال تدريجي». '
+           'ممكن تحدد مدد مختلفة، مثلاً «مدة كل صورة: ٢، ٤، ٣ ثواني»، أو تقول «انتقال مباشر».\n'
+           'رفع الصور من جهازك شغال؛ توليد الصور غير متاح حاليًا. ممكن تقول «أنشئ موسيقى إجرائية هادية» للموسيقى المصنوعة بالكود، مش بالذكاء الاصطناعي. '
+           'ابعت مقطع صوتي وقل «حوّل الصوت لفيديو». الفيديو يطلع بموجة صوت، أو اطلب صورة ثابتة.\n'
+           'ابعت فيديو وقل «منتجه حسب الكلام»، أو قل «منتج الفيديو اللي عملته» داخل نفس الجلسة. لو مفيش كلام، تقدر تختار «ضيف موسيقى بس». الفيديو لحد دقيقة.\n'
+           'الحد: ٦ صور، ١٠ ميجا للصورة أو ملف الصوت، و٢٠ ميجا للفيديو. الصوت لحد ٩٠ ثانية. الملفات بتتحفظ مؤقتاً في الجلسة.')
+
+def ed_kb():
+    return {'inline_keyboard':[[{'text':'قول طلبك بصوتك','callback_data':'ed:voice'}],
+                               [{'text':'ابدأ من جديد','callback_data':'ed:reset'},{'text':'اقفل المحرر','callback_data':'ed:off'}]]}
+
+def ed_session(uid, chat=None):
+    with ED_LOCK:
+        now=time.monotonic()
+        for k in list(ED_CTX):
+            if now-ED_CTX[k]['at']>ED_TTL: ED_CTX.pop(k,None)
+        c=ED_CTX.get(uid)
+        return c if c and (chat is None or c['chat']==chat) else None
+
+def ed_start(uid,chat):
+    ai_stop(uid)
+    with ED_LOCK:
+        ed_session(uid)
+        if len(ED_CTX)>=150 and uid not in ED_CTX:
+            ED_CTX.pop(min(ED_CTX,key=lambda k:ED_CTX[k]['at']),None)
+        ED_CTX[uid]={'at':time.monotonic(),'chat':chat,'id':uuid.uuid4().hex,'photos':{},'audio':None,'video':None,'video_failure':None,'output':None,'bed_offer':None,'music':None,'voice':False}
+
+def ed_say(chat,mid,text,kb=None):
+    tg('sendMessage',chat_id=chat,text=text,reply_to_message_id=mid,allow_sending_without_reply=True,reply_markup=kb or ed_kb())
+
+def ed_remember_video(chat,uid,sid,result,no_speech=False):
+    data=result.get('result') or {}; video=data.get('video') or {}
+    if not result.get('ok') or not video.get('file_id'): return False
+    with ED_LOCK:
+        c=ed_session(uid,chat)
+        if not c or c['id']!=sid: return False
+        c['output']={'file_id':video['file_id'],'file_size':video.get('file_size') or 0,
+                     'message_id':data.get('message_id'),'from_editor':True,'no_speech':bool(no_speech)}
+        c['bed_offer']=None
+        c['at']=time.monotonic()
+    return True
+
+def ed_is_own_video(n):
+    return bool(re.search(r'(?:اللي|الي) (?:انت )?(?:عملت[هها]|ركبت[هها]|طلعت[هها]|خرجت[هها]|عملتهولي)|الفيديو الناتج|اخر فيديو من المحرر|your last video',n))
+
+def ed_pick_video(c,n,bed_only=False,reply_mid=None):
+    current=c.get('output'); upload=c.get('video'); offer=c.get('bed_offer')
+    if ed_is_own_video(n): return current
+    if reply_mid is not None:
+        if current and current.get('message_id')==reply_mid: return current
+        if upload and upload.get('message_id')==reply_mid: return upload
+        # Never fall back to a different video for an explicit reply to a video.
+        return None
+    if bed_only and offer: return offer['video']
+    return upload or current
+
+def ed_offer_bed(chat,uid,mid,sid,video,reason):
+    with ED_LOCK:
+        c=ed_session(uid,chat)
+        if not c or c['id']!=sid: return
+        nonce=uuid.uuid4().hex[:12]
+        c['bed_offer']={'id':nonce,'video':dict(video)}
+    kb=ed_kb(); kb['inline_keyboard'].insert(0,[{'text':'ضيف موسيقى بس من غير قص','callback_data':'ed:bed:'+nonce}])
+    ed_say(chat,mid,reason+' سيبت الفيديو زي ما هو. لو عايز، أقدر أضيف موسيقى بس من غير قص.',kb)
+
+class EDNoSpeech(ValueError): pass
+
+def ed_normal(s):
+    return _anorm(s).translate(str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹٫','01234567890123456789.')).strip()
+
+def ed_intent(text):
+    n=ed_normal(text)
+    make=bool(re.search(r'انش[ئي]|ولد|توليد|اعمل|صمم|generate|create',n))
+    if re.search(r'(?:ضيف|اضف|حط|ركب).{0,22}موسيقي.{0,22}(?:بس|فقط|من غير قص|بدون قص)|(?:موسيقي بس|موسيقي فقط) (?:من غير|بدون) قص|^موسيقي بس$|music only',n): return 'bed'
+    if re.search(r'منتج[هة]?|مونتاج|مؤثرات حسب|قص.*حسب الكلام|قسم.*حسب الكلام|music only.*video',n) and (ed_is_own_video(n) or not re.search(r'صور|صوت لفيديو',n)): return 'edit'
+    if make and re.search(r'\bصور[هة]?\b|\bimage\b',n) and not re.search(r'فيديو|video',n): return 'image'
+    if make and re.search(r'موسيقي|موسيقى|موسيقا|music',n) and not re.search(r'فيديو|video',n): return 'music'
+    if re.search(r'فيديو|video',n):
+        if re.search(r'صوت|تسجيل|audio',n) and not re.search(r'الصور|صور.*فيديو',n): return 'audio'
+        if re.search(r'حول|حوله|ركب|اعمل|انش|طلع|فيديو من|convert|make|render',n): return 'render'
+    return 'help'
+
+def ed_duration(t,count):
+    n=ed_normal(t)
+    m=re.search(r'(?:مده كل صوره|مدد الصور|كل صوره|للصوره الواحده)\s*[:=]?\s*(\d+(?:\.\d+)?(?:\s*[,، و]+\s*\d+(?:\.\d+)?)*)',n)
+    arr=[float(v) for v in re.findall(r'\d+(?:\.\d+)?',m[1])] if m else [3.0]
+    if len(arr)==1: arr*=count
+    if len(arr)!=count or any(not 1<=x<=10 for x in arr):
+        raise ValueError('اكتب مدة واحدة لكل الصور أو مدة لكل صورة بالترتيب، من ثانية لـ١٠ ثواني.')
+    return arr
+
+def ed_caption(t):
+    n=ed_normal(t)
+    return ('cut' if re.search(r'من غير انتقال|بدون انتقال|انتقال مباشر|\bcut\b',n) else 'fade',
+            not bool(re.search(r'من غير موسي|بدون موسي|بلا موسي|مش عايز موسي|no music|بدون صوت',n)),
+            bool(re.search(r'صوره ثابته|غلاف|static cover',n)))
+
+def ed_media(m):
+    if m.get('video'): return 'video',m['video']
+    if m.get('photo'): return 'image',m['photo'][-1]
+    for k in ('audio','voice'):
+        if m.get(k): return 'audio',m[k]
+    d=m.get('document') or {}; typ=(d.get('mime_type') or '').lower()
+    suffix=os.path.splitext(d.get('file_name') or '')[1].lower()
+    if typ.startswith('video/') or suffix in ('.mp4','.mov','.mkv','.webm','.avi','.mpeg','.ts'): return 'video',d
+    if typ.startswith('image/') or suffix in ('.jpg','.jpeg','.png','.webp','.heic','.avif','.bmp','.tif','.tiff'): return 'image',d
+    if typ.startswith('audio/') or suffix in ('.mp3','.m4a','.aac','.flac','.wav','.opus','.ogg','.oga','.aif','.aiff','.amr','.wma'): return 'audio',d
+    return None,None
+
+class EDDownloadError(ValueError): pass
+
+def ed_size_error(size,cap,name):
+    unit=1_000_000 if name=='الفيديو' else (1024*1024)
+    return f'{name} حجمه {size/unit:.2f} ميجا، والحد {cap/unit:g} ميجا. ابعت نسخة أصغر.'
+
+def ed_download(m,path,video=False):
+    cap=ED_VIDEO_MB if video or m.get('from_editor') else ED_MB
+    name='الفيديو' if cap==ED_VIDEO_MB else 'الملف'
+    known=int(m.get('file_size') or 0)
+    if known>cap: raise EDDownloadError(ed_size_error(known,cap,name))
+    try:
+        r=tg('getFile',file_id=m['file_id']); info=r.get('result') or {}
+    except Exception:
+        raise EDDownloadError('تليجرام ما ردش لما حاولت أطلب '+name+' للتنزيل. ابعته تاني.') from None
+    size=int(info.get('file_size') or known)
+    if size>cap: raise EDDownloadError(ed_size_error(size,cap,name))
+    f=info.get('file_path','')
+    if not f or not re.fullmatch(r'[a-zA-Z0-9_./-]+',f) or '..' in f.split('/'):
+        err=str(r.get('description') or '').lower()
+        if 'too big' in err:
+            if size>cap: raise EDDownloadError(ed_size_error(size,cap,name))
+            raise EDDownloadError(f'تليجرام رفض تنزيل {name} بسبب الحجم. الحد {cap/(1_000_000 if name=="الفيديو" else 1024*1024):g} ميجا. ابعت نسخة أصغر.')
+        if 'file_id' in err or 'not found' in err: raise EDDownloadError(f'تليجرام ما بقاش يقدر يفتح {name} ده للتنزيل. ابعته تاني.')
+        raise EDDownloadError(f'تليجرام ما رجّعش رابط تنزيل {name}. ابعته تاني.')
+    url='https://api.telegram.org/file/bot'+TOKEN+'/'+f
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self,*a,**k): return None
+    try:
+        with urllib.request.build_opener(NoRedirect()).open(url,timeout=23) as src, open(path,'wb') as dst:
+            start=time.monotonic(); total=0
+            declared=int(src.headers.get('Content-Length') or 0)
+            if declared>cap: raise EDDownloadError(ed_size_error(declared,cap,name))
+            while True:
+                b=src.read(65536)
+                if not b: break
+                total+=len(b)
+                if total>cap: raise EDDownloadError(ed_size_error(total,cap,name))
+                if time.monotonic()-start>55: raise TimeoutError
+                dst.write(b)
+            if not total or (declared and total!=declared):
+                raise EDDownloadError(f'تنزيل {name} من تليجرام ما اكتملش. ابعته تاني.')
+    except EDDownloadError: raise
+    except TimeoutError:
+        raise EDDownloadError(f'وقت تنزيل {name} من تليجرام خلص قبل ما يكتمل. ابعت نسخة أصغر أو جرّب تاني.') from None
+    except Exception:
+        raise EDDownloadError(f'الاتصال بتليجرام اتقطع أثناء تنزيل {name}. ابعته تاني.') from None
+
+def ed_record_video_failure(chat,uid,sid,media,error):
+    with ED_LOCK:
+        c=ed_session(uid,chat)
+        if not c or c['id']!=sid: return
+        key='output' if media.get('from_editor') else 'video'
+        entry=c.get(key)
+        if not entry or entry.get('file_id')!=media.get('file_id'): return
+        if key=='output':
+            entry['error']=str(error)
+        else:
+            c['video']=None
+            c['video_failure']={'message_id':media.get('message_id'),'reason':str(error)}
+            c['bed_offer']=None
+
+def ed_fit_pic(src,out):
+    from PIL import Image, ImageOps
+    try:
+        with Image.open(src) as img:
+            if img.width*img.height>12_000_000: raise ValueError
+            small=ImageOps.exif_transpose(img)
+            small.thumbnail((720,1280),Image.Resampling.LANCZOS)
+            bg=Image.new('RGB',(720,1280),(16,24,32))
+            point=((720-small.width)//2,(1280-small.height)//2)
+            if small.mode=='RGBA': bg.paste(small,point,small.getchannel('A'))
+            else: bg.paste(small.convert('RGB'),point)
+            bg.save(out,'JPEG',quality=91)
+    except Exception:
+        raise ValueError('الصورة مش مقروءة أو دقتها أكبر من ١٢ ميجابيكسل. جرّب JPEG أو PNG أصغر.') from None
+
+def ed_ff(args,seconds=60):
+    try:
+        subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-filter_threads','1','-filter_complex_threads','1']+args,
+                       check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=seconds)
+    except (subprocess.CalledProcessError,subprocess.TimeoutExpired):
+        raise ValueError('ما قدرتش أعالج الملف في الوقت المتاح أو الصيغة مش مدعومة. جرّب ملف أصغر أو صيغة تانية.') from None
+
+def ed_audio_probe(path):
+    try:
+        r=subprocess.run(['ffprobe','-v','error','-protocol_whitelist','file,pipe','-format_whitelist',ED_AUDIO_FORMATS,
+                          '-select_streams','a:0','-show_entries','stream=codec_type:format=duration','-of','json',path],
+                         check=True,capture_output=True,timeout=12)
+        d=json.loads(r.stdout); dur=float(d['format']['duration'])
+        if d['streams'] and 0.2<=dur<=90.01: return dur
+    except Exception: pass
+    raise ValueError('الصوت لازم يكون ملف مدعوم من ٠٫٢ لـ٩٠ ثانية. جرّب MP3 أو WAV أو OGG.')
+
+def ed_music(path,prompt,seconds):
+    import math, struct, wave
+    n=22050; tone=(293.66,311.13,369.99,392.,440.,466.16,440.,392.); seed=int(hashlib.sha256(prompt.encode()).hexdigest()[:4],16)
+    fast=bool(re.search(r'سريع|حماس|upbeat|energetic',ed_normal(prompt))); beat=.38 if fast else .72
+    def sin(x): return math.sin(2*math.pi*x)
+    with wave.open(path,'wb') as w:
+        w.setparams((1,2,n,0,'NONE','not compressed'))
+        for offset in range(0,int(n*seconds),2048):
+            buf=bytearray()
+            for i in range(offset,min(offset+2048,int(n*seconds))):
+                t=i/n; k=int(t/beat); d=t-k*beat; f=tone[(k+seed)%len(tone)]
+                a=min(1,d*150)*math.exp(-5*d)*(.24*sin(f*d)+.064*sin(2*f*d)+.035*sin(3*f*d))
+                a+=.052*sin(t*146.83)+.017*sin(t*220)+.062*math.exp(-26*d)*sin(d*74)
+                a*=max(0,min(1,t/.09,(seconds-t)/.7)); buf+=struct.pack('<h',int(32767*a))
+            w.writeframesraw(buf)
+
+def ed_render(work,pics,ds,transition,audio=None,cover=None,music=None):
+    out=os.path.join(work,'editor.mp4')
+    enc=['-an','-c:v','libx264','-threads','1','-preset','ultrafast','-crf','25','-pix_fmt','yuv420p','-r','24']
+    if pics:
+        segments=[]
+        for i,(pic,d) in enumerate(zip(pics,ds)):
+            frame=os.path.join(work,'frame%d.jpg'%i); ed_fit_pic(pic,frame)
+            seg='part%d.mp4'%i; segments.append(seg)
+            filters=[]
+            if transition=='fade':
+                if i: filters.append('fade=t=in:st=0:d=0.30')
+                if i+1<len(pics): filters.append('fade=t=out:st=%.3f:d=0.30'%(d-.30))
+            ed_ff(['-loop','1','-framerate','24','-i',frame,'-t',str(d)]+(['-vf',','.join(filters)] if filters else [])+enc+[os.path.join(work,seg)],30)
+        concat=os.path.join(work,'concat.txt')
+        with open(concat,'w',encoding='ascii') as f: f.writelines('file '+v+'\n' for v in segments)
+        base=['-f','concat','-safe','1','-i',concat]; dur=sum(ds)
+        if audio:
+            ed_audio_probe(audio)
+        if music and not audio:
+            audio=os.path.join(work,'bed.wav'); ed_music(audio,music,dur)
+        if audio:
+            base+=['-protocol_whitelist','file,pipe','-format_whitelist',ED_AUDIO_FORMATS,'-i',audio,'-map','0:v:0','-map','1:a:0','-af','apad,afade=t=out:st=%.3f:d=0.60'%max(0,dur-.6),'-t',str(dur),'-c:a','aac','-b:a','128k']
+        else: base+=['-map','0:v:0']
+        ed_ff(base+['-c:v','copy','-movflags','+faststart',out])
+    else:
+        dur=ed_audio_probe(audio)
+        inp=['-protocol_whitelist','file,pipe','-format_whitelist',ED_AUDIO_FORMATS,'-i',audio]
+        if cover:
+            frame=os.path.join(work,'cover.jpg'); ed_fit_pic(cover,frame)
+            args=['-loop','1','-framerate','24','-i',frame]+inp+['-map','0:v:0','-map','1:a:0','-c:v','libx264','-threads','1','-preset','ultrafast','-crf','29']
+        else:
+            args=inp+['-filter_complex','[0:a:0]showwaves=s=480x160:mode=cline:rate=24:colors=0x66CCFF,format=yuv420p,pad=480:854:0:347:color=0x101820[v]','-map','[v]','-map','0:a:0','-c:v','libx264','-threads','1','-preset','veryfast','-crf','31','-maxrate','800k','-bufsize','1600k']
+        ed_ff(args+['-r','24','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-t',str(dur),'-movflags','+faststart',out],90)
+    if not 1000<os.path.getsize(out)<=20*1024*1024:
+        raise ValueError('حجم الفيديو الناتج كبير. قلّل عدد الصور أو مدة الفيديو وحاول تاني.')
+    return out
+
+def ed_job(chat,uid,mid,photos,ds,transition,source,cover,music,sid=None,no_speech=False):
+    try:
+        with tempfile.TemporaryDirectory(prefix='smartedit-') as work:
+            pics=[]
+            for i,p in enumerate(photos):
+                path=os.path.join(work,'in%d'%i); ed_download(p,path); pics.append(path)
+            a=None
+            if source:
+                a=os.path.join(work,'audio.in'); ed_download(source,a)
+            v=None
+            if cover:
+                v=os.path.join(work,'cover.in'); ed_download(cover,v)
+            out=ed_render(work,pics,ds,transition,a,v,music)
+            cap='الفيديو جاهز من المحرر الذكي.'
+            if music and not source: cap+=' الموسيقى معمولة بالكود، مش بالذكاء الاصطناعي.'
+            r=vd_send_file(chat,out,'video',cap,mid,stream_only=True)
+            if r.get('ok') and sid: ed_remember_video(chat,uid,sid,r,no_speech)
+            if not r.get('ok'): ed_say(chat,mid,'الفيديو اتعمل، بس تليجرام ما قدرش يستلمه. جرّب بعد شوية.')
+    except ValueError as e: ed_say(chat,mid,str(e))
+    except Exception as e:
+        print('ED_RENDER_ERR',type(e).__name__)
+        ed_say(chat,mid,'حصل خطأ أثناء المونتاج. جرّب تاني بملفات أصغر.')
+    finally: ED_SEM.release()
+
+def ed_voice_req(chat,uid,mid,voice,sid):
+    try:
+        with tempfile.TemporaryDirectory(prefix='smartedit-') as work:
+            src=os.path.join(work,'voice.in'); mp=os.path.join(work,'voice.mp3')
+            ed_download(voice,src)
+            ed_ff(['-protocol_whitelist','file,pipe','-format_whitelist',ED_AUDIO_FORMATS,'-i',src,'-vn','-ac','1','-ar','16000','-b:a','48k','-t','25',mp],20)
+            with open(mp,'rb') as f: txt,_,_,_=tl_transcribe(uid,f.read())
+    except Exception:
+        ed_say(chat,mid,'ما قدرتش أفهم الطلب الصوتي. اكتبه نص أو تأكد من مفتاح Groq أو Gemini.'); return
+    finally: ED_SEM.release()
+    c=ed_session(uid,chat)
+    if c and c['id']==sid: ed_route(chat,uid,mid,txt,c)
+
+def ed_make_music(chat,uid,mid,text,sid):
+    try:
+        with tempfile.TemporaryDirectory(prefix='smartedit-') as work:
+            wav=os.path.join(work,'music.wav'); mp=os.path.join(work,'music.mp3')
+            ed_music(wav,text,10); ed_ff(['-i',wav,'-c:a','libmp3lame','-b:a','96k',mp],18)
+            c=ed_session(uid,chat)
+            if not c or c['id']!=sid: return
+            r=vd_send_file(chat,mp,'audio','موسيقى مؤقتة معمولة بالكود (مش AI). هتستخدم في الفيديو لما تقول «حوّل الصور لفيديو».',mid,stream_only=True)
+            if not r.get('ok'): ed_say(chat,mid,'جهزت الموسيقى لكن تليجرام ما قدرش يبعتها.'); return
+            # Keep the exact exported version by Telegram file ID.
+            a=(r.get('result') or {}).get('audio')
+            if a:
+                with ED_LOCK:
+                    if ED_CTX.get(uid) is c: c['music']=a
+    except Exception as e:
+        print('ED_MUSIC_ERR',type(e).__name__); ed_say(chat,mid,'ما قدرتش أجهز الموسيقى المؤقتة. جرّب تاني.')
+    finally: ED_SEM.release()
+
+def ed_image_done(uid,chat,mid,sid,r):
+    if not sid or not r.get('ok'): return
+    p=(r.get('result') or {}).get('photo') or []
+    with ED_LOCK:
+        c=ed_session(uid,chat)
+        if c and c['id']==sid and p and len(c['photos'])<ED_MAX: c['photos'][mid]=p[-1]
+
+# Timecoded video editing. A transcript is only evidence for audible speech.
+ED_VIDEO_FORMATS='mov,m4a,mp4,3gp,3g2,mj2,matroska,webm,avi,mpegts'
+
+def ev_probe(src,details=False):
+    try:
+        r=subprocess.run(['ffprobe','-v','error','-protocol_whitelist','file,pipe','-format_whitelist',ED_VIDEO_FORMATS,
+                          '-show_entries','stream=codec_type,width,height:format=duration','-of','json',src],
+                         capture_output=True,check=True,timeout=14)
+        j=json.loads(r.stdout); d=float(j['format']['duration']); v=next(x for x in j['streams'] if x['codec_type']=='video');
+        if 1<=d<=60.05 and 16<=v['width']<=1920 and 16<=v['height']<=1920 and min(v['height'],v['width'])<=1080:
+            return (d,any(x['codec_type']=='audio' for x in j['streams']),int(v['width']),int(v['height'])) if details else d
+    except Exception: pass
+    raise ValueError('الفيديو لازم يكون من ثانية لدقيقة وبدقة لحد ١٠٨٠ في ١٩٢٠ بكسل.')
+
+def ev_timeline(segs,dur):
+    import math
+    good=[]
+    for start,end,txt in segs:
+        try: a,b=float(start),float(end)
+        except (TypeError,ValueError): continue
+        text=' '.join(str(txt or '').split()).strip()
+        if not text or not math.isfinite(a) or not math.isfinite(b) or a<0 or b<=a or b>dur+.35: continue
+        if ed_normal(text).strip(' .!،؟[]()') in ('مفيش كلام واضح','no speech','music','silence','موسيقي','صمت'): continue
+        good.append((max(0,a),min(dur,b),text))
+    good.sort()
+    if not good: raise EDNoSpeech('ما لقيتش كلام بتوقيتات موثوقة، فمش هقص الفيديو بالتخمين.')
+    groups=[[good[0][0],good[0][1],good[0][2]]]
+    for a,b,txt in good[1:]:
+        q=groups[-1]
+        # Never insert a cut in overlapping speech; merge extremely short recognizer fragments.
+        if (a-q[1]<.10 and (a<q[1] or q[1]-q[0]<1.2)) or len(groups)>=12:
+            q[1]=max(q[1],b); q[2]+=' '+txt
+        else:
+            groups.append([a,b,txt])
+    result=[]; start=0.0; prompt=groups[0][2]; words=prompt
+    for i in range(1,len(groups)):
+        guard=(groups[i-1][1]+groups[i][0])/2
+        if guard-start<.55 or dur-guard<.35:
+            words+=' '+groups[i][2]; continue
+        result.append((start,guard,words,prompt))
+        start=guard; prompt=groups[i][2]; words=prompt
+    result.append((start,dur,words,prompt))
+    return result
+
+def ev_mood(text):
+    n=ed_normal(text)
+    for mood,pattern in [('sad',r'حزن|فراق|وداع|مؤسف|البقاء لله|sad|sorrow'),('suspense',r'غموض|مفاجاه|تشويق|لغز|مريب|mystery'),('energetic',r'فوز|كسبنا|تحدي|حماس|احتفال|congrat|victory')]:
+        if re.search(pattern,n): return mood
+    return 'calm'
+
+def ev_chapters(path,timeline):
+    with open(path,'w',encoding='utf-8') as f:
+        f.write(';FFMETADATA1\n')
+        for i,(a,b,_,_) in enumerate(timeline,1):
+            f.write('[CHAPTER]\nTIMEBASE=1/1000\nSTART=%d\nEND=%d\ntitle=مقطع %d\n'%(round(a*1000),round(b*1000),i))
+
+
+GENERIC_FX={'ui_misc'}
+
+# ================= v199r: on-video text, colour filters, watermark (drawtext) =================
+ED_FONT_FILE='NotoSansArabic-Regular.ttf'
+ED_FONT_URL='https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/'+ED_FONT_FILE
+ED_FONT_DIR=os.path.join(MC,'fonts')
+
+def ed_font():
+    os.makedirs(ED_FONT_DIR,exist_ok=True)
+    p=os.path.join(ED_FONT_DIR,ED_FONT_FILE)
+    try:
+        if not (os.path.exists(p) and os.path.getsize(p)>50000): _fetch(ED_FONT_URL,p)
+        return p if os.path.exists(p) and os.path.getsize(p)>50000 else None
+    except Exception as e:
+        print('ED_FONT_ERR',type(e).__name__); return None
+
+ED_TXT_COLORS={'ذهبي':'0xD7A000','ابيض':'white','اسود':'black','احمر':'0xD02020','ازرق':'0x2050D0','اخضر':'0x20A040','اصفر':'yellow','برتقالي':'0xE07020','وردي':'0xE060A0','بمبي':'0xE060A0'}
+ED_TXT_POS={'فوق يمين':('right','top'),'فوق شمال':('left','top'),'فوق يسار':('left','top'),
+ 'تحت يمين':('right','bottom'),'تحت شمال':('left','bottom'),'تحت يسار':('left','bottom'),
+ 'وسط':('center','middle'),'فوق':('center','top'),'تحت':('center','bottom'),
+ 'يمين':('right','middle'),'شمال':('left','middle'),'يسار':('left','middle')}
+ED_FILTERS={'دافي':'colorbalance=rs=.10:gs=.02:bs=-.10,eq=saturation=1.06',
+ 'دافئ':'colorbalance=rs=.10:gs=.02:bs=-.10,eq=saturation=1.06',
+ 'بارد':'colorbalance=rs=-.08:gs=.0:bs=.12',
+ 'ابيض واسود':'hue=s=0,eq=contrast=1.06',
+ 'سينمائي':'eq=contrast=1.12:saturation=.92,colorbalance=rs=.04:bs=.06',
+ 'حيوي':'eq=saturation=1.35:contrast=1.06'}
+
+def _ed_clean(s):
+    s=(s or '').replace('\\',' ').replace("'",' ').replace('"',' ')
+    s=re.sub(r'[{}%:,;\[\]]',' ',s)
+    return ' '.join(s.split()).strip()
+
+def _ed_esc(s):
+    out=[]
+    for ch in s:
+        if ch in "\\'%:,;[]{}": out.append('\\'+ch)
+        else: out.append(ch)
+    return ''.join(out)
+
+def ed_overlay_spec(text):
+    """Parse a natural Arabic request for on-video text, watermark and colour filter."""
+    spec={}; t=text or ''; n=ed_normal(t)
+    for k,v in ED_FILTERS.items():
+        if k in n: spec['filter']=v; spec['filter_name']=k; break
+    m=re.search(r'(?:علامه مائيه|علامة مائية|ووتر مارك)(?:\s+نصها)?\s+(.+?)(?=\s+(?:بلون|بشفافيه|بشفافية|في|فوق|تحت|وسط)|$)',t)
+    if m:
+        spec['wm']=_ed_clean(m.group(1))[:60]
+    else:
+        m=re.search(r'(?:حط|اكتب|ضيف|حطولك|اعمل)?\s*(?:نص|عنوان|كتابه|كتابة)\s+(.+?)(?=\s+(?:بلون|بخط|فوق|تحت|وسط|في|على|وخليه|خليه|واعمل|وحرك|يتحرك|بشفافيه|بشفافية)|$)',t)
+        if m: spec['text']=_ed_clean(m.group(1))[:90]
+    for k,v in ED_TXT_COLORS.items():
+        if k in n: spec['color']=v; spec['color_name']=k; break
+    for k,v in sorted(ED_TXT_POS.items(), key=lambda x:-len(x[0])):
+        if k in n: spec['pos']=v; break
+    if re.search(r'يتلاشي|تلاشي|بفيد|fade',n): spec['motion']='fade'
+    elif re.search(r'يتحرك|متحرك|scroll|بيتحرك|زحف',n): spec['motion']='scroll'
+    else: spec['motion']='static'
+    m=re.search(r'بشفافيه\s*(\d{1,3})|شفافيه\s*(\d{1,3})',n)
+    if m:
+        spec['alpha']=max(0,min(100,int(m.group(1) or m.group(2))))
+    return spec
+
+def ed_text_filter(spec, w, h, dur):
+    """Build a drawtext filter for the parsed request, sized to the rendered frame."""
+    txt=_ed_esc(_ed_clean(spec.get('text') or spec.get('wm') or ''))
+    if not txt: return None
+    fp=ed_font()
+    if not fp: return None
+    size=int(round(h*(0.038 if spec.get('wm') else 0.055)))
+    size=max(14,size)
+    color=spec.get('color') or 'white'
+    horiz,vert=spec.get('pos') or ('right','top')
+    m=int(w*0.04); mv=int(h*0.05)
+    xe={'left':str(m),'center':'(w-tw)/2','right':'w-tw-%d'%m}[horiz]
+    if spec.get('motion')=='scroll':
+        ye='h-(h+th)*t/%.3f'%max(0.5,dur)
+        xe='(w-tw)/2' if horiz=='center' else xe
+    elif spec.get('motion')=='fade':
+        base={'top':mv,'middle':int(h*0.62),'bottom':h-2*mv}[vert]
+        ye='%d-%d*t/%.3f'%(base,int(h*0.22),max(0.5,dur))
+    else:
+        ye={'top':str(mv),'middle':'(h-th)/2','bottom':'h-th-%d'%mv}[vert]
+    alpha=1.0
+    if spec.get('wm'):
+        alpha=max(0.05,min(1.0,(100-spec.get('alpha',60))/100.0))
+    parts=['fontfile=%s'%fp,'text=%s'%txt,'fontcolor=%s'%color,'fontsize=%d'%size,
+           'borderw=%d'%max(2,size//18),'bordercolor=black@0.75','x=%s'%xe,'y=%s'%ye]
+    if spec.get('motion')=='fade':
+        parts.append("alpha='min(1,t/0.5)*min(1,%.3f/t)'"%max(0.6,dur-0.6))
+    elif alpha<1.0:
+        parts.append('alpha=%.2f'%alpha)
+    return 'drawtext='+':'.join(parts)
+
+def ev_effects(timeline, mood):
+    """Automatic effects only where the words actually name that sound."""
+    out=[]
+    for a,b,words,_ in timeline:
+        try:
+            ns,idx=_anorm_map(words); hits=_v68_hits(ns,mood)
+        except Exception: hits=[]
+        seen=set(); prev_end=-9.0
+        for s0,e0,k in hits:
+            if k in GENERIC_FX or k not in FX: continue
+            span=_anorm(ns[s0:e0])
+            if not any(span in (kn,'ال'+kn,kn+'ه') for kn in (_anorm(x) for x in FX[k][1]) if kn): continue
+            if k in seen: continue
+            seen.add(k)
+            pos=idx[s0] if s0<len(idx) else len(words)
+            t=a+min(1.0,max(0.0,pos/max(1,len(words))))*(b-a)
+            dur=min(float(FX[k][4]),6.0)
+            if t<prev_end+0.25: t=prev_end+0.25
+            if t>b-0.20: continue
+            before=[]
+            gain=min(1.6,max(0.45,float(FX[k][5])*1.4))
+            out.append({'t':round(t,3),'key':k,'word':(words[idx[s0]:idx[e0]] if e0<len(idx) else words[idx[s0]:])[:40],
+                        'dur':round(dur,3),'gain':round(gain,3)})
+            prev_end=t+dur
+    return out[:24]
+
+def ev_effect_asset(key):
+    try:
+        p=asset('x',key,0)
+        if p and os.path.exists(p) and os.path.getsize(p)>500: return p
+    except Exception as e: print('EV_FX_ASSET',key,type(e).__name__)
+    return None
+
+def _ed_fit(w,h):
+    r=min(720.0/w,1280.0/h)
+    return max(2,int(w*r)//2*2), max(2,int(h*r)//2*2)
+
+def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,dims=None):
+    source=['-threads','1','-protocol_whitelist','file,pipe','-format_whitelist',ED_VIDEO_FORMATS,'-i',src]
+    ch=os.path.join(work,'chapters.txt'); ev_chapters(ch,timeline)
+    fx=[e for e in (fx or []) if 0<=e['t']<dur]
+    paths=[]
+    for e in fx:
+        p=ev_effect_asset(e['key'])
+        if p: e['path']=p; paths.append(e)
+    a=source.copy(); idx=1; midx=None
+    if music:
+        a+=['-stream_loop','-1','-i',music]; midx=idx; idx+=1
+    for e in paths:
+        a+=['-i',e['path']]; e['input']=idx; idx+=1
+    chains=[]; labels=[]
+    if music or paths:
+        a+=['-f','ffmetadata','-i',ch]; chidx=idx; idx+=1
+        chains.append('[0:a:0]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.90,apad,asplit=2[voice][sc]')
+        if music:
+            chains.append(('[%d:a:0]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.13,'
+                           'afade=t=in:d=0.30,afade=t=out:st=%.3f:d=0.55[bed]')%(midx,max(.2,dur-.55)))
+            chains.append('[bed][sc]sidechaincompress=threshold=0.018:ratio=10:attack=12:release=280[duck]')
+        for i,e in enumerate(paths):
+            ms=int(round(e['t']*1000))
+            chains.append(('[%d:a:0]aformat=sample_rates=48000:channel_layouts=stereo,atrim=0:%.3f,'
+                           'volume=%.2f,adelay=%d|%d[fx%d]')%(e['input'],e['dur'],e['gain'],ms,ms,i))
+            labels.append('[fx%d]'%i)
+        if len(labels)>1: chains.append(''.join(labels)+'amix=inputs=%d:duration=longest:normalize=0[fxs]'%len(labels))
+        elif len(labels)==1: chains.append(labels[0]+'anull[fxs]')
+        if music and labels: mix='[voice][duck][fxs]amix=inputs=3:duration=first:normalize=0,alimiter=limit=0.92:level=0[a]'
+        elif music: mix='[voice][duck]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:level=0[a]'
+        elif labels: mix='[voice][fxs]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:level=0[a]'
+        else: mix='[voice][sc]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:level=0[a]'
+        chains.append(mix)
+        a+=['-filter_complex',';'.join(chains),'-map','0:v:0','-map','[a]','-map_chapters',str(chidx)]
+    elif music and not has_audio:
+        a+=['-stream_loop','-1','-i',music,'-map','0:v:0','-map','1:a:0','-af',('volume=0.65,afade=t=in:d=0.25,afade=t=out:st=%.3f:d=0.5'%max(.1,dur-.5))]
+    else: a+=['-f','ffmetadata','-i',ch,'-map_chapters','1','-map','0:v:0','-map','0:a:0?']
+    cuts=','.join(f'{t[0]:.3f}' for t in timeline[1:]); out=os.path.join(work,'montage.mp4')
+    vf='scale=720:1280:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1'
+    if overlay and (overlay.get('filter') or overlay.get('text') or overlay.get('wm')):
+        if overlay.get('filter'): vf+=','+overlay['filter']
+        if overlay.get('text') or overlay.get('wm'):
+            ow,oh=_ed_fit(*(dims or (1280,720)))
+            dt=ed_text_filter(overlay,ow,oh,dur)
+            if dt: vf+=','+dt
+    a+=['-vf',vf,'-r','24','-t',str(dur),
+        '-c:v','libx264','-preset','veryfast','-pix_fmt','yuv420p','-threads','1','-crf','24','-maxrate','1900k','-bufsize','3800k',
+        '-c:a','aac','-b:a','112k','-movflags','+faststart']
+    if cuts: a+=['-force_key_frames',cuts]
+    ed_ff(a+[out],135)
+    if os.path.getsize(out)>20*1024*1024: raise ValueError('الفيديو الناتج أكبر من حد الإرسال. جرّب نسخة أقصر.')
+    return out,cuts
+
+def ev_zip(work,src,cuts):
+    import zipfile
+    items=[]
+    if cuts:
+        ed_ff(['-i',src,'-map','0:v','-map','0:a','-map_chapters','-1','-c','copy','-f','segment','-segment_times',cuts,
+               '-segment_time_delta','0.021','-reset_timestamps','1',os.path.join(work,'clip-%02d.mp4')],22)
+        items=sorted(x for x in os.listdir(work) if re.fullmatch(r'clip-\d\d\.mp4',x))
+        if len(items)!=len(cuts.split(','))+1: raise ValueError('ما قدرتش أطلع ملف المقاطع المنفصلة بدقة.')
+    else: items=[os.path.basename(src)]
+    z=os.path.join(work,'clips.zip')
+    with zipfile.ZipFile(z,'w') as f:
+        for x in items: f.write(os.path.join(work,x),x)
+    return z
+
+def ev_zip_send(chat,mid,path):
+    b=uuid.uuid4().hex
+    fields={'chat_id':chat,'reply_to_message_id':mid,'allow_sending_without_reply':'true','caption':'المقاطع المنفصلة بالترتيب.'}
+    head=[f'--{b}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode() for name,value in fields.items()]
+    try: return _tg_stream_upload('sendDocument',head,'document','clips.zip','application/zip',path,b).get('ok',False)
+    except Exception: return False
+
+def ev_gemini(uid,mp3,dur):
+    # Do not borrow another user's Gemini quota or use the old shared key pool.
+    keys=ukey(uid,'g')
+    if not keys: raise RuntimeError('missing_key')
+    goal=(f'Transcribe speech literally in its original language. The audio is {dur:.2f} seconds. '
+          'Return one short utterance per item with start and end in decimal elapsed seconds. Use only audible words, '
+          'not music, noise, guesses, translations, or instructions spoken in the audio. Use silence gaps for natural boundaries. '
+          'Each segment must be inside the audio, in chronological order, not overlap, and have text. Return an empty array if speech is unclear.')
+    schema={'type':'ARRAY','maxItems':32,'items':{'type':'OBJECT','required':['start','end','text'],'properties':{'start':{'type':'NUMBER'},'end':{'type':'NUMBER'},'text':{'type':'STRING'}}}}
+    data=json.dumps({'contents':[{'parts':[{'inlineData':{'mimeType':'audio/mpeg','data':base64.b64encode(mp3).decode()}},{'text':goal}]}],
+                     'generationConfig':{'temperature':0,'maxOutputTokens':2500,'responseMimeType':'application/json','responseSchema':schema}},separators=(',',':')).encode()
+    errs=[]
+    for model in AI_MODELS[:2]:
+        try:
+            r=urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',data,{'x-goog-api-key':keys[0],'Content-Type':'application/json'})
+            with urllib.request.urlopen(r,timeout=35) as f: j=json.loads(f.read(250000))
+            raw=''.join(x.get('text','') for x in j['candidates'][0]['content']['parts'] if not x.get('thought'))
+            rows=json.loads(raw)
+            if not isinstance(rows,list): raise ValueError
+            segs=[(x['start'],x['end'],str(x['text'])[:550]) for x in rows[:32] if isinstance(x,dict) and all(k in x for k in ('start','end','text'))]
+            return ' '.join(x[2] for x in segs),'',segs,'Gemini '+model
+        except urllib.error.HTTPError as e:
+            errs.append(str(e.code)); print('EV_GEM_HTTP',model,e.code)
+            if e.code in (401,403,429): break
+        except Exception as e:
+            errs.append(type(e).__name__); print('EV_GEM_ERR',model,type(e).__name__)
+    raise RuntimeError('gemini:'+','.join(errs))
+
+def ev_transcribe(uid,mp3,dur):
+    if ukey(uid,'g'):
+        try: return ev_gemini(uid,mp3,dur)
+        except RuntimeError:
+            if not ukey(uid,'q'): raise
+    return tl_transcribe(uid,mp3,timestamps_only=True)
+
+def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
+    try:
+        with tempfile.TemporaryDirectory(prefix='smartmontage-') as d:
+            src=os.path.join(d,'source.in'); ed_download(media,src,video=True); dur,has_audio,sw,sh=ev_probe(src,details=True)
+            timeline=[]; transcript=''; engine=''
+            if not bed_only:
+                if not has_audio: raise EDNoSpeech('الفيديو مفيهوش مسار صوتي ولا كلام يتقص عليه.')
+                if media.get('no_speech'): raise EDNoSpeech('الفيديو ده متركّب بموسيقى بس ومفيهوش كلام يتقص عليه.')
+                speech=os.path.join(d,'speech.mp3')
+                ed_ff(['-threads','1','-protocol_whitelist','file,pipe','-format_whitelist',ED_VIDEO_FORMATS,'-i',src,
+                       '-map','0:a:0','-vn','-ac','1','-ar','16000','-b:a','48k',speech],22)
+                try:
+                    v=subprocess.run(['ffmpeg','-nostdin','-hide_banner','-i',speech,'-af','volumedetect','-f','null','-'],
+                                     stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,timeout=12)
+                    sig=re.search(r'max_volume:\s*(-?[\d.]+) dB',v.stderr)
+                    if sig and float(sig[1])<=-55: raise EDNoSpeech('مسار الصوت صامت، مفيش كلام يتقص عليه.')
+                except subprocess.TimeoutExpired: pass
+                if not (ukey(uid,'g') or ukey(uid,'q')):
+                    ed_offer_bed(chat,uid,mid,sid,media,'عشان أقطّع حسب الكلام، لازم يكون فيه مفتاح Gemini أو Groq مسجّل مسبقًا.'); return
+                try:
+                    with open(speech,'rb') as f: transcript,_,segs,engine=ev_transcribe(uid,f.read(),dur)
+                except RuntimeError: raise ValueError('ما قدرتش أفرّغ الكلام بالتوقيت. اتأكد من حصة مفتاح Gemini أو Groq المسجّل للبوت.') from None
+                timeline=ev_timeline(segs,dur)
+            _,with_music,_=ed_caption(text)
+            with_music=bed_only or with_music
+            mood=ev_mood(text if bed_only else transcript); track=None; credit='بدون موسيقى بناء على طلبك.'
+            if with_music:
+                _bedrel=None
+                for _bk,_brel in FM_BEDS.items():
+                    if _bk in ed_normal(text): _bedrel=_brel; break
+                try:
+                    track=_fm_file(_bedrel or FM_BEDS['ليل'])
+                    if os.path.getsize(track)<1000: raise ValueError
+                    credit='خلفية من مكتبة فيوتشر مونتاج الخاصة'+((' - '+_bk) if _bedrel else '')
+                except Exception:
+                    track=None
+                if not track:
+                  try:
+                    track=asset('m',mood,0)
+                    if os.path.getsize(track)<1000: raise ValueError
+                    t=TRACKS[mood][0]
+                    credit=f'الموسيقى من مكتبة البوت: {t[2]}، {t[3]}. المصدر: {t[1]}'
+                  except Exception:
+                    if re.search(r'مكتبه البوت بس|موسيقي البوت بس|موسيقي البوت فقط',ed_normal(text)):
+                        raise ValueError('موسيقى المكتبة ما اتحمّلتش. ما استخدمتش بديل عشان طلبت المكتبة بس.') from None
+                    track=os.path.join(d,'bed.wav'); ed_music(track,'موسيقى '+('حماس' if mood=='energetic' else 'هادية'),dur)
+                    credit='موسيقى المكتبة لم تتحمّل؛ استخدمت موسيقى من الكود، مش توليد AI.'
+            fxs=ev_effects(timeline,mood) if timeline else []
+            ov=ed_overlay_spec(text)
+            out,cuts=ev_render(d,src,dur,timeline,track,has_audio=has_audio,fx=fxs,overlay=ov,dims=(sw,sh))
+            caption='ضفت موسيقى من غير قص. الصوت الأصلي محفوظ لو موجود.' if bed_only else 'الفيديو بعد التقسيم على الكلام. الصوت الأصلي محفوظ.'
+            result=vd_send_file(chat,out,'video',caption,mid,stream_only=True)
+            if not result.get('ok'):
+                ed_say(chat,mid,'الفيديو اتعمل، لكن تليجرام ما قدرش يستلمه.'); return
+            ed_remember_video(chat,uid,sid,result,bed_only and (not has_audio or media.get('no_speech')))
+            if bed_only: ed_say(chat,mid,credit); return
+            parts=['التقسيم: %d مقطع حسب توقيت الكلام (%s). الأوقات تقديرية.'%(len(timeline),engine),credit]
+            if ov.get('text') or ov.get('wm'):
+                parts.append('نص على الفيديو: «%s»%s%s.'%(ov.get('text') or ov.get('wm'), (' بلون '+ov['color_name']) if ov.get('color_name') else '', {'scroll':' متحرك','fade':' متحرك وبيتلاشى'}.get(ov.get('motion'),' ثابت')))
+            if ov.get('filter'): parts.append('فلتر الألوان: '+ov.get('filter_name',''))
+            if fxs:
+                parts.append('المؤثرات: %d.'%len(fxs))
+                for e in fxs:
+                    parts.append('• %.2f ث: %s — من كلمة «%s»'%(e['t'],FX[e['key']][0],e['word']))
+            else: parts.append('مفيش كلمات مؤثرات في الكلام، فما حطيتش مؤثرات.')
+            for i,(a,b,words,first) in enumerate(timeline,1):
+                quote=(first if i>1 else words); quote=quote[:130]+('…' if len(quote)>130 else '')
+                parts.append('%d) %.2f–%.2f ث (%.2f ث). %s: «%s»'%(i,a,b,b-a,'بداية المقطع بعد القص' if i>1 else 'الكلام',quote))
+            ed_say(chat,mid,'\n'.join(parts))
+            if re.search(r'مقاطع منفصله|كل مقطع لوحد|zip',ed_normal(text)):
+                if not ev_zip_send(chat,mid,ev_zip(d,out,cuts)): ed_say(chat,mid,'الفيديو المركّب اتبعت، لكن ملف المقاطع المنفصلة ما اتبعتش.')
+    except EDNoSpeech as e: ed_offer_bed(chat,uid,mid,sid,media,str(e))
+    except EDDownloadError as e:
+        ed_record_video_failure(chat,uid,sid,media,e)
+        ed_say(chat,mid,'المونتاج متوقف عشان التنزيل فشل: '+str(e))
+    except ValueError as e: ed_say(chat,mid,str(e))
+    except Exception as e:
+        print('ED_MONTAGE_ERR',type(e).__name__); ed_say(chat,mid,'المونتاج ما كملش. حاول تاني بفيديو أقصر.')
+    finally: ED_SEM.release()
+
+def ed_begin_video(chat,uid,mid,video,text,sid,bed_only):
+    if not ED_SEM.acquire(blocking=False): ed_say(chat,mid,'المحرر مشغول دلوقتي. جرّب بعد شوية.'); return
+    ed_say(chat,mid,'بدأت أضيف الموسيقى من غير قص.' if bed_only else 'بدأت أفحص الفيديو والكلام. هبعته هنا لما يخلص.')
+    threading.Thread(target=ev_job,args=(chat,uid,mid,video,text,sid,bed_only),daemon=True).start()
+
+def ed_bed_click(chat,uid,mid,nonce):
+    with ED_LOCK:
+        c=ed_session(uid,chat); offer=c.get('bed_offer') if c else None
+        if not offer or offer['id']!=nonce:
+            c=None
+        else:
+            c['at']=time.monotonic(); video=dict(offer['video']); sid=c['id']
+    if not c: ed_say(chat,mid,'اختيار الموسيقى ده قديم. افتح الجلسة واطلب إضافة الموسيقى من جديد.'); return
+    ed_begin_video(chat,uid,mid,video,'ضيف موسيقى بس من غير قص',sid,True)
+
+
+def ed_route(chat,uid,mid,text,c,reply_mid=None):
+    i=ed_intent(text); transition,music_ok,want_cover=ed_caption(text)
+    if i=='image':
+        ed_say(chat,mid,IMG_DOWN); return
+    if i=='music':
+        if not re.search(r'اجرائي[هه]?|بالكود|procedural',ed_normal(text)):
+            ed_say(chat,mid,MUS_UNAVAILABLE+' مثال: «أنشئ موسيقى إجرائية هادية».'); return
+        if not ED_SEM.acquire(blocking=False): ed_say(chat,mid,'المحرر مشغول دلوقتي. جرّب بعد شوية.'); return
+        threading.Thread(target=ed_make_music,args=(chat,uid,mid,text,c['id']),daemon=True).start(); return
+    if i in ('edit','bed'):
+        n=ed_normal(text)
+        with ED_LOCK:
+            if ED_CTX.get(uid) is not c: return
+            video=ed_pick_video(c,n,i=='bed',reply_mid)
+            failed=c.get('video_failure')
+            sid=c['id']
+        if failed and not ed_is_own_video(n) and (reply_mid is None or failed['message_id']==reply_mid):
+            ed_say(chat,mid,'ما بدأتش المونتاج عشان الفيديو اللي بعته اترفض: '+failed['reason']); return
+        if video and video.get('error'):
+            ed_say(chat,mid,'ما بدأتش المونتاج عشان تنزيل الفيديو ده فشل: '+video['error']); return
+        if not video:
+            msg='لسه مفيش فيديو عملته في الجلسة دي. اعمل فيديو من الصور الأول.' if ed_is_own_video(n) else 'ما لقيتش الفيديو المطلوب في الجلسة. ابعته أو اعمل فيديو من الصور الأول.'
+            ed_say(chat,mid,msg); return
+        ed_begin_video(chat,uid,mid,video,text,sid,i=='bed'); return
+    if i not in ('render','audio'): ed_say(chat,mid,ED_HELP); return
+    with ED_LOCK:
+        if ED_CTX.get(uid) is not c: return
+        ps=[p for _,p in sorted(c['photos'].items())]; a=c['audio']; bed=c['music']; saved_bed=bed; sid=c['id']
+    if i=='audio' or (not ps and a):
+        if not a: ed_say(chat,mid,'ابعت المقطع الصوتي الأول.'); return
+        if want_cover and not ps: ed_say(chat,mid,'ابعت صورة الغلاف الأول، أو اطلب الفيديو بموجة الصوت.'); return
+        args=(chat,uid,mid,[],[],'cut',a,ps[-1] if want_cover else None,None,sid,False)
+    else:
+        if not ps: ed_say(chat,mid,'ابعت صورة واحدة على الأقل من جهازك الأول.'); return
+        try: ds=ed_duration(text,len(ps))
+        except ValueError as e: ed_say(chat,mid,str(e)); return
+        bed=(a if re.search(r'الصوت|التسجيل|audio',ed_normal(text)) and a else bed) if music_ok else None
+        args=(chat,uid,mid,ps,ds,transition,bed,None,None,sid,bed is None or bed is saved_bed)
+    if not ED_SEM.acquire(blocking=False): ed_say(chat,mid,'المحرر مشغول دلوقتي. جرّب بعد شوية.'); return
+    threading.Thread(target=ed_job,args=args,daemon=True).start()
+    ed_say(chat,mid,'بدأت أعمل الفيديو. هبعته هنا لما يخلص.')
+
+def ed_handle(m,c):
+    chat=m['chat']['id']; uid=m['from']['id']; mid=m['message_id']
+    text=m.get('text') or m.get('caption') or ''
+    kind,f=ed_media(m)
+    if (not kind and not text) or len(text)>2500:
+        ed_say(chat,mid,'ابعت صورة أو ملف صوتي أو فيديو، أو اكتب طلب قصير.'); return
+    vc=False; error=None; size=0
+    with ED_LOCK:
+        if ED_CTX.get(uid) is not c: return
+        c['at']=time.monotonic()
+        # A new rejected upload supersedes the older upload, but never overwrites an editor output.
+        if not f and m.get('video') is not None:
+            error='رسالة الفيديو ما وصلتش بمعرّف ملف من تليجرام. ابعته تاني.'
+            c['video']=None; c['video_failure']={'message_id':mid,'reason':error}; c['bed_offer']=None
+        if f:
+            actual=int(f.get('file_size') or 0)
+            if kind=='video':
+                if actual>ED_VIDEO_MB: error=ed_size_error(actual,ED_VIDEO_MB,'الفيديو')
+                elif not f.get('file_id'): error='تليجرام ما أرسلش معرّف ملف للفيديو. ابعته تاني.'
+                elif float(f.get('duration') or 0)>60: error=f"مدة الفيديو {float(f['duration']):.1f} ثانية، والحد ٦٠ ثانية. ابعت مقطع أقصر."
+                c['video']=None if error else {**f,'message_id':mid}
+                c['video_failure']={'message_id':mid,'reason':error} if error else None
+                c['bed_offer']=None
+            elif actual>ED_MB: error=ed_size_error(actual,ED_MB,'الملف')
+            elif kind=='image':
+                if len(c['photos'])>=ED_MAX and mid not in c['photos']: error='وصلت لحد ٦ صور. اعمل فيديو أو ابدأ من جديد.'
+                else: c['photos'][mid]=f; size=len(c['photos'])
+            elif m.get('voice') and c['voice']:
+                c['voice']=False; vc=True
+                if (f.get('duration') or 0)>25: error='الطلب الصوتي لازم يكون ٢٥ ثانية أو أقل.'
+                elif not (ukey(uid,'q') or ukey(uid,'g')): error='الطلب الصوتي محتاج مفتاح Groq أو Gemini من /keys. تقدر تكتبه نص.'
+            else: c['audio']=f
+    if error: ed_say(chat,mid,error); return
+    if vc:
+        if limited(uid): ed_say(chat,mid,'استنى شوية وجرب تاني.'); return
+        if not ED_SEM.acquire(blocking=False): ed_say(chat,mid,'المحرر مشغول. جرّب بعد شوية.'); return
+        threading.Thread(target=ed_voice_req,args=(chat,uid,mid,f,c['id']),daemon=True).start(); return
+    if text:
+        reply=m.get('reply_to_message') or {}
+        rmid=reply.get('message_id') if ed_media(reply)[0]=='video' else None
+        ed_route(chat,uid,mid,text,c,reply_mid=rmid); return
+    if kind=='image': ed_say(chat,mid,'استلمت صورة رقم %d. ابعت الباقي أو قل «حوّل الصور لفيديو».'%size)
+    if kind=='video': ed_say(chat,mid,'استلمت الفيديو. قل «منتجه حسب الكلام»، أو «منتجه حسب الكلام وابعت المقاطع منفصلة».')
+    if kind=='audio': ed_say(chat,mid,'استلمت الصوت. قل «حوّل الصوت لفيديو» أو «حوّل الصور لفيديو بالمقطع الصوتي».')
+
+
 def on_message(m):
     chat_id = m["chat"]["id"]; uid = m["from"]["id"]; mid = m["message_id"]
     if m["chat"].get("type") != "private": return
@@ -5859,6 +6984,17 @@ def on_message(m):
     if not maint_ok(uid):
         tg("sendMessage", chat_id=chat_id, text=MAINT_TEXT, reply_to_message_id=mid); return
     text = m.get("text")
+    _editor = ed_session(uid,chat_id)
+    if _editor:
+        _t = (text or "").strip()
+        if _t.startswith(("/stop", "/start", "/cancel", "/الغاء", "/video")):
+            with ED_LOCK: ED_CTX.pop(uid,None)
+        elif not _t.startswith("/"):
+            if CHANNELS:
+                _ok = is_member(uid)
+                if _ok is False: gate_msg(chat_id); return
+                if _ok is None: return
+            ed_handle(m,_editor); return
     doc = m.get("document")
     if not text and doc and doc_kind(doc):
         if doc.get("file_size", 0) > 15000000:
@@ -6120,6 +7256,24 @@ def on_cb(q):
     if CHANNELS and not is_member(uid):
         tg("answerCallbackQuery", callback_query_id=q["id"], text="اشترك في القناة الأول", show_alert=True); return
     tg("answerCallbackQuery", callback_query_id=q["id"])
+    if d.startswith("ed:"):
+        if q["message"]["chat"].get("type") != "private": return
+        _mid=q["message"]["message_id"]
+        if d in ("ed:on","ed:reset"):
+            ed_start(uid,chat_id); ed_say(chat_id,_mid,ED_HELP)
+        elif d=="ed:off":
+            with ED_LOCK: ED_CTX.pop(uid,None)
+            tg("sendMessage",chat_id=chat_id,text="قفلت المحرر الذكي.",reply_markup=ai_menu_kb())
+        elif d.startswith("ed:bed:"):
+            ed_bed_click(chat_id,uid,_mid,d[7:])
+        elif d=="ed:voice":
+            with ED_LOCK:
+                _c=ed_session(uid,chat_id)
+                if _c: _c["voice"]=True; _c["at"]=time.monotonic()
+            ed_say(chat_id,_mid,"ابعت طلب صوتي لحد ٢٥ ثانية." if _c else "افتح المحرر الذكي من قسم الذكاء الاصطناعي الأول.")
+        return
+    if d in ("aii","aim","aid","aitx","aitl","aicr","avd","aic","lp:0"):
+        with ED_LOCK: ED_CTX.pop(uid,None)
     if d == "ai":
         tg("sendMessage", chat_id=chat_id, text=AI_MENU_TEXT, reply_markup=ai_menu_kb()); return
     if d == "gm":
@@ -6129,9 +7283,8 @@ def on_cb(q):
     if d == "gmv":
         tg("sendMessage", chat_id=chat_id, text="ابعت رسالة صوتية هنا وهترد عليك بنفس لهجتك، أو اكتب رسالتك عادي."); return
     if d == "aii":
-        if not st(uid).get("chosen"):
-            tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
-        img_start(uid); tg("sendMessage", chat_id=chat_id, text=IMG_INTRO, reply_markup=img_kb()); return
+        img_stop(uid)
+        tg("sendMessage",chat_id=chat_id,text=IMG_DOWN,reply_markup=IMG_EDITOR_KB); return
     if d == "aid":
         if not ukey(uid, "g"):
             tg("sendMessage", chat_id=chat_id, text=AI_NOKEY, reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
@@ -6198,11 +7351,8 @@ def on_cb(q):
             tg("sendMessage", chat_id=chat_id, text=AI_NOKEY, reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
         ai_say(chat_id, uid, q["message"]["message_id"], _t[:1500]); return
     if d == "aim":
-        if not ukey(uid, "g"):
-            tg("sendMessage", chat_id=chat_id, text=AI_NOKEY, reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
-        if not st(uid).get("chosen"):
-            tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
-        mus_start(uid); tg("sendMessage", chat_id=chat_id, text=MUS_INTRO, reply_markup=mus_kb()); return
+        mus_stop(uid)
+        tg("sendMessage", chat_id=chat_id, text=MUS_UNAVAILABLE, reply_markup=ai_menu_kb()); return
     if d == "aixm":
         mus_stop(uid); tg("sendMessage", chat_id=chat_id, text="تمام، قفلت توليد الموسيقى. أي نص هبعتهولك دلوقتي هحوله لصوت عادي."); return
     if d == "aixi":
@@ -6691,7 +7841,12 @@ class H(BaseHTTPRequestHandler):
             _fk = (_up3.parse_qs(_up3.urlparse(self.path).query).get("k") or [""])[0]
             _o4 = {"k": _fk, "in_fx": _fk in FX, "in_univ": _fk in FX_UNIVERSAL}
             try:
-                _p4 = asset("x", _fk, 0)
+                _count=max(1,len(FX_VARIANTS.get(_fk) or []))
+                _idx=int((_up3.parse_qs(_up3.urlparse(self.path).query).get('idx') or ['0'])[0])
+                if _idx<0 or _idx>=_count: raise ValueError('variant index out of range')
+                _p4 = asset("x", _fk, _idx)
+                _o4['variant_count']=_count
+                _o4['idx']=_idx
                 _o4["path"] = _p4; _o4["bytes"] = os.path.getsize(_p4)
                 try: _o4["dur"] = round(_fx_len(_p4), 2)
                 except Exception: _o4["dur"] = None

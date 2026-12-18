@@ -2376,12 +2376,12 @@ _AFX_STEMS.append(("knock", ["دق", "دقات", "دق على الباب", "طر
 
 # ================= v198q: car door open (3 takes, random) + car door close =================
 _A_CAR = "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/"
-FX["cardoor"] = ["باب عربية يفتح", ["باب عربية", "باب العربية", "باب السيارة", "باب العربيه", "فتح باب العربية", "فتح باب السيارة", "car door open"], _A_CAR + "car_door_open_1.mp3", "user-approved recording", 0.65, 1.0, "باب عربية يفتح (تسجيل حقيقي)", "تسجيل أرسله صاحب البوت"]
+FX["cardoor"] = ["باب عربية يفتح", ["باب عربية", "باب العربية", "باب السيارة", "باب العربيه", "فتح باب العربية", "فتح باب السيارة", "car door open"], _A_CAR + "car_door_open_1.mp3", "https://freesound.org/people/mincedbeats/sounds/630562/", 0.65, 1.0, "باب عربية يفتح (تسجيل حقيقي)", "mincedbeats - CC0"]
 FX_VARIANTS["cardoor"] = [
- (_A_CAR + "car_door_open_2.mp3", "user-approved recording", "باب عربية يفتح - نسخة 2", "تسجيل أرسله صاحب البوت"),
- (_A_CAR + "car_door_open_3.mp3", "user-approved recording", "باب عربية يفتح - نسخة 3", "تسجيل أرسله صاحب البوت"),
+ (_A_CAR + "car_door_open_2.mp3", "https://freesound.org/people/mincedbeats/sounds/630562/", "باب عربية يفتح - نسخة 2", "mincedbeats - CC0"),
+ (_A_CAR + "car_door_open_3.mp3", "https://freesound.org/people/kennydoug/sounds/485993/", "باب عربية يفتح - نسخة 3", "kennydoug - CC0"),
 ]
-FX["cardoorclose"] = ["باب عربية يقفل", ["قفل باب العربية", "قفل باب السيارة", "باب العربية بيتقفل", "قفل باب عربية", "car door close"], _A_CAR + "car_door_close.mp3", "user-approved recording", 0.66, 1.0, "باب عربية يقفل (تسجيل حقيقي)", "تسجيل أرسله صاحب البوت"]
+FX["cardoorclose"] = ["باب عربية يقفل", ["قفل باب العربية", "قفل باب السيارة", "باب العربية بيتقفل", "قفل باب عربية", "car door close"], _A_CAR + "car_door_close.mp3", "", 0.66, 1.0, "باب عربية يقفل (تسجيل حقيقي)", "AardsReal - CC0 (Freesound)"]
 _AFX_STEMS.append(("cardoor", ["باب عربية", "باب العربية", "باب السيارة", "باب العربيه"]))
 _AFX_STEMS.append(("cardoorclose", ["قفل باب العربية", "قفل باب السيارة", "قفل باب عربية"]))
 

@@ -2773,6 +2773,18 @@ def _fm_file(rel):
     if not os.path.exists(p): raise RuntimeError('fm file missing')
     return p
 FM_BEDS={'مطر':'long/rain_1.mp3','بحر':'long/sea_1.mp3','رعب':'long/horror_1.mp3','ليل':'long/night_1.mp3','قريه':'long/village_1.mp3','جمهور':'long/crowd_1.mp3','نار':'long/fire_1.mp3','رعد':'long/thunder_1.mp3','هوا':'long/wind_1.mp3','عصافير':'long/birds_1.mp3','تحت الميه':'long/underwater_1.mp3'}
+FM_MOOD={'هادي':['ليل','بحر','مطر'],'هاديه':['ليل','بحر','مطر'],
+ 'درامي':['رعب','ليل'],'حزين':['ليل','مطر'],'حزينه':['ليل','مطر'],
+ 'حماسي':['جمهور','نار'],'رهيب':['رعب'],'رهيبه':['رعب'],'مريع':['رعب']}
+def ev_bed_pick(text):
+    n=ed_normal(text or '')
+    for _k in sorted(FM_BEDS,key=len,reverse=True):
+        if ed_normal(_k) in n: return _k
+    for _k in sorted(FM_MOOD,key=len,reverse=True):
+        if _k in n:
+            for _c in FM_MOOD[_k]:
+                if _c in FM_BEDS: return _c
+    return 'ليل'
 _FM_SFX=[
  ('fm_engage_1', 'اشتراك ولايك وجرس 1', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_1.mp3', 4.9),
  ('fm_engage_2', 'اشتراك ولايك وجرس 2', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_2.mp3', 6.0),
@@ -7110,14 +7122,16 @@ def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
             with_music=bed_only or with_music
             mood=ev_mood(text if bed_only else transcript); track=None; credit='بدون موسيقى بناء على طلبك.'
             if with_music:
-                _bedrel=None
-                for _bk,_brel in FM_BEDS.items():
-                    if _bk in ed_normal(text): _bedrel=_brel; break
-                try:
-                    track=_fm_file(_bedrel or FM_BEDS['ليل'])
+                _queue=[ev_bed_pick(text)]
+                for _c in ('ليل','بحر','مطر','جمهور','نار','رعب'):
+                    if _c not in _queue: _queue.append(_c)
+                for _c in _queue:
+                  try:
+                    track=_fm_file(FM_BEDS[_c])
                     if os.path.getsize(track)<1000: raise ValueError
-                    credit='خلفية من مكتبة فيوتشر مونتاج الخاصة'+((' - '+_bk) if _bedrel else '')
-                except Exception:
+                    credit='خلفية من مكتبة فيوتشر مونتاج الخاصة - '+_c
+                    break
+                  except Exception:
                     track=None
                 if not track:
                   try:

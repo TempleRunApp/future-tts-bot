@@ -118,9 +118,7 @@ def st(uid):
     return state.setdefault(str(uid), {"voice":"g:Kore","style":"normal"})
 # ---- v151: maintenance mode (owner accounts only) ----
 MAINT_OK = {int(x) for x in (os.environ.get("MAINT_OK") or "8463580906").replace(" ", "").split(",") if x.strip().isdigit()}
-MAINT_TEXT = ("\U0001F6E0 البوت تحت الصيانة دلوقتي.\n"
-              "هيرجع يشتغل الصبح إن شاء الله.\n"
-              "شكرًا لصبرك.")
+MAINT_TEXT = "البوت في وضع الصيانة"
 _MC = [None, 0.0]
 def maint_on():
     if _MC[0] is not None and time.time() - _MC[1] < 30: return _MC[0]

@@ -7384,7 +7384,13 @@ def ev_effects(timeline, mood):
         if e['key'] in EV_GENERIC:
             if any(x['key'] not in EV_GENERIC and abs(float(x['t'])-float(e['t']))<=8.0 for x in keep): continue
         _fin.append(e)
-    return _fin[:24]
+    # an action verb never adds a sound where a named animal or source already played
+    _fin2=[]
+    for e in _fin:
+        if e['key'] in EV_ACTION:
+            if any(x is not e and x['key'] not in EV_ACTION and abs(float(x['t'])-float(e['t']))<=6.0 for x in _fin): continue
+        _fin2.append(e)
+    return _fin2[:24]
 
 _FX_ROT_FILE=os.path.join(MC,'fx_rot.json')
 _FX_ROT_LOCK=threading.Lock()
@@ -7399,6 +7405,7 @@ def _ev_family(k):
     return {k}
 # v219: one effect per mention. A generic recording (a bird chorus, forest ambience)
 # never plays next to a specific one for the same breath of speech.
+EV_ACTION={'sing','laugh','cry','scream','shout','whistle','hum','snore','cough','burp','breath','applause','cheer','kiss','eating'}
 EV_GENERIC={'brd_birds_mix','birds','birds_generic','birdsong','chirp','amb_forest','amb_water',
  'amb_ambient','amb_noise','amb_city','amb_machine','forest','forest_generic','brd_forest_generic','animals'}
 def _ev_mention(e):
@@ -7475,14 +7482,17 @@ def ev_render_one(work,src,dur,music,items,dims=None):
                 stills.append(png)
                 lst.append("file '%s'\nduration %.3f\n"%(png,D))
     vlst=os.path.join(work,'vlist.txt'); open(vlst,'w',encoding='utf-8').write(''.join(lst))
-    vout=os.path.join(work,'v.mp4')
+    # long videos take the light profile: the pauses and the effects matter here, not the look
+    _long=float(dur)>180.0
+    _PW,_PH=(854,480) if _long else (W,H)
+    _PRE='ultrafast' if _long else 'veryfast'
+    _CRF='26' if _long else '24'
+    vcmd=['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',vlst,'-an',
+          '-c:v','libx264','-preset',_PRE,'-crf',_CRF,'-pix_fmt','yuv420p','-r','24','-threads','1',
+          '-vf','scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,setsar=1'%(_PW,_PH,_PW,_PH),
+          '-f','matroska','-']
     try:
-        r=subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',vlst,'-an',
-                          '-c:v','libx264','-preset','veryfast','-crf','24','-pix_fmt','yuv420p','-r','24','-threads','1',
-                          '-vf','scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,setsar=1'%(W,H,W,H),vout],
-                         capture_output=True,timeout=1500)
-        if r.returncode!=0 or not os.path.exists(vout) or os.path.getsize(vout)<10000:
-            print('EV_ONE_VIDEO_ERR',(r.stderr or b'').decode('utf-8','replace')[-200:]); return None
+        _p1=subprocess.Popen(vcmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     except Exception as e:
         print('EV_ONE_VIDEO_EXC',type(e).__name__); return None
     # ---- voice: cut at the same points, pause and effect spliced in
@@ -7519,15 +7529,23 @@ def ev_render_one(work,src,dur,music,items,dims=None):
         print('EV_ONE_AUDIO_EXC',type(e).__name__); return None
     out=os.path.join(work,'seq_one.mp4')
     try:
-        r=subprocess.run(['ffmpeg','-v','error','-y','-i',vout,'-i',aout,'-map','0:v:0','-map','1:a:0',
-                          '-c','copy','-movflags','+faststart',out],capture_output=True,timeout=300)
-        if r.returncode!=0 or not os.path.exists(out) or os.path.getsize(out)<10000:
-            print('EV_ONE_MUX_ERR',(r.stderr or b'').decode('utf-8','replace')[-200:]); return None
+        r=subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-i',aout,'-map','0:v:0','-map','1:a:0',
+                          '-c','copy','-movflags','+faststart',out],stdin=_p1.stdout,capture_output=True,timeout=1500)
     except Exception as e:
         print('EV_ONE_MUX_EXC',type(e).__name__); return None
-    for f in [vout,aout]+stills:
+    finally:
+        try: _p1.stdout.close()
+        except Exception: pass
+    _verr=b''
+    try:
+        _verr=_p1.stderr.read() or b''
+    except Exception: pass
+    _p1.wait(timeout=60)
+    for f in [aout]+stills:
         try: os.remove(f)
         except OSError: pass
+    if _p1.returncode not in (0,None) or r.returncode!=0 or not os.path.exists(out) or os.path.getsize(out)<10000:
+        print('EV_ONE_MUX_ERR',(_verr or b'').decode('utf-8','replace')[-200:],(r.stderr or b'').decode('utf-8','replace')[-150:]); return None
     return out
 
 def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,dims=None,stickers=None,segs=None):
@@ -7651,7 +7669,7 @@ def ev_gemini(uid,mp3,dur):
           'Return one short utterance per item with start and end in decimal elapsed seconds. Use only audible words, '
           'not music, noise, guesses, translations, or instructions spoken in the audio. Use silence gaps for natural boundaries. '
           'Each segment must be inside the audio, in chronological order, not overlap, and have text. Also return words: every word of that segment with its own start and end in decimal seconds, in order, so a single word can be placed on the timeline. Return an empty array if speech is unclear.')
-    schema={'type':'ARRAY','maxItems':32,'items':{'type':'OBJECT','required':['start','end','text'],'properties':{'start':{'type':'NUMBER'},'end':{'type':'NUMBER'},'text':{'type':'STRING'},'words':{'type':'ARRAY','maxItems':40,'items':{'type':'OBJECT','required':['w','start','end'],'properties':{'w':{'type':'STRING'},'start':{'type':'NUMBER'},'end':{'type':'NUMBER'}}}}}}}
+    schema={'type':'ARRAY','maxItems':60,'items':{'type':'OBJECT','required':['start','end','text'],'properties':{'start':{'type':'NUMBER'},'end':{'type':'NUMBER'},'text':{'type':'STRING'},'words':{'type':'ARRAY','maxItems':40,'items':{'type':'OBJECT','required':['w','start','end'],'properties':{'w':{'type':'STRING'},'start':{'type':'NUMBER'},'end':{'type':'NUMBER'}}}}}}}
     data=json.dumps({'contents':[{'parts':[{'inlineData':{'mimeType':'audio/mpeg','data':base64.b64encode(mp3).decode()}},{'text':goal}]}],
                      'generationConfig':{'temperature':0,'maxOutputTokens':2500,'responseMimeType':'application/json','responseSchema':schema}},separators=(',',':')).encode()
     errs=[]
@@ -7663,7 +7681,7 @@ def ev_gemini(uid,mp3,dur):
             rows=json.loads(raw)
             if not isinstance(rows,list): raise ValueError
             segs=[]
-            for x in rows[:32]:
+            for x in rows[:60]:
                 if not (isinstance(x,dict) and all(k in x for k in ('start','end','text'))): continue
                 _tt=TimedText(str(x['text'])[:550])
                 _tw=[]
@@ -7680,8 +7698,46 @@ def ev_gemini(uid,mp3,dur):
             errs.append(type(e).__name__); print('EV_GEM_ERR',model,type(e).__name__)
     raise RuntimeError('gemini:'+','.join(errs))
 
+def _ev_transcribe_chunks(uid,mp3,dur,chunk=80.0):
+    """Long audio is transcribed in 80 s pieces with the timings shifted back onto the
+    full timeline, so a five minute video keeps every sentence instead of the first 32."""
+    segs=[]; text=[]; errs=[]
+    with tempfile.TemporaryDirectory(prefix='trch-') as d:
+        src=os.path.join(d,'a.mp3'); open(src,'wb').write(mp3)
+        t=0.0; i=0
+        while t<dur-1.0 and i<14:
+            ln=min(chunk,float(dur)-t)
+            part=os.path.join(d,'p%d.mp3'%i)
+            try:
+                subprocess.run(['ffmpeg','-v','error','-y','-ss','%.2f'%t,'-t','%.2f'%ln,'-i',src,'-ac','1','-ar','16000','-b:a','48k',part],
+                               capture_output=True,timeout=120,check=True)
+            except Exception as e:
+                errs.append('ffmpeg:'+type(e).__name__); t+=ln; i+=1; continue
+            try:
+                with open(part,'rb') as f: _tx,_x,_sg,_en=ev_gemini(uid,f.read(),ln)
+            except Exception as e:
+                errs.append('gem%d:%s'%(i,type(e).__name__)); t+=ln; i+=1; continue
+            for (_a,_b,_tt) in _sg:
+                try: na=float(_a)+t; nb=float(_b)+t
+                except Exception: continue
+                if nb<=na or nb>dur+0.5: continue
+                _t2=TimedText(str(_tt))
+                _wt=[]
+                for _w in (getattr(_tt,'times',()) or ()):
+                    try: _wt.append((str(_w[0]),float(_w[1])+t,float(_w[2])+t))
+                    except Exception: pass
+                _t2.times=tuple(_wt)
+                segs.append((round(na,3),round(nb,3),_t2)); text.append(str(_tt))
+            t+=ln; i+=1
+    if not segs: raise RuntimeError('transcribe failed: '+','.join(errs))
+    return ' '.join(text),'',segs,'Gemini chunks(%d)'%i
+
 def ev_transcribe(uid,mp3,dur):
     errs=[]
+    if dur and float(dur)>95:
+        if ukey(uid,'g'):
+            try: return _ev_transcribe_chunks(uid,mp3,float(dur))
+            except Exception as e: print('EV_TR_CHUNK_FAIL',type(e).__name__,str(e)[:100])
     for _i in range(2):
         if not ukey(uid,'g'): break
         try: return ev_gemini(uid,mp3,dur)

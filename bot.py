@@ -7361,9 +7361,14 @@ def ev_effects(timeline, mood):
         _m=_ev_mention(e); dup=False
         for x in keep:
             if _ev_mention(x)==_m: dup=True; break
-            try: _close=abs(float(x['t'])-float(e['t']))<=1.5
-            except Exception: _close=False
-            if x['key']==e['key'] and _close: dup=True; break
+            try: _d=abs(float(x['t'])-float(e['t']))
+            except Exception: _d=99.0
+            if x['key']==e['key'] and _d<=1.5: dup=True; break
+            # same sound family in the same breath ("كلب بينبح" = one dog, not two)
+            if _ev_family(x['key'])==_ev_family(e['key']) and _d<=4.0:
+                dup=True
+                if _ev_spec(e['key'])>_ev_spec(x['key']): keep[keep.index(x)]=e
+                break
         if dup: continue
         keep.append(e)
     # a generic recording never doubles a specific one for the same breath
@@ -7439,8 +7444,12 @@ def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,di
     if paths and not overlay and not stickers:
         try:
             _seq=ev_render_seq(work,src,dur,music,fx,dims,timeline,segs)
+            try: EV_LAST['seq']=bool(_seq)
+            except Exception: pass
         except Exception as _es:
             print('EV_SEQ_ERR',type(_es).__name__,str(_es)[:120]); _seq=None
+            try: EV_LAST['seq_err']=(type(_es).__name__+':'+str(_es))[:200]
+            except Exception: pass
         if _seq: return _seq,''
     a=source.copy(); idx=1; midx=None
     if music:

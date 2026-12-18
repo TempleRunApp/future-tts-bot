@@ -2985,6 +2985,11 @@ print('GENERIC_BIRDS_PULLED left=%d'%len(FX))
 for _k in ('feel','elephant','brd_feel','elefant'):
     FX.pop(_k,None)
 print('ELEPHANT_PULLED feel=%s brd_feel=%s'%('feel' in FX,'brd_feel' in FX))
+# ---- owner's own recordings: a real elephant, and the growl that used to be mislabelled as one ----
+_BASE_FX='https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/'
+FX['el_elephant']=['فيل', ['فيل','فيلة','افيال','أفيال','فيله','elephant'], _BASE_FX+'elephant-real.mp3', 'صاحب البوت', 5.0, 1.0, 'فيل', 'صوت فيل من تسجيل صاحب البوت']
+FX['el_growl']=['زمجرة', ['حيوان مفترس','حيوان مفترس','زمجرة','زمجره','زئير','زئير حيوان','growl'], _BASE_FX+'predator-growl.mp3', 'صاحب البوت', 4.0, 1.0, 'زمجرة', 'زمجرة حيوان مفترس من تسجيل صاحب البوت']
+_AFX_STEMS.extend([('el_elephant',FX['el_elephant'][1]),('el_growl',FX['el_growl'][1])])
 FXALIAS.clear()
 for _k,_v in FX.items():
     for _a in _v[1]:

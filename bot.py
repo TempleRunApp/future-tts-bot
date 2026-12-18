@@ -2173,8 +2173,7 @@ def asset(kind, key, idx=0):
             if str(_src).startswith("donia:"):
                 raw = _donia_file(_src[6:])
                 if not raw: raise RuntimeError("donia missing")
-                args = ["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB","-t",str(FX[key][4]),"-ac","2","-ar","44100","-f","s16le","-"]
-                _au = subprocess.run(args, capture_output=True).stdout
+                args = ["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB","-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","128k",out]
             elif str(_src).startswith("emb:"):
                 raw = _emb_file(_src[4:])
                 args = ["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB","-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","96k",out]

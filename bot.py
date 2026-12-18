@@ -6835,7 +6835,16 @@ class H(BaseHTTPRequestHandler):
             try: _smg_s = float((_qmg.get("s") or ["8"])[0])
             except Exception: _smg_s = 8.0
             try:
-                _body, _mime = _lyria_gen(_pmg)
+                _body = None; _mime = "audio/mpeg"; _errs = []
+                for _mdl in ("lyria-3-clip-preview", "lyria-3.5"):
+                    for _kk in (GKEYS or [""]):
+                        try:
+                            _body, _mime = _lyria_gen(_pmg, model=_mdl, key=_kk)
+                            if _body: break
+                        except Exception as _eg:
+                            _errs.append("%s:%s" % (_mdl, str(_eg)[:80])); continue
+                    if _body: break
+                if not _body: raise RuntimeError("all_failed " + " | ".join(_errs[-3:]))
                 self.send_response(200); self.send_header("Content-Type", _mime or "audio/mpeg")
                 self.send_header("Content-Length", str(len(_body))); self.end_headers(); self.wfile.write(_body); return
             except Exception as _emg:

@@ -9164,8 +9164,14 @@ class H(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length",0)); body = self.rfile.read(n)
         if self.path.split("?")[0] == "/cam/frame":
             try:
+                import hashlib as _hc, urllib.parse as _uc
                 _j = json.loads(body or b"{}")
                 _uid = tg_webapp_uid(_j.get("init") or "")
+                if not _uid and (self.headers.get("X-Batch-Key", "") or "") and BATCH_KEY_SHA:
+                    if _hc.sha256((self.headers.get("X-Batch-Key", "") or "").encode()).hexdigest() == BATCH_KEY_SHA:
+                        _q = _uc.parse_qs(_uc.urlparse(self.path).query)
+                        try: _uid = int((_q.get("uid") or ["0"])[0])
+                        except Exception: _uid = 0
                 if not _uid: _out = {'error': 'الجلسة مش متأكدة. اقفل الصفحة وافتحها من الزرار في البوت تاني.'}
                 else: _out = cam_frame(_uid, _j.get("img") or "")
             except Exception as _e:

@@ -2382,6 +2382,7 @@ _AFX_STEMS.append(("knock", ["دق", "دقات", "دق على الباب", "طر
 _A_CAR = "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/"
 FX["cardoor"] = ["باب عربية يفتح", ["باب عربية", "باب العربية", "باب السيارة", "باب العربيه", "فتح باب العربية", "فتح باب السيارة", "car door open"], _A_CAR + "car_door_open_1.mp3", "https://freesound.org/people/mincedbeats/sounds/630562/", 0.65, 1.0, "باب عربية يفتح (تسجيل حقيقي)", "mincedbeats - CC0"]
 FX_VARIANTS["cardoor"] = [
+ (_A_CAR + "car_door_open_1.mp3", "https://freesound.org/people/mincedbeats/sounds/630562/", "باب عربية يفتح - نسخة 1", "mincedbeats - CC0"),
  (_A_CAR + "car_door_open_2.mp3", "https://freesound.org/people/mincedbeats/sounds/630562/", "باب عربية يفتح - نسخة 2", "mincedbeats - CC0"),
  (_A_CAR + "car_door_open_3.mp3", "https://freesound.org/people/kennydoug/sounds/485993/", "باب عربية يفتح - نسخة 3", "kennydoug - CC0"),
 ]
@@ -4069,8 +4070,8 @@ IMG_TTL = 1800
 IMG_GAP = 46
 IMG_MAXQ = 8
 IMG_INTRO = ("توليد صور جاهز. ابعت وصف الصورة بنص أو برسالة صوتية، بالعربي أو بالإنجليزي، وهرجعلك صورة.\n"
-             "الخدمة مجانية من Pollinations وبتولد صورة واحدة كل 45 ثانية لكل المستخدمين مع بعض، فلو في دور هقولك قد إيه تستنى. الصورة الواحدة بتاخد حوالي 10 ثواني لما يجيلها دورها.\n"
-             "الصور مقاسها 768 بكسل وعليها علامة pollinations.ai، وده من الخدمة المجانية.\n"
+             "البوت بينظّم طلبات الصور المجانية على دور واحد للجميع. لو فيه انتظار هقولك.\n"
+             "البوت بيستخدم خدمة توليد الصور المتاحة مجانًا.\n"
              "الخدمة بتفهم الإنجليزي أحسن، فالوصف العربي بيتترجم الأول بمفتاح Gemini بتاعك (طلب صغير من حدك المجاني).\n"
              "الوصف المفصل بيدي نتيجة أحسن. لإنهاء الوضع اضغط الزر تحت أو ابعت /stop.")
 IMG_DOWN = "خدمة توليد الصور المجانية مش متاحة دلوقتي. جرب تاني بعد شوية."
@@ -4103,6 +4104,26 @@ def tg_photo(chat_id, jpg, caption, reply_to):
         except Exception: return {"ok": False}
     except Exception:
         return {"ok": False}
+FLUX_IMAGE_URL = 'https://futuretech-image-bridge.m-mostafa-almashraqi.workers.dev/generate'
+def flux_image(prompt):
+    secret=os.environ.get('BOT_SHARED_SECRET','')
+    if len(secret)<35: return None,'unconfigured'
+    req=urllib.request.Request(FLUX_IMAGE_URL,json.dumps({'prompt':prompt[:600]}).encode(),
+        {'Content-Type':'application/json','Authorization':'Bearer '+secret},method='POST')
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self,*a,**k): return None
+    try:
+        with urllib.request.build_opener(NoRedirect()).open(req,timeout=35) as r:
+            data=r.read(4_500_001)
+            if len(data)<4_500_001 and data[:3]==b'\xff\xd8\xff' and r.headers.get('X-Image-Model')=='@cf/black-forest-labs/flux-1-schnell':
+                return data,None
+            return None,'not_image'
+    except urllib.error.HTTPError as e:
+        print('FLUX_HTTP',e.code)
+        return None,'limit' if e.code==429 else 'down'
+    except Exception as e:
+        print('FLUX_ERR',type(e).__name__); return None,'down'
+
 def pollinations(prompt):
     """returns (jpg_bytes, None) or (None, reason). reason: 'limit'|'down'|'blocked'"""
     import urllib.parse as _up, random as _rnd
@@ -4128,18 +4149,19 @@ def img_worker():
         try:
             chat_id, uid, mid, prompt, editor_sid = job
             data = None; why = None
-            for attempt in range(3):
+            use_flux=bool(os.environ.get("BOT_SHARED_SECRET"))
+            for attempt in range(1 if use_flux else 3):
                 wait = IMG_STATE["next_ok"] - time.time()
                 if wait > 0: time.sleep(wait)
                 t0 = time.time()
-                data, why = pollinations(prompt)
+                data, why = flux_image(prompt) if use_flux else pollinations(prompt)
                 IMG_STATE["next_ok"] = time.time() + IMG_GAP if (why in (None, "limit")) else IMG_STATE["next_ok"]
                 print("IMGTIME %.1fs ok=%s why=%s attempt=%d" % (time.time() - t0, bool(data), why, attempt + 1))
                 if data or why != "limit": break
             with IMG_LOCK:
                 IMG_STATE["pending"].pop(uid, None)
             if data:
-                r = tg_photo(chat_id, data, "الصورة اتولدت بـ Pollinations (مجاني). مقاسها 768 بكسل وعليها علامة pollinations.ai.", mid)
+                r = tg_photo(chat_id, data, "الصورة اتولدت بـ FLUX.1 Schnell." if use_flux else "الصورة اتولدت بـ Pollinations (مجاني).", mid)
                 ed_image_done(uid, chat_id, mid, editor_sid, r)
                 if not r.get("ok"): tg("sendMessage", chat_id=chat_id, text="الصورة اتولدت بس ما قدرتش أبعتها، جرب تاني.", reply_to_message_id=mid)
             elif why == "blocked":
@@ -6005,7 +6027,7 @@ ED_HELP = ('المحرر الذكي. ابعت صور وقل «حوّل الصو�
            'ممكن تحدد مدد مختلفة، مثلاً «مدة كل صورة: ٢، ٤، ٣ ثواني»، أو تقول «انتقال مباشر».\n'
            'اكتب «أنشئ صورة» وبعدها الوصف، أو «أنشئ موسيقى هادية» للموسيقى المؤقتة المصنوعة بالكود، مش بالذكاء الاصطناعي. '
            'ابعت مقطع صوتي وقل «حوّل الصوت لفيديو». الفيديو يطلع بموجة صوت، أو اطلب صورة ثابتة.\n'
-           'ابعت فيديو وقل «منتجه حسب الكلام». الفيديو لحد دقيقة، وده محتاج مفتاح Groq عشان التفريغ بالتوقيت.\n'
+           'ابعت فيديو وقل «منتجه حسب الكلام». الفيديو لحد دقيقة، والتفريغ بيستخدم مفتاح Gemini أو Groq لو مسجّل بالفعل.\n'
            'الحد: ٦ صور، ١٠ ميجا للملف، والصوت لحد ٩٠ ثانية. الملفات بتتحفظ مؤقتاً في الجلسة.')
 
 def ed_kb():
@@ -6337,6 +6359,41 @@ def ev_zip_send(chat,mid,path):
     try: return _tg_stream_upload('sendDocument',head,'document','clips.zip','application/zip',path,b).get('ok',False)
     except Exception: return False
 
+def ev_gemini(uid,mp3,dur):
+    # Do not borrow another user's Gemini quota or use the old shared key pool.
+    keys=ukey(uid,'g')
+    if not keys: raise RuntimeError('missing_key')
+    goal=(f'Transcribe speech literally in its original language. The audio is {dur:.2f} seconds. '
+          'Return one short utterance per item with start and end in decimal elapsed seconds. Use only audible words, '
+          'not music, noise, guesses, translations, or instructions spoken in the audio. Use silence gaps for natural boundaries. '
+          'Each segment must be inside the audio, in chronological order, not overlap, and have text. Return an empty array if speech is unclear.')
+    schema={'type':'ARRAY','maxItems':32,'items':{'type':'OBJECT','required':['start','end','text'],'properties':{'start':{'type':'NUMBER'},'end':{'type':'NUMBER'},'text':{'type':'STRING'}}}}
+    data=json.dumps({'contents':[{'parts':[{'inlineData':{'mimeType':'audio/mpeg','data':base64.b64encode(mp3).decode()}},{'text':goal}]}],
+                     'generationConfig':{'temperature':0,'maxOutputTokens':2500,'responseMimeType':'application/json','responseSchema':schema}},separators=(',',':')).encode()
+    errs=[]
+    for model in AI_MODELS[:2]:
+        try:
+            r=urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',data,{'x-goog-api-key':keys[0],'Content-Type':'application/json'})
+            with urllib.request.urlopen(r,timeout=35) as f: j=json.loads(f.read(250000))
+            raw=''.join(x.get('text','') for x in j['candidates'][0]['content']['parts'] if not x.get('thought'))
+            rows=json.loads(raw)
+            if not isinstance(rows,list): raise ValueError
+            segs=[(x['start'],x['end'],str(x['text'])[:550]) for x in rows[:32] if isinstance(x,dict) and all(k in x for k in ('start','end','text'))]
+            return ' '.join(x[2] for x in segs),'',segs,'Gemini '+model
+        except urllib.error.HTTPError as e:
+            errs.append(str(e.code)); print('EV_GEM_HTTP',model,e.code)
+            if e.code in (401,403,429): break
+        except Exception as e:
+            errs.append(type(e).__name__); print('EV_GEM_ERR',model,type(e).__name__)
+    raise RuntimeError('gemini:'+','.join(errs))
+
+def ev_transcribe(uid,mp3,dur):
+    if ukey(uid,'g'):
+        try: return ev_gemini(uid,mp3,dur)
+        except RuntimeError:
+            if not ukey(uid,'q'): raise
+    return tl_transcribe(uid,mp3,timestamps_only=True)
+
 def ev_job(chat,uid,mid,media,text):
     try:
         with tempfile.TemporaryDirectory(prefix='smartmontage-') as d:
@@ -6345,8 +6402,8 @@ def ev_job(chat,uid,mid,media,text):
             ed_ff(['-threads','1','-protocol_whitelist','file,pipe','-format_whitelist',ED_VIDEO_FORMATS,'-i',src,
                    '-map','0:a:0','-vn','-ac','1','-ar','16000','-b:a','48k',speech],22)
             try:
-                with open(speech,'rb') as f: transcript,_,segs,engine=tl_transcribe(uid,f.read(),timestamps_only=True)
-            except RuntimeError: raise ValueError('ما قدرتش أفرّغ الكلام بالتوقيت. اتأكد من مفتاح Groq وحصته في /keys.') from None
+                with open(speech,'rb') as f: transcript,_,segs,engine=ev_transcribe(uid,f.read(),dur)
+            except RuntimeError: raise ValueError('ما قدرتش أفرّغ الكلام بالتوقيت. اتأكد من حصة مفتاح Gemini أو Groq المسجّل للبوت.') from None
             timeline=ev_timeline(segs,dur)
             transition,with_music,_=ed_caption(text)
             mood=ev_mood(transcript); track=None; credit='بدون موسيقى بناء على طلبك.'
@@ -6364,7 +6421,7 @@ def ev_job(chat,uid,mid,media,text):
             out,cuts=ev_render(d,src,dur,timeline,track)
             if not vd_send_file(chat,out,'video','الفيديو بعد التقسيم على الكلام. الصوت الأصلي محفوظ.',mid,stream_only=True).get('ok'):
                 ed_say(chat,mid,'الفيديو اتعمل، لكن تليجرام ما قدرش يستلمه.'); return
-            parts=['التقسيم: %d مقطع حسب توقيت الكلام.'%len(timeline),credit]
+            parts=['التقسيم: %d مقطع حسب توقيت الكلام (%s). الأوقات تقديرية.'%(len(timeline),engine),credit]
             for i,(a,b,words,first) in enumerate(timeline,1):
                 quote=(first if i>1 else words); quote=quote[:130]+('…' if len(quote)>130 else '')
                 parts.append('%d) %.2f–%.2f ث (%.2f ث). %s: «%s»'%(i,a,b,b-a,'بداية المقطع بعد القص' if i>1 else 'الكلام',quote))
@@ -6391,7 +6448,7 @@ def ed_route(chat,uid,mid,text,c):
     if i=='edit':
         with ED_LOCK: video=c.get('video')
         if not video: ed_say(chat,mid,'ابعت الفيديو الأول وبعدها قل «منتجه حسب الكلام».'); return
-        if not ukey(uid,'q'): ed_say(chat,mid,'المونتاج حسب الكلام محتاج مفتاح Groq من /keys للتفريغ بالتوقيت.'); return
+        if not (ukey(uid,'g') or ukey(uid,'q')): ed_say(chat,mid,'المونتاج حسب الكلام محتاج مفتاح Gemini أو Groq مسجّل مسبقًا. متبعتش أي مفتاح في المحادثة.'); return
         if not ED_SEM.acquire(blocking=False): ed_say(chat,mid,'المحرر مشغول دلوقتي. جرّب بعد شوية.'); return
         threading.Thread(target=ev_job,args=(chat,uid,mid,video,text),daemon=True).start()
         ed_say(chat,mid,'بدأت أفرّغ الكلام وأرتّب المقاطع. الفيديو والملخص هيوصلوا هنا.'); return
@@ -7213,6 +7270,57 @@ def _live_key():
 
 LIVE_PAGE = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<meta name="theme-color" content="#0f1115">\n<title>Technology Future — دردشة مباشرة</title>\n<meta name="ver" content="v179">\n<style>\nbody{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0f1115;color:#f2f4f8;margin:0;padding:18px;text-align:center}\nbutton{font-size:22px;padding:20px 24px;border-radius:16px;border:0;margin:8px auto;width:92%;max-width:440px;color:#fff;display:block}\n#start{background:#2f7d32}#end{background:#8e2323}#vtoggle{background:#2b4b7d;font-size:18px;padding:14px}\n.vbtn{background:#1b2029;border:1px solid #38414f;font-size:17px;padding:13px;text-align:start}\n.vbtn[aria-pressed="true"]{background:#2f7d32;border-color:#35d06a}\n#vlist{max-height:52vh;overflow:auto;margin:0 auto;max-width:440px;border-radius:12px}\n.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}\n:focus-visible{outline:4px solid #ffd54f;outline-offset:3px}\n</style></head><body>\n<div id="state" class="sr" role="status" aria-live="assertive">جاهز. اضغط زر ابدأ المكالمة.</div>\n<button id="start" autofocus>ابدأ المكالمة</button>\n<button id="end">إنهاء المكالمة</button>\n<button id="vtoggle" type="button" aria-expanded="false" aria-controls="vlist">تغيير الصوت</button>\n<div id="vlist" role="group" aria-label="اختيار الصوت" hidden></div>\n<script>\nvar VOICES = [["Zephyr", "مشرق"], ["Puck", "حماسي"], ["Charon", "إخباري"], ["Kore", "حازم"], ["Fenrir", "متحمس"], ["Leda", "شبابي"], ["Orus", "حازم"], ["Aoede", "خفيف"], ["Callirrhoe", "مريح"], ["Autonoe", "مشرق"], ["Enceladus", "هامس"], ["Iapetus", "واضح"], ["Umbriel", "هادئ"], ["Algieba", "ناعم"], ["Despina", "ناعم"], ["Erinome", "واضح"], ["Algenib", "خشن"], ["Rasalgethi", "إخباري"], ["Laomedeia", "حماسي"], ["Achernar", "رقيق"], ["Alnilam", "حازم"], ["Schedar", "متزن"], ["Gacrux", "ناضج"], ["Pulcherrima", "مباشر"], ["Achird", "ودود"], ["Zubenelgenubi", "عفوي"], ["Vindemiatrix", "لطيف"], ["Sadachbia", "نشيط"], ["Sadaltager", "عالم"], ["Sulafat", "دافئ"]];\nvar ST=document.getElementById(\'state\'), B1=document.getElementById(\'start\'), B2=document.getElementById(\'end\'),\n    VL=document.getElementById(\'vlist\'), VT=document.getElementById(\'vtoggle\');\nvar ws=null, ac=null, mic=null, node=null, playQ=[], playing=false, cur=\'Kore\', gotBytes=0, chunks=0;\nwindow.__dbg={chunks:0,bytes:0,ac:\'none\',played:0,state:\'\',boot:0};\nfunction say(t){ ST.textContent=t; }\nfunction tone(f, at, d, v){ try{ var o=ac.createOscillator(), g=ac.createGain(); o.type=\'sine\';\n  o.frequency.setValueAtTime(f, ac.currentTime+at);\n  g.gain.setValueAtTime(0.0001, ac.currentTime+at);\n  g.gain.linearRampToValueAtTime(v, ac.currentTime+at+0.015);\n  g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime+at+d);\n  o.connect(g); g.connect(ac.destination); o.start(ac.currentTime+at); o.stop(ac.currentTime+at+d+0.05); }catch(e){} }\nfunction chimeStart(){ tone(784,0,0.18,0.5); tone(1175,0.17,0.30,0.5); }\nfunction chimeEnd(){ tone(659,0,0.18,0.45); tone(440,0.17,0.34,0.45); }\nfunction ensureAudio(){\n  if(!ac){ var AC=window.AudioContext||window.webkitAudioContext; ac=new AC(); }\n  var p=(ac.state===\'running\')?Promise.resolve():ac.resume();\n  return p.then(function(){ window.__dbg.ac=ac.state; return ac.state; }).catch(function(){ return ac.state; });\n}\nfunction vlabel(){ var v=VOICES.filter(function(x){return x[0]===cur;})[0]; VT.textContent=\'تغيير الصوت — \'+(v? v[0]+\' — \'+v[1] : cur); }\nfunction buildVoices(){\n  var saved = localStorage.getItem(\'livevoice\') || \'Kore\'; cur = saved; VL.innerHTML=\'\';\n  VOICES.forEach(function(v){\n    var b=document.createElement(\'button\'); b.className=\'vbtn\'; b.type=\'button\';\n    b.textContent=v[0]+\' — \'+v[1]; b.setAttribute(\'aria-pressed\', v[0]===saved?\'true\':\'false\');\n    b.onclick=function(){\n      cur=v[0]; localStorage.setItem(\'livevoice\', cur);\n      Array.prototype.forEach.call(VL.children, function(c){ c.setAttribute(\'aria-pressed\',\'false\'); });\n      b.setAttribute(\'aria-pressed\',\'true\');\n      say(\'الصوت اتغير لـ\'+v[0]);\n      VL.setAttribute(\'hidden\',\'\'); VT.setAttribute(\'aria-expanded\',\'false\'); vlabel();\n    };\n    VL.appendChild(b);\n  });\n}\nVT.onclick=function(){ var open=VL.hasAttribute(\'hidden\'); if(open){ VL.removeAttribute(\'hidden\'); } else { VL.setAttribute(\'hidden\',\'\'); } VT.setAttribute(\'aria-expanded\', open?\'true\':\'false\'); };\nfunction playChunk(b64){\n  var bin=atob(b64), n=bin.length>>1; if(!n) return;\n  var buf=new Int16Array(n);\n  for(var i=0;i<n;i++) buf[i]=(bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8))<<16>>16;\n  gotBytes+=bin.length; chunks++; window.__dbg.chunks=chunks; window.__dbg.bytes=gotBytes;\n  playQ.push(buf); if(!playing) pump();\n}\nfunction pump(){\n  if(!playQ.length){ playing=false; say(\'بيسمعك\'); return; }\n  playing=true; say(\'بيتكلم\');\n  var d=playQ.shift(), ab=ac.createBuffer(1,d.length,24000), ch=ab.getChannelData(0), i;\n  for(i=0;i<d.length;i++) ch[i]=d[i]/32768;\n  var src=ac.createBufferSource(); src.buffer=ab; src.connect(ac.destination);\n  src.onended=function(){ window.__dbg.played++; pump(); }; src.start();\n}\nfunction connect(){\n  return new Promise(function(resolve){\n    var tries=0;\n    (function attempt(){\n      tries++;\n      say(tries===1 ? \'بتصل بجيميني...\' : \'بستنى الاتصال...\');\n      var sock=new WebSocket((location.protocol===\'https:\'?\'wss://\':\'ws://\')+location.host+\'/live/ws?v=\'+encodeURIComponent(cur));\n      sock.binaryType=\'arraybuffer\';\n      var opened=false;\n      sock.onopen=function(){ opened=true; window.__dbg.boot=1; say(\'متصل، بستنى جيميني\'); };\n      sock.onmessage=function(ev){\n        var j; try{ j=JSON.parse(ev.data); }catch(e){ return; }\n        if(j.ready){ ws=sock; chimeStart(); say(\'متصل بجيميني. اتكلم عادي.\'); window.__dbg.state=\'ready\'; resolve(true); return; }\n        if(j.error){ say(\'فيه مشكلة في المكالمة.\'); return; }\n        if(j.interrupted){ playQ=[]; say(\'بيسمعك\'); }\n        if(j.parts&&j.parts.length) j.parts.forEach(playChunk);\n        if(j.turnComplete) say(\'بيسمعك\');\n      };\n      sock.onclose=function(){\n        if(ws===sock) ws=null;\n        if(!opened && tries<12){ setTimeout(attempt, 4000); return; }\n        chimeEnd(); say(\'المكالمة انتهت.\'); B1.disabled=false; resolve(false);\n      };\n      sock.onerror=function(){ try{ sock.close(); }catch(e){} };\n    })();\n  });\n}\nfunction start(){\n  if(B1.disabled) return;\n  B1.disabled=true; say(\'بجهز الصوت...\');\n  ensureAudio().then(function(state){\n    if(state!==\'running\'){ say(\'الصوت مقفول في المتصفح. اضغط الزر تاني.\'); B1.disabled=false; return; }\n    say(\'بفتح المايك...\');\n    return navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});\n  }).then(function(stream){\n    if(!stream) return;\n    mic=stream;\n    return connect().then(function(ok){\n      if(!ok || !ws){ B1.disabled=false; return; }\n      var src=ac.createMediaStreamSource(mic), mute=ac.createGain(); mute.gain.value=0;\n      node=ac.createScriptProcessor(4096,1,1);\n      var rs=ac.sampleRate;\n      node.onaudioprocess=function(e){\n        if(!ws || ws.readyState!==1) return;\n        var f=e.inputBuffer.getChannelData(0), n=Math.floor(f.length*16000/rs), out=new Int16Array(n), i;\n        for(i=0;i<n;i++){ var s=f[Math.floor(i*rs/16000)]||0; out[i]=Math.max(-1,Math.min(1,s))*32767; }\n        try{ ws.send(out.buffer); }catch(err){}\n      };\n      src.connect(node); node.connect(mute); mute.connect(ac.destination);\n      try{ localStorage.setItem(\'liveautostart\',\'1\'); }catch(e){}\n    });\n  }).catch(function(){ say(\'مش قادر أفتح المايك. لازم تسمح للموقع بالمايك.\'); B1.disabled=false; });\n}\nfunction stopMic(){ try{ if(mic) mic.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} try{ if(node) node.disconnect(); }catch(e){} }\nfunction end(){ chimeEnd(); try{ if(ws) ws.close(); }catch(e){} ws=null; stopMic(); playQ=[]; playing=false; say(\'المكالمة انتهت.\'); B1.disabled=false; }\nB1.onclick=start; B2.onclick=end;\ndocument.addEventListener(\'visibilitychange\', function(){ if(!document.hidden && ac && ac.state!==\'running\'){ try{ ac.resume(); }catch(e){} } });\nbuildVoices(); vlabel();\nfunction permState(){\n  try{\n    if(!navigator.permissions || !navigator.permissions.query) return Promise.resolve(\'unknown\');\n    return navigator.permissions.query({name:\'microphone\'}).then(function(p){ return p.state; }).catch(function(){ return \'unknown\'; });\n  }catch(e){ return Promise.resolve(\'unknown\'); }\n}\nfunction armGesture(){\n  var once=function(){ document.removeEventListener(\'pointerdown\', once); document.removeEventListener(\'keydown\', once);\n    ensureAudio().then(function(){ if(!B1.disabled) start(); }); };\n  document.addEventListener(\'pointerdown\', once); document.addEventListener(\'keydown\', once);\n}\npermState().then(function(st){\n  window.__dbg.perm = st;\n  if(st === \'denied\'){ say(\'المايك ممنوع في المتصفح. لازم تسمح للموقع بالمايك من إعدادات المتصفح.\'); return; }\n  if(st === \'granted\' && localStorage.getItem(\'liveautostart\') === \'1\'){\n    say(\'ببدأ المكالمة...\');\n    ensureAudio().then(function(s){\n      if(s === \'running\'){ start(); }\n      else { say(\'المس الشاشة لبدء المكالمة.\'); armGesture(); }\n    });\n    return;\n  }\n  say(\'جاهز. اضغط زر ابدأ المكالمة.\');\n});\n</script></body></html>'
 
+# Temporary, authenticated one-shot deployment smoke tests. No chat or account mutations.
+_ED_SMOKE_USED=set()
+_ED_SMOKE_LOCK=threading.Lock()
+def ed_smoke(h):
+    from hmac import compare_digest
+    test=h.path
+    def send(status,payload,ctype='application/json',headers=()):
+        if isinstance(payload,dict): payload=json.dumps(payload,ensure_ascii=False).encode()
+        h.send_response(status); h.send_header('Content-Type',ctype); h.send_header('Content-Length',str(len(payload)))
+        h.send_header('Cache-Control','no-store')
+        for k,v in headers: h.send_header(k,v)
+        h.end_headers(); h.wfile.write(payload)
+    token=h.headers.get('X-Batch-Key','')
+    if not BATCH_KEY_SHA or not compare_digest(hashlib.sha256(token.encode()).hexdigest(),BATCH_KEY_SHA):
+        send(401,{'error':'unauthorized'}); return
+    try: n=int(h.headers.get('Content-Length','0'))
+    except ValueError: n=-1
+    if not 0<=n<=2*1024*1024: send(413,{'error':'payload'}); return
+    if test=='/editor-smoke/image' and n!=0: send(400,{'error':'no_input_expected'}); return
+    if test=='/editor-smoke/montage' and n<1024: send(400,{'error':'no_input'}); return
+    with _ED_SMOKE_LOCK:
+        if test in _ED_SMOKE_USED: send(409,{'error':'one_shot_consumed'}); return
+        if not ED_SEM.acquire(blocking=False): send(429,{'error':'busy'}); return
+        _ED_SMOKE_USED.add(test)
+    try:
+        if test=='/editor-smoke/image':
+            image,why=flux_image('Cinematic Cairo sunset over the Nile, a single felucca sailboat, warm amber sky, realistic photograph, no lettering')
+            if not image: send(502,{'error':why}); return
+            send(200,image,'image/jpeg',[('X-Test-Provider','Cloudflare Workers AI FLUX.1 Schnell')]); return
+        uid=8463580906
+        if not ukey(uid,'g'): send(409,{'error':'owner_gemini_key_missing'}); return
+        with tempfile.TemporaryDirectory(prefix='editor-smoke-') as d:
+            src=os.path.join(d,'fixture.mp4')
+            h.connection.settimeout(10)
+            with open(src,'wb') as f: f.write(h.rfile.read(n))
+            dur=ev_probe(src); speech=os.path.join(d,'sample.mp3')
+            ed_ff(['-threads','1','-protocol_whitelist','file,pipe','-format_whitelist',ED_VIDEO_FORMATS,'-i',src,'-map','0:a:0','-vn','-ac','1','-ar','16000','-b:a','48k',speech],22)
+            try:
+                with open(speech,'rb') as f: txt,_,segs,model=ev_gemini(uid,f.read(),dur)
+            except RuntimeError as e:
+                send(502,{'error':str(e)[:90]}); return
+            timeline=ev_timeline(segs,dur)
+            bed=os.path.join(d,'bed.wav'); ed_music(bed,'calm',dur)
+            out,_cuts=ev_render(d,src,dur,timeline,bed)
+            metadata=base64.urlsafe_b64encode(json.dumps({'engine':model,'segments':timeline},ensure_ascii=False).encode()).decode()
+            with open(out,'rb') as f: result=f.read()
+            send(200,result,'video/mp4',[('X-Test-Montage',metadata[:12000])])
+    except Exception as e:
+        print('ED_SMOKE_ERR',type(e).__name__); send(502,{'error':type(e).__name__})
+    finally: ED_SEM.release()
+
 class H(BaseHTTPRequestHandler):
     def log_message(self,*a): pass
     def do_GET(self):
@@ -7408,6 +7516,8 @@ class H(BaseHTTPRequestHandler):
             print("LIVE_WS_ERR", str(e)[:160])
 
     def do_POST(self):
+        if self.path in ("/editor-smoke/image","/editor-smoke/montage"):
+            ed_smoke(self); return
         n = int(self.headers.get("Content-Length",0)); body = self.rfile.read(n)
         if self.path.startswith("/stats"):
             import hashlib, urllib.parse as up

@@ -7079,6 +7079,13 @@ def ev_render_seq(work,src,dur,music,fx,dims=None,timeline=None,segs=None):
     spans=ev_sentence_spans(segs,timeline)
     items=ev_place_effects(items,spans,dur,ev_pcm(src,work))
     if not items: return None
+    _one=ev_render_one(work,src,dur,music,items,dims)
+    if _one:
+        try: EV_LAST['one']=True
+        except Exception: pass
+        return _one
+    try: EV_LAST['one']=False
+    except Exception: pass
     _wc=0
     for _it in sorted(items,key=lambda x:x['t']):
         if _it['key'] in ('brd_theeb','wolf'):
@@ -7432,6 +7439,97 @@ EV_ALT_KEYS={'brd_baqara':['brd_baqara','cow'],'brd_kharoof':['brd_kharoof','she
  'brd_farkha':['brd_farkha','rooster'],'brd_batta':['brd_batta','duck'],'brd_arnab':['brd_arnab','rabbit'],
  'brd_kalb':['brd_kalb','dog'],'brd_qitta':['brd_qitta','cat'],'brd_ghurab':['brd_ghurab','crow'],
  'brd_saqr':['brd_saqr','hawk'],'brd_asfour':['brd_asfour','birds'],'brd_theeb':['brd_theeb','wolf']}
+
+def ev_render_one(work,src,dur,music,items,dims=None):
+    """Two sequential passes, no big buffers: the picture is cut at each sentence end
+    and held on a still frame for the pause plus the effect (concat demuxer, one decode
+    at a time), and the voice track is cut the same way with the pause and the effect
+    spliced in. Then the two are muxed without re-encoding."""
+    items=[it for it in (items or []) if it.get('path') and it.get('stop') is not None]
+    if not items: return None
+    W,H=(dims or (1280,720)); W=int(W)//2*2; H=int(H)//2*2
+    if W<2 or H<2: W,H=1280,720
+    GAP=0.4
+    eff=[]; segs=[]; prev=0.0
+    for it in items:
+        try: b=round(float(it['stop']),3)
+        except Exception: continue
+        if b<=prev+0.08 or b>=dur-0.02: continue
+        segs.append((prev,b)); eff.append(it); prev=b
+    segs.append((prev,round(float(dur),3)))
+    if len(segs)<2: return None
+    nfx=len(eff)
+    # ---- picture: cut + still frame for the pause and the effect
+    lst=[]; stills=[]
+    for i,(a,b) in enumerate(segs):
+        lst.append("file '%s'\ninpoint %.3f\noutpoint %.3f\n"%(src.replace("'","'\\''"),a,b))
+        if i<nfx:
+            _it=eff[i]; D=float(_it.get('pause') or GAP)+float(_it['dur'])
+            png=os.path.join(work,'st%d.png'%i)
+            try:
+                subprocess.run(['ffmpeg','-v','error','-y','-ss','%.3f'%max(0.0,b-0.05),'-i',src,'-frames:v','1','-vf',
+                                'scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,setsar=1'%(W,H,W,H),png],
+                               capture_output=True,timeout=60)
+            except Exception: pass
+            if os.path.exists(png) and os.path.getsize(png)>500:
+                stills.append(png)
+                lst.append("file '%s'\nduration %.3f\n"%(png,D))
+    vlst=os.path.join(work,'vlist.txt'); open(vlst,'w',encoding='utf-8').write(''.join(lst))
+    vout=os.path.join(work,'v.mp4')
+    try:
+        r=subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',vlst,'-an',
+                          '-c:v','libx264','-preset','veryfast','-crf','24','-pix_fmt','yuv420p','-r','24','-threads','1',
+                          '-vf','scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,setsar=1'%(W,H,W,H),vout],
+                         capture_output=True,timeout=1500)
+        if r.returncode!=0 or not os.path.exists(vout) or os.path.getsize(vout)<10000:
+            print('EV_ONE_VIDEO_ERR',(r.stderr or b'').decode('utf-8','replace')[-200:]); return None
+    except Exception as e:
+        print('EV_ONE_VIDEO_EXC',type(e).__name__); return None
+    # ---- voice: cut at the same points, pause and effect spliced in
+    args=['ffmpeg','-v','error','-y','-threads','1']
+    for (a,b) in segs: args+=['-ss','%.3f'%a,'-t','%.3f'%max(0.05,b-a),'-i',src]
+    for it in eff: args+=['-i',it['path']]
+    midx=None
+    if music:
+        midx=len(segs)+nfx; args+=['-stream_loop','-1','-i',music]
+    parts=[]; aseq=[]
+    for i,(a,b) in enumerate(segs):
+        parts.append('[%d:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asetpts=PTS-STARTPTS[a%d]'%(i,i))
+        aseq.append('[a%d]'%i)
+        if i<nfx:
+            _it=eff[i]
+            parts.append('anullsrc=r=48000:cl=stereo,atrim=0:%.3f,asetpts=PTS-STARTPTS[s%d]'%(float(_it.get('pause') or GAP),i))
+            parts.append('[%d:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=0:%.3f,'
+                         'volume=%.3f,asetpts=PTS-STARTPTS[f%d]'%(len(segs)+i,float(_it['dur']),float(_it.get('gain') or 1.0),i))
+            aseq+=['[s%d]'%i,'[f%d]'%i]
+    parts.append(''.join(aseq)+'concat=n=%d:v=0:a=1[aout]'%len(aseq))
+    if midx is not None:
+        parts.append('[%d:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=%.3f,'
+                     'afade=t=in:d=0.30[bed]'%(midx,_bed_gain(music)))
+        parts.append('[aout][bed]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.99:level=0[a]')
+        amap='[a]'
+    else: amap='[aout]'
+    aout=os.path.join(work,'a.m4a')
+    args+=['-filter_complex',';'.join(parts),'-map',amap,'-c:a','aac','-b:a','128k','-ar','48000','-ac','2',aout]
+    try:
+        r=subprocess.run(args,capture_output=True,timeout=1500)
+        if r.returncode!=0 or not os.path.exists(aout) or os.path.getsize(aout)<5000:
+            print('EV_ONE_AUDIO_ERR',(r.stderr or b'').decode('utf-8','replace')[-200:]); return None
+    except Exception as e:
+        print('EV_ONE_AUDIO_EXC',type(e).__name__); return None
+    out=os.path.join(work,'seq_one.mp4')
+    try:
+        r=subprocess.run(['ffmpeg','-v','error','-y','-i',vout,'-i',aout,'-map','0:v:0','-map','1:a:0',
+                          '-c','copy','-movflags','+faststart',out],capture_output=True,timeout=300)
+        if r.returncode!=0 or not os.path.exists(out) or os.path.getsize(out)<10000:
+            print('EV_ONE_MUX_ERR',(r.stderr or b'').decode('utf-8','replace')[-200:]); return None
+    except Exception as e:
+        print('EV_ONE_MUX_EXC',type(e).__name__); return None
+    for f in [vout,aout]+stills:
+        try: os.remove(f)
+        except OSError: pass
+    return out
+
 def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,dims=None,stickers=None,segs=None):
     source=['-threads','1','-protocol_whitelist','file,pipe','-format_whitelist',ED_VIDEO_FORMATS,'-i',src]
     ch=os.path.join(work,'chapters.txt'); ev_chapters(ch,timeline)
@@ -7610,7 +7708,7 @@ SELFTEST_TEXT=("في أول الصبح فتحت الشباك وسمعت عصاف
  "ضحكنا شوية وقعدنا نتكلم عن البلد والشارع والجيران. بعد كده مشيت على الكورنيش وشوفت البحر والناس بتتمشى. "
  "الشمس كانت بتغيب والجو بقى هادي خالص. رجعت البيت وأنا تعبان وحبيت أنام بدري.")
 
-def selftest_run(chat,uid,mid):
+def selftest_run(chat,uid,mid,long_mode=False):
     """Owner-only: build a ~75 s test video inside the server and run it through the
     real editor path (ev_job), then report what the delivered file actually measures."""
     SELFTEST_STATE['state']='running'
@@ -7643,9 +7741,10 @@ def selftest_run(chat,uid,mid):
             if not (os.path.exists(vo) and os.path.getsize(vo)>1000):
                 ed_say(chat,mid,'ما قدرتش أجمّع صوت الاختبار.'); return
             src=os.path.join(d,'test.mp4')
-            subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','color=c=0x14304a:s=1280x720:r=24',
-                            '-i',vo,'-shortest','-c:v','libx264','-preset','veryfast','-pix_fmt','yuv420p',
-                            '-c:a','aac','-ar','44100','-ac','2','-threads','1',src],capture_output=True,timeout=180)
+            _loop=['-stream_loop','3'] if long_mode else []
+            subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','color=c=0x14304a:s=1280x720:r=24']+_loop+
+                           ['-i',vo,'-shortest','-c:v','libx264','-preset','veryfast','-pix_fmt','yuv420p',
+                            '-c:a','aac','-ar','44100','-ac','2','-threads','1',src],capture_output=True,timeout=300)
             if not (os.path.exists(src) and os.path.getsize(src)>20000):
                 ed_say(chat,mid,'ما قدرتش أجهّز فيديو الاختبار.'); return
             if not ED_SEM.acquire(blocking=False):
@@ -7737,7 +7836,12 @@ def ev_job(chat,uid,mid,media,text,sid,bed_only=False,src_path=None):
                 EV_LAST['pauses']=_ev_pauses(out)
                 EV_LAST['bytes']=os.path.getsize(out)
             except Exception: pass
-            if not chat: return
+            if not chat:
+                try:
+                    import shutil as _sh
+                    _sh.copyfile(out,'/tmp/selftest_last.mp4'); EV_LAST['kept']='/tmp/selftest_last.mp4'
+                except Exception: pass
+                return
             caption='ضفت موسيقى من غير قص. الصوت الأصلي محفوظ لو موجود.' if bed_only else 'الفيديو بعد التقسيم على الكلام. الصوت الأصلي محفوظ.'
             result=vd_send_file(chat,out,'video',caption,mid,stream_only=True)
             if not result.get('ok'):
@@ -8749,11 +8853,26 @@ class H(BaseHTTPRequestHandler):
                 _u = (_qp.get("uid") or ["8463580906"])[0]
                 try: _uid = int(_u)
                 except Exception: _uid = 8463580906
+                _lg = (_qp.get("long") or ["0"])[0] in ("1","true","yes")
                 if SELFTEST_STATE.get('state')=='running':
                     _ob = json.dumps({"started": False, "reason": "running"}, ensure_ascii=False).encode()
                 else:
-                    threading.Thread(target=selftest_run, args=(0, _uid, 0), daemon=True).start()
-                    _ob = json.dumps({"started": True, "uid": _uid}, ensure_ascii=False).encode()
+                    threading.Thread(target=selftest_run, args=(0, _uid, 0, _lg), daemon=True).start()
+                    _ob = json.dumps({"started": True, "uid": _uid, "long": _lg}, ensure_ascii=False).encode()
+            elif self.path.startswith("/selftestvideo"):
+                _vp='/tmp/selftest_last.mp4'
+                if not os.path.exists(_vp):
+                    _ob=b'{"error":"no video"}'
+                    self.send_response(404); self.send_header("Content-Length",str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
+                _sz=os.path.getsize(_vp)
+                self.send_response(200); self.send_header("Content-Type","video/mp4")
+                self.send_header("Content-Length",str(_sz)); self.end_headers()
+                with open(_vp,'rb') as _f:
+                    while True:
+                        _c=_f.read(262144)
+                        if not _c: break
+                        self.wfile.write(_c)
+                return
             else:
                 _ob = json.dumps({"state": SELFTEST_STATE.get('state'), "last": EV_LAST}, ensure_ascii=False, default=str).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json")

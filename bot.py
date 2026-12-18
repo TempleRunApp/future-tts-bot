@@ -7260,7 +7260,7 @@ def _ev_override_asset(key):
         print('EV_OVR',key,type(e).__name__)
         return None
 
-def ev_effect_asset(key):
+def _ev_effect_asset_raw(key):
     _ov=_ev_override_asset(key)
     if _ov: return _ov
     _pin=EV_PIN.get(key)
@@ -7281,6 +7281,28 @@ def ev_effect_asset(key):
             if p and os.path.exists(p) and os.path.getsize(p)>500: return p
         except Exception as e: print('EV_FX_ASSET',key,type(e).__name__)
     return None
+
+# v219: inside one video the same recording is never used twice when the sound has
+# more than one recording; the next mention takes the next one.
+_EV_USED=set()
+def _ev_asset_opts(key):
+    out=[]
+    for k in [key]+[x for x in (EV_ALT_KEYS.get(key) or []) if x in FX]:
+        n=len(FX_VARIANTS.get(k) or []) or 1
+        for i in range(n):
+            try:
+                q=asset('x',k,i)
+                if q and os.path.exists(q) and os.path.getsize(q)>500 and q not in out: out.append(q)
+            except Exception: pass
+    return out
+def ev_effect_asset(key):
+    p=_ev_effect_asset_raw(key)
+    if not p: return p
+    if p in _EV_USED:
+        for q in _ev_asset_opts(key):
+            if q not in _EV_USED: p=q; break
+    _EV_USED.add(p)
+    return p
 
 def ev_effects(timeline, mood):
     """Automatic effects only where the words actually name that sound."""
@@ -7332,17 +7354,25 @@ def ev_effects(timeline, mood):
             out.append({'t':round(t,3),'key':k,'word':(words[idx[s0]:idx[e0]] if e0<len(idx) else words[idx[s0]:])[:40],
                         'dur':round(dur,3),'gain':round(gain,3),'w0':_w0,'w1':_w1})
             prev_end=t+dur
-    # one sound per event: never two sounds for the same thing in one sentence
+    # v219: one effect per mention of a sound name, and no repeat of the same
+    # recording for the same word. The same name in another place is a new mention.
     keep=[]
     for e in out:
-        fam=_ev_family(e['key'])
-        clash=[x for x in keep if x['key'] in fam and abs(x['t']-e['t'])<=6.0]
-        if clash:
-            if e['key'].startswith('brd_') and not clash[0]['key'].startswith('brd_'):
-                keep[keep.index(clash[0])]=e
-            continue
+        _m=_ev_mention(e); dup=False
+        for x in keep:
+            if _ev_mention(x)==_m: dup=True; break
+            try: _close=abs(float(x['t'])-float(e['t']))<=1.5
+            except Exception: _close=False
+            if x['key']==e['key'] and _close: dup=True; break
+        if dup: continue
         keep.append(e)
-    return keep[:24]
+    # a generic recording never doubles a specific one for the same breath
+    _fin=[]
+    for e in keep:
+        if e['key'] in EV_GENERIC:
+            if any(x['key'] not in EV_GENERIC and abs(float(x['t'])-float(e['t']))<=8.0 for x in keep): continue
+        _fin.append(e)
+    return _fin[:24]
 
 _FX_ROT_FILE=os.path.join(MC,'fx_rot.json')
 _FX_ROT_LOCK=threading.Lock()
@@ -7355,6 +7385,41 @@ def _ev_family(k):
     for f in EV_SAME_FAMILY:
         if k in f: return f
     return {k}
+# v219: one effect per mention. A generic recording (a bird chorus, forest ambience)
+# never plays next to a specific one for the same breath of speech.
+EV_GENERIC={'brd_birds_mix','birds','birds_generic','birdsong','chirp','amb_forest','amb_water',
+ 'amb_ambient','amb_noise','amb_city','amb_machine','forest','forest_generic','brd_forest_generic','animals'}
+def _ev_mention(e):
+    """Which spoken word fired this effect: the same word twice is one mention."""
+    _w=e.get('w0')
+    if _w is not None:
+        try: return ('w',round(float(_w),1))
+        except Exception: pass
+    try: return ('t',int(float(e['t'])/0.5))
+    except Exception: return ('t',-1)
+def _ev_spec(k):
+    return 3 if (str(k).startswith('brd_') and k not in EV_GENERIC) else 1
+def _ev_dups(fxs):
+    """Any effect that fired twice for the same mention (must stay empty)."""
+    out=[]
+    for i,e in enumerate(fxs or []):
+        for x in (fxs or [])[:i]:
+            try: _close=abs(float(x['t'])-float(e['t']))<=1.5
+            except Exception: _close=False
+            if _ev_mention(x)==_ev_mention(e) or _close:
+                out.append(e); break
+    return out
+def _ev_pauses(path):
+    """Every real pause in the delivered file, measured, not assumed."""
+    try:
+        r=subprocess.run(['ffmpeg','-hide_banner','-nostats','-i',path,'-af','silencedetect=noise=-35dB:d=0.30','-f','null','-'],
+                         capture_output=True,text=True,timeout=120)
+        out=[]
+        for line in (r.stderr or '').splitlines():
+            m=re.search(r'silence_end: ([\d.]+) \| silence_duration: ([\d.]+)',line)
+            if m: out.append(round(float(m.group(2)),2))
+        return out
+    except Exception: return []
 EV_TRIM=True
 EV_REPEAT={}
 EV_PIN={'gun_auto':('heavy_gun',4),'shotgun':('shotgun_192',0)}
@@ -7365,6 +7430,7 @@ EV_ALT_KEYS={'brd_baqara':['brd_baqara','cow'],'brd_kharoof':['brd_kharoof','she
 def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,dims=None,stickers=None,segs=None):
     source=['-threads','1','-protocol_whitelist','file,pipe','-format_whitelist',ED_VIDEO_FORMATS,'-i',src]
     ch=os.path.join(work,'chapters.txt'); ev_chapters(ch,timeline)
+    _EV_USED.clear()
     fx=[e for e in (fx or []) if 0<=e['t']<dur]
     paths=[]
     for e in fx:
@@ -7522,10 +7588,79 @@ def ev_transcribe(uid,mp3,dur):
     print('EV_TRANSCRIBE_FAIL', ','.join(errs) or 'no-key')
     raise RuntimeError('transcribe failed: '+','.join(errs))
 
-def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
+EV_LAST={}
+SELFTEST_TEXT=("في أول الصبح فتحت الشباك وسمعت عصافير بتغني على الشجرة. بعد شوية سمعت كلب بينبح في الشارع. "
+ "وقفت أسمع المطر وهو بينزل على السطح. القطة كانت قاعدة جنب الباب وبتنادي. جاءت البقرة بتخوار من آخر الشارع. "
+ "في نص الحكاية سمعنا جرس المدرسة. الهوا كان بيضرب الشباك وبيعمل صوت. رجعت البيت تاني وسمعت عصافير تاني عند البلكونة. "
+ "وفي الآخر سمعت كلب تاني بس بعيد. كده الحكاية خلصت وبقى عندنا أصوات كتير في الفيديو. "
+ "وقبل ما أنام سمعت صوت خفيف في الأوضة. صحيت تاني الصبح وكان اليوم جديد. "
+ "فطرت وحكيت الحكاية لأصحابي وكانوا مستغربين من كمية الأصوات اللي سمعتها. "
+ "واحد منهم قال لي إن ده كله من الجو اللي بيتغير. قلت له إن الأصوات دي بتحصل كل يوم وأنا قاعد في نفس المكان. "
+ "ضحكنا شوية وقعدنا نتكلم عن البلد والشارع والجيران. بعد كده مشيت على الكورنيش وشوفت البحر والناس بتتمشى. "
+ "الشمس كانت بتغيب والجو بقى هادي خالص. رجعت البيت وأنا تعبان وحبيت أنام بدري.")
+
+def selftest_run(chat,uid,mid):
+    """Owner-only: build a ~75 s test video inside the server and run it through the
+    real editor path (ev_job), then report what the delivered file actually measures."""
+    try:
+        keys=ukey(uid,'g')
+        if not keys:
+            ed_say(chat,mid,'اختبار البوت محتاج مفتاح Gemini مسجّل على حسابك من /keys.'); return
+        ed_say(chat,mid,'اختبار البوت بدأ: بصنع فيديو تجريبي جوّه السيرفر وبمرّره على مسار المحرر الحقيقي. هياخد دقيقة تقريبًا.')
+        with tempfile.TemporaryDirectory(prefix='selftest-') as d:
+            _parts=[x for x in re.split(r'(?<=[.!?])\s+',SELFTEST_TEXT) if x.strip()]
+            _chunks=[' '.join(_parts[i:i+4]) for i in range(0,len(_parts),4)]
+            _files=[]
+            for _i,_c in enumerate(_chunks):
+                try:
+                    data,mime=gemini_tts(_c,AI_DEFAULT_VOICE,'',own=[keys[0]])
+                except Exception as _e:
+                    print('SELFTEST_TTS',_i,type(_e).__name__); continue
+                _q=os.path.join(d,'p%d.ogg'%_i)
+                try: open(_q,'wb').write(to_ogg_48k(data,mime or ''))
+                except Exception: open(_q,'wb').write(data)
+                if os.path.exists(_q) and os.path.getsize(_q)>1000: _files.append(_q)
+            if not _files:
+                ed_say(chat,mid,'ما قدرتش أجهّز صوت الاختبار من Gemini.'); return
+            vo=os.path.join(d,'voice.wav')
+            if len(_files)==1:
+                subprocess.run(['ffmpeg','-v','error','-y','-i',_files[0],'-ar','44100','-ac','2',vo],capture_output=True,timeout=120)
+            else:
+                _lst=os.path.join(d,'list.txt'); open(_lst,'w',encoding='utf-8').write(''.join("file '%s'\n"%f for f in _files))
+                subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',_lst,'-ar','44100','-ac','2',vo],capture_output=True,timeout=180)
+            if not (os.path.exists(vo) and os.path.getsize(vo)>1000):
+                ed_say(chat,mid,'ما قدرتش أجمّع صوت الاختبار.'); return
+            src=os.path.join(d,'test.mp4')
+            subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','color=c=0x14304a:s=1280x720:r=24',
+                            '-i',vo,'-shortest','-c:v','libx264','-preset','veryfast','-pix_fmt','yuv420p',
+                            '-c:a','aac','-ar','44100','-ac','2','-threads','1',src],capture_output=True,timeout=180)
+            if not (os.path.exists(src) and os.path.getsize(src)>20000):
+                ed_say(chat,mid,'ما قدرتش أجهّز فيديو الاختبار.'); return
+            if not ED_SEM.acquire(blocking=False):
+                ed_say(chat,mid,'المحرر مشغول دلوقتي. جرّب /selftest بعد شوية.'); return
+            EV_LAST.clear()
+            ev_job(chat,uid,mid,{'file_id':'selftest'},'منتجه حسب الكلام من غير موسيقى','selftest',False,src_path=src)
+        st=dict(EV_LAST)
+        if not st:
+            ed_say(chat,mid,'الاختبار خلص لكن ما فيش قياسات.'); return
+        _p=st.get('pauses') or []; _dup=st.get('dups') or []
+        line='اختبار البوت: الفيديو %.1f ثانية، عدد الوقفات %d، عدد المؤثرات %d، مؤثرات مكررة %d.'%(
+            float(st.get('out_dur') or 0),len(_p),int(st.get('fx') or 0),len(_dup))
+        if _p: line+=' أطوال الوقفات: '+'، '.join('%.2f'%x for x in _p[:12])+('. …' if len(_p)>12 else '')+'.'
+        if _dup: line+=' المؤثرات المكررة: '+'، '.join('%s (%.2f ث)'%(FX.get(e['key'],['?'])[0],float(e['t'])) for e in _dup[:6])+'.'
+        ed_say(chat,mid,line)
+    except Exception as e:
+        print('SELFTEST_ERR',type(e).__name__,str(e)[:120])
+        try: ed_say(chat,mid,'الاختبار ما كملش (%s).'%type(e).__name__)
+        except Exception: pass
+
+def ev_job(chat,uid,mid,media,text,sid,bed_only=False,src_path=None):
     try:
         with tempfile.TemporaryDirectory(prefix='smartmontage-') as d:
-            src=os.path.join(d,'source.in'); ed_download(media,src,video=True); dur,has_audio,sw,sh=ev_probe(src,details=True)
+            src=os.path.join(d,'source.in')
+            if src_path: shutil.copyfile(src_path,src)
+            else: ed_download(media,src,video=True)
+            dur,has_audio,sw,sh=ev_probe(src,details=True)
             timeline=[]; transcript=''; engine=''
             if not bed_only:
                 if not has_audio: raise EDNoSpeech('الفيديو مفيهوش مسار صوتي ولا كلام يتقص عليه.')
@@ -7575,15 +7710,23 @@ def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
                     track=os.path.join(d,'bed.wav'); ed_music(track,'موسيقى '+('حماس' if mood=='energetic' else 'هادية'),dur)
                     credit='موسيقى المكتبة لم تتحمّل؛ استخدمت موسيقى من الكود، مش توليد AI.'
             fxs=ev_effects(timeline,mood) if timeline else []
+            try:
+                EV_LAST.clear(); EV_LAST.update({'dur':float(dur),'fx':len(fxs),'dups':_ev_dups(fxs)})
+            except Exception: pass
             ov=ed_overlay_spec(text)
             stk=[x for x in [ed_sticker_spec(text,dur)] if x]
             _segs=(segs if 'segs' in locals() else None)
             out,cuts=ev_render(d,src,dur,timeline,track,has_audio=has_audio,fx=fxs,overlay=ov,dims=(sw,sh),stickers=stk,segs=_segs)
+            try:
+                EV_LAST['out_dur']=float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',out],
+                                                        capture_output=True,text=True,timeout=20).stdout.strip() or 0)
+                EV_LAST['pauses']=_ev_pauses(out)
+            except Exception: pass
             caption='ضفت موسيقى من غير قص. الصوت الأصلي محفوظ لو موجود.' if bed_only else 'الفيديو بعد التقسيم على الكلام. الصوت الأصلي محفوظ.'
             result=vd_send_file(chat,out,'video',caption,mid,stream_only=True)
             if not result.get('ok'):
                 ed_say(chat,mid,'الفيديو اتعمل، لكن تليجرام ما قدرش يستلمه.'); return
-            ed_remember_video(chat,uid,sid,result,bed_only and (not has_audio or media.get('no_speech')))
+            if not src_path: ed_remember_video(chat,uid,sid,result,bed_only and (not has_audio or media.get('no_speech')))
             if bed_only: ed_say(chat,mid,credit); return
             parts=['التقسيم: %d مقطع حسب توقيت الكلام (%s). الأوقات تقديرية.'%(len(timeline),engine),credit]
             if ov.get('text') or ov.get('wm'):
@@ -7726,6 +7869,8 @@ def on_message(m):
         _nv = not maint_on(); maint_set(_nv)
         tg("sendMessage", chat_id=chat_id, text=("الصيانة اتشغلت. البوت مقفول على الكل ما عدا حسابك." if _nv else "الصيانة اتقفلت. البوت رجع للكل."), reply_to_message_id=mid)
         return
+    if (m.get("text") or "").strip() in ("/selftest", "/اختبار") and (uid in MAINT_OK or (OWNER_IDS and str(uid) in OWNER_IDS)):
+        threading.Thread(target=selftest_run,args=(chat_id,uid,mid),daemon=True).start(); return
     if not maint_ok(uid):
         tg("sendMessage", chat_id=chat_id, text=MAINT_TEXT, reply_to_message_id=mid); return
     text = m.get("text")

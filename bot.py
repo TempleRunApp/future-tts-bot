@@ -6630,10 +6630,10 @@ def ev_probe(src,details=False):
                           '-show_entries','stream=codec_type,width,height:format=duration','-of','json',src],
                          capture_output=True,check=True,timeout=14)
         j=json.loads(r.stdout); d=float(j['format']['duration']); v=next(x for x in j['streams'] if x['codec_type']=='video');
-        if 1<=d<=60.05 and 16<=v['width']<=1920 and 16<=v['height']<=1920 and min(v['height'],v['width'])<=1080:
+        if 1<=d<=3600.0 and 16<=v['width']<=1920 and 16<=v['height']<=1920 and min(v['height'],v['width'])<=1080:
             return (d,any(x['codec_type']=='audio' for x in j['streams']),int(v['width']),int(v['height'])) if details else d
     except Exception: pass
-    raise ValueError('الفيديو لازم يكون من ثانية لدقيقة وبدقة لحد ١٠٨٠ في ١٩٢٠ بكسل.')
+    raise ValueError('الفيديو لازم يكون أكبر من ثانية، وبحد أقصى ٢٠ ميجا، وبدقة لحد ١٠٨٠ في ١٩٢٠ بكسل.')
 
 class TimedText(str):
     times=()
@@ -7277,7 +7277,6 @@ def ed_handle(m,c):
             if kind=='video':
                 if actual>ED_VIDEO_MB: error=ed_size_error(actual,ED_VIDEO_MB,'الفيديو')
                 elif not f.get('file_id'): error='تليجرام ما أرسلش معرّف ملف للفيديو. ابعته تاني.'
-                elif float(f.get('duration') or 0)>60: error=f"مدة الفيديو {float(f['duration']):.1f} ثانية، والحد ٦٠ ثانية. ابعت مقطع أقصر."
                 c['video']=None if error else {**f,'message_id':mid}
                 c['video_failure']={'message_id':mid,'reason':error} if error else None
                 c['bed_offer']=None

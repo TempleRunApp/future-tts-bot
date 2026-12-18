@@ -2180,6 +2180,9 @@ def asset(kind, key, idx=0):
             elif str(_src).startswith("emb:"):
                 raw = _emb_file(_src[4:])
                 args = ["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB","-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","96k",out]
+            elif str(_src).startswith("fmpack:"):
+                raw = _fm_file(_src[7:])
+                args = ["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB","-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","128k",out]
             elif str(_src).startswith("fxp:"):
                 _fn = _src[4:]
                 raw = _fxp_file(_fn)
@@ -2730,6 +2733,151 @@ _AFX_STEMS += [
  ('enginee63', ['مرسيدس e63', 'مرسيدس إي ٦٣', 'e63 amg', 'مرسيدس amg']),
 ]
 # ================= end v199q =================
+
+# ================= v199s: owner's Future Montage sound pack =================
+_FM_BASE='https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/'
+_FM_PARTS=['fm-sfx-2d8d0384.zip','fm-sfx-2d8d0384 (2).zip','fm-long-a.zip','fm-long-a (2).zip','fm-long-b.zip','fm-long-b (2).zip']
+FM_DIR=os.path.join(MC,'fmpack')
+def _fm_ready():
+    return os.path.exists(os.path.join(FM_DIR,'.ok'))
+def _fm_prepare():
+    if _fm_ready(): return True
+    os.makedirs(FM_DIR,exist_ok=True)
+    import zipfile as _zf
+    for _p in _FM_PARTS:
+        _z=os.path.join(FM_DIR,_p.replace('/','_'))
+        try:
+            if not (os.path.exists(_z) and os.path.getsize(_z)>1000): _fetch(_FM_BASE+_p.replace(' ','%20'),_z)
+            with _zf.ZipFile(_z) as _zz: _zz.extractall(FM_DIR)
+        except Exception as _e:
+            print('FM_PACK_TRY',_p,type(_e).__name__)
+    if not (os.path.isdir(os.path.join(FM_DIR,'assets','sfx')) and os.path.isdir(os.path.join(FM_DIR,'long'))):
+        print('FM_PACK_INCOMPLETE'); return False
+    open(os.path.join(FM_DIR,'.ok'),'w').write('1')
+    return True
+def _fm_file(rel):
+    if not _fm_prepare(): raise RuntimeError('fm pack missing')
+    p=os.path.join(FM_DIR,rel)
+    if not os.path.exists(p): raise RuntimeError('fm file missing')
+    return p
+FM_BEDS={'مطر':'long/rain_1.mp3','بحر':'long/sea_1.mp3','رعب':'long/horror_1.mp3','اسلامي':'long/islamic_1.mp3','ليل':'long/night_1.mp3','قريه':'long/village_1.mp3','جمهور':'long/crowd_1.mp3','نار':'long/fire_1.mp3','رعد':'long/thunder_1.mp3','هوا':'long/wind_1.mp3','عصافير':'long/birds_1.mp3','تحت الميه':'long/underwater_1.mp3'}
+_FM_SFX=[
+ ('fm_engage_1', 'اشتراك ولايك وجرس 1', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_1.mp3', 4.9),
+ ('fm_engage_2', 'اشتراك ولايك وجرس 2', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_2.mp3', 6.0),
+ ('fm_engage_3', 'اشتراك ولايك وجرس 3', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_3.mp3', 6.2),
+ ('fm_engage_4', 'اشتراك ولايك وجرس 4', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_4.mp3', 5.2),
+ ('fm_engage_5', 'اشتراك ولايك وجرس 5', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_5.mp3', 5.3),
+ ('fm_engage_6', 'اشتراك ولايك وجرس 6', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_6.mp3', 7.8),
+ ('fm_engage_7', 'اشتراك ولايك وجرس 7', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_7.mp3', 5.1),
+ ('fm_engage_8', 'اشتراك ولايك وجرس 8', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_8.mp3', 10.7),
+ ('fm_engage_9', 'اشتراك ولايك وجرس 9', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_9.mp3', 8.8),
+ ('fm_engage_10', 'اشتراك ولايك وجرس 10', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '10'], 'sfx/engage_10.mp3', 6.0),
+ ('fm_engage_11', 'اشتراك ولايك وجرس 11', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '11'], 'sfx/engage_11.mp3', 5.1),
+ ('fm_engage_12', 'اشتراك ولايك وجرس 12', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '12'], 'sfx/engage_12.mp3', 5.9),
+ ('fm_engage_13', 'اشتراك ولايك وجرس 13', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '13'], 'sfx/engage_13.mp3', 5.0),
+ ('fm_engage_14', 'اشتراك ولايك وجرس 14', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '14'], 'sfx/engage_14.mp3', 8.1),
+ ('fm_engage_15', 'اشتراك ولايك وجرس 15', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '15'], 'sfx/engage_15.mp3', 6.8),
+ ('fm_engage_16', 'اشتراك ولايك وجرس 16', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '16'], 'sfx/engage_16.mp3', 6.9),
+ ('fm_engage_17', 'اشتراك ولايك وجرس 17', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '17'], 'sfx/engage_17.mp3', 4.2),
+ ('fm_engage_18', 'اشتراك ولايك وجرس 18', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '18'], 'sfx/engage_18.mp3', 4.1),
+ ('fm_engage_19', 'اشتراك ولايك وجرس 19', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '19'], 'sfx/engage_19.mp3', 5.0),
+ ('fm_engage_20', 'اشتراك ولايك وجرس 20', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس', '20'], 'sfx/engage_20.mp3', 4.2),
+ ('fm_nasheed_1', 'نشيد قصير 1', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_1.mp3', 65.0),
+ ('fm_nasheed_2', 'نشيد قصير 2', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_2.mp3', 50.6),
+ ('fm_nasheed_3', 'نشيد قصير 3', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_3.mp3', 23.9),
+ ('fm_nasheed_4', 'نشيد قصير 4', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_4.mp3', 17.9),
+ ('fm_nasheed_5', 'نشيد قصير 5', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_5.mp3', 37.0),
+ ('fm_nasheed_6', 'نشيد قصير 6', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_6.mp3', 16.4),
+ ('fm_quran_1', 'قرآن قصير 1', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_1.mp3', 22.8),
+ ('fm_quran_2', 'قرآن قصير 2', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_2.mp3', 39.0),
+ ('fm_quran_3', 'قرآن قصير 3', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_3.mp3', 40.8),
+ ('fm_quran_4', 'قرآن قصير 4', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_4.mp3', 19.0),
+ ('fm_quran_5', 'قرآن قصير 5', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_5.mp3', 24.8),
+ ('fm_quran_6', 'قرآن قصير 6', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_6.mp3', 29.8),
+ ('fm_quran_7', 'قرآن قصير 7', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_7.mp3', 58.3),
+ ('fm_quran_8', 'قرآن قصير 8', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_8.mp3', 12.8),
+ ('fm_quran_9', 'قرآن قصير 9', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_9.mp3', 59.9),
+ ('fm_quran_10', 'قرآن قصير 10', ['قصيرة', 'قرآن', 'قصير', 'آية', '10'], 'sfx/quran_10.mp3', 61.5),
+ ('fm_quran_11', 'قرآن قصير 11', ['قصيرة', 'قرآن', 'قصير', 'آية', '11'], 'sfx/quran_11.mp3', 47.7),
+ ('fm_quran_12', 'قرآن قصير 12', ['قصيرة', 'قرآن', 'قصير', 'آية', '12'], 'sfx/quran_12.mp3', 112.7),
+ ('fm_whoosh_1', 'ووش 1', ['انتقال', 'سريع', 'ووش'], 'sfx/whoosh_1.mp3', 6.0),
+ ('fm_whoosh_2', 'ووش 2', ['انتقال', 'سريع', 'ووش'], 'sfx/whoosh_2.mp3', 4.1),
+ ('fm_whoosh_3', 'ووش 3', ['انتقال', 'سريع', 'ووش'], 'sfx/whoosh_3.mp3', 10.2),
+ ('fm_whoosh_4', 'ووش 4', ['انتقال', 'سريع', 'ووش'], 'sfx/whoosh_4.mp3', 12.0),
+ ('fm_whoosh_5', 'ووش 5', ['انتقال', 'سريع', 'ووش'], 'sfx/whoosh_5.mp3', 4.6),
+ ('fm_whoosh_6', 'ووش 6', ['انتقال', 'سريع', 'ووش'], 'sfx/whoosh_6.mp3', 4.7),
+ ('fm_boom_1', 'بوم 1', ['اهتزاز', 'بوم', 'قوي'], 'sfx/boom_1.mp3', 4.8),
+ ('fm_boom_2', 'بوم 2', ['اهتزاز', 'بوم', 'قوي'], 'sfx/boom_2.mp3', 9.1),
+ ('fm_boom_3', 'بوم 3', ['اهتزاز', 'بوم', 'قوي'], 'sfx/boom_3.mp3', 4.8),
+ ('fm_boom_4', 'بوم 4', ['اهتزاز', 'بوم', 'قوي'], 'sfx/boom_4.mp3', 7.9),
+ ('fm_boom_5', 'بوم 5', ['اهتزاز', 'بوم', 'قوي'], 'sfx/boom_5.mp3', 4.8),
+ ('fm_riser_1', 'رايزر 1', ['تصاعد', 'رايزر', 'تشويق'], 'sfx/riser_1.mp3', 5.3),
+ ('fm_riser_2', 'رايزر 2', ['تصاعد', 'رايزر', 'تشويق'], 'sfx/riser_2.mp3', 4.3),
+ ('fm_riser_3', 'رايزر 3', ['تصاعد', 'رايزر', 'تشويق'], 'sfx/riser_3.mp3', 5.3),
+ ('fm_riser_4', 'رايزر 4', ['تصاعد', 'رايزر', 'تشويق'], 'sfx/riser_4.mp3', 5.4),
+ ('fm_riser_5', 'رايزر 5', ['تصاعد', 'رايزر', 'تشويق'], 'sfx/riser_5.mp3', 7.0),
+ ('fm_pop_1', 'بوب 1', ['خفيفة', 'فرقعة', 'بوب'], 'sfx/pop_1.mp3', 6.7),
+ ('fm_pop_2', 'بوب 2', ['خفيفة', 'فرقعة', 'بوب'], 'sfx/pop_2.mp3', 4.6),
+ ('fm_pop_3', 'بوب 3', ['خفيفة', 'فرقعة', 'بوب'], 'sfx/pop_3.mp3', 4.9),
+ ('fm_pop_4', 'بوب 4', ['خفيفة', 'فرقعة', 'بوب'], 'sfx/pop_4.mp3', 7.5),
+ ('fm_pop_5', 'بوب 5', ['خفيفة', 'فرقعة', 'بوب'], 'sfx/pop_5.mp3', 6.6),
+ ('fm_ding_1', 'دينج 1', ['تنبيه', 'دينج', 'دنق', 'جرس'], 'sfx/ding_1.mp3', 4.4),
+ ('fm_ding_2', 'دينج 2', ['تنبيه', 'دينج', 'دنق', 'جرس'], 'sfx/ding_2.mp3', 5.0),
+ ('fm_ding_3', 'دينج 3', ['تنبيه', 'دينج', 'دنق', 'جرس'], 'sfx/ding_3.mp3', 4.5),
+ ('fm_ding_4', 'دينج 4', ['تنبيه', 'دينج', 'دنق', 'جرس'], 'sfx/ding_4.mp3', 5.1),
+ ('fm_ding_5', 'دينج 5', ['تنبيه', 'دينج', 'دنق', 'جرس'], 'sfx/ding_5.mp3', 5.4),
+ ('fm_camera_1', 'كاميرا 1', ['كاميرا', 'تصوير', 'فلاش'], 'sfx/camera_1.mp3', 9.6),
+ ('fm_camera_2', 'كاميرا 2', ['كاميرا', 'تصوير', 'فلاش'], 'sfx/camera_2.mp3', 4.6),
+ ('fm_camera_3', 'كاميرا 3', ['كاميرا', 'تصوير', 'فلاش'], 'sfx/camera_3.mp3', 4.6),
+ ('fm_camera_4', 'كاميرا 4', ['كاميرا', 'تصوير', 'فلاش'], 'sfx/camera_4.mp3', 4.6),
+ ('fm_applause_1', 'تصفيق 1', ['تصفيق', 'جمهور'], 'sfx/applause_1.mp3', 25.7),
+ ('fm_applause_2', 'تصفيق 2', ['تصفيق', 'جمهور'], 'sfx/applause_2.mp3', 9.3),
+ ('fm_applause_3', 'تصفيق 3', ['تصفيق', 'جمهور'], 'sfx/applause_3.mp3', 25.8),
+ ('fm_applause_4', 'تصفيق 4', ['تصفيق', 'جمهور'], 'sfx/applause_4.mp3', 6.5),
+ ('fm_laugh_1', 'ضحك 1', ['كوميدي', 'ضحك'], 'sfx/laugh_1.mp3', 10.1),
+ ('fm_laugh_2', 'ضحك 2', ['كوميدي', 'ضحك'], 'sfx/laugh_2.mp3', 6.3),
+ ('fm_laugh_3', 'ضحك 3', ['كوميدي', 'ضحك'], 'sfx/laugh_3.mp3', 5.6),
+ ('fm_laugh_4', 'ضحك 4', ['كوميدي', 'ضحك'], 'sfx/laugh_4.mp3', 28.5),
+ ('fm_wow_1', 'دهشة 1', ['دهشة', 'واو'], 'sfx/wow_1.mp3', 4.8),
+ ('fm_wow_2', 'دهشة 2', ['دهشة', 'واو'], 'sfx/wow_2.mp3', 6.9),
+ ('fm_wow_3', 'دهشة 3', ['دهشة', 'واو'], 'sfx/wow_3.mp3', 4.1),
+ ('fm_wow_4', 'دهشة 4', ['دهشة', 'واو'], 'sfx/wow_4.mp3', 7.0),
+ ('fm_scratch_1', 'سكراتش 1', ['سكراتش', 'جي', 'دي'], 'sfx/scratch_1.mp3', 9.7),
+ ('fm_scratch_2', 'سكراتش 2', ['سكراتش', 'جي', 'دي'], 'sfx/scratch_2.mp3', 9.8),
+ ('fm_scratch_3', 'سكراتش 3', ['سكراتش', 'جي', 'دي'], 'sfx/scratch_3.mp3', 6.0),
+ ('fm_glass_1', 'كسر زجاج 1', ['زجاج', 'كسر'], 'sfx/glass_1.mp3', 4.5),
+ ('fm_glass_2', 'كسر زجاج 2', ['زجاج', 'كسر'], 'sfx/glass_2.mp3', 4.1),
+ ('fm_glass_3', 'كسر زجاج 3', ['زجاج', 'كسر'], 'sfx/glass_3.mp3', 4.7),
+ ('fm_heartbeat_1', 'نبض قلب 1', ['قلب', 'نبض'], 'sfx/heartbeat_1.mp3', 11.1),
+ ('fm_heartbeat_2', 'نبض قلب 2', ['قلب', 'نبض'], 'sfx/heartbeat_2.mp3', 5.1),
+ ('fm_heartbeat_3', 'نبض قلب 3', ['قلب', 'نبض'], 'sfx/heartbeat_3.mp3', 20.0),
+ ('fm_notification_1', 'تنبيه 1', ['موبايل', 'تنبيه', 'إشعار'], 'sfx/notification_1.mp3', 6.7),
+ ('fm_notification_2', 'تنبيه 2', ['موبايل', 'تنبيه', 'إشعار'], 'sfx/notification_2.mp3', 4.9),
+ ('fm_notification_3', 'تنبيه 3', ['موبايل', 'تنبيه', 'إشعار'], 'sfx/notification_3.mp3', 5.2),
+ ('fm_notification_4', 'تنبيه 4', ['موبايل', 'تنبيه', 'إشعار'], 'sfx/notification_4.mp3', 5.2),
+ ('fm_animals_1', 'حيوانات 1', ['حيوانات', 'طبيعة'], 'sfx/animals_1.mp3', 6.5),
+ ('fm_animals_2', 'حيوانات 2', ['حيوانات', 'طبيعة'], 'sfx/animals_2.mp3', 7.3),
+ ('fm_door_1', 'باب 1', ['فتح', 'قفل', 'باب'], 'sfx/door_1.mp3', 5.2),
+ ('fm_door_2', 'باب 2', ['فتح', 'قفل', 'باب'], 'sfx/door_2.mp3', 5.1),
+ ('fm_steps_1', 'خطوات 1', ['خطوات', 'مشي'], 'sfx/steps_1.mp3', 6.1),
+ ('fm_steps_2', 'خطوات 2', ['خطوات', 'مشي'], 'sfx/steps_2.mp3', 5.7),
+ ('fm_typing_1', 'كتابة 1', ['كيبورد', 'كتابة'], 'sfx/typing_1.mp3', 19.0),
+ ('fm_typing_2', 'كتابة 2', ['كيبورد', 'كتابة'], 'sfx/typing_2.mp3', 8.8),
+ ('fm_success_1', 'نجاح 1', ['مبروك', 'نجاح'], 'sfx/success_1.mp3', 6.3),
+ ('fm_success_2', 'نجاح 2', ['مبروك', 'نجاح'], 'sfx/success_2.mp3', 5.7),
+ ('fm_error_1', 'خطأ 1', ['تنبيه', 'خطأ'], 'sfx/error_1.mp3', 6.3),
+ ('fm_transition_1', 'انتقال 1', ['انتقال', 'مشهد'], 'sfx/transition_1.mp3', 5.0),
+ ('fm_transition_2', 'انتقال 2', ['انتقال', 'مشهد'], 'sfx/transition_2.mp3', 5.8),
+ ('fm_transition_3', 'انتقال 3', ['انتقال', 'مشهد'], 'sfx/transition_3.mp3', 5.2),
+]
+for _fid,_ft,_fw,_frel,_fd in _FM_SFX:
+    FX[_fid]=[_ft,_fw,'fmpack:assets/'+_frel,'private-owner-pack',max(0.4,min(_fd,8.0)),1.0,_ft,'مكتبة فيوتشر مونتاج الخاصة - ملك صاحب البوت']
+    _AFX_STEMS.append((_fid,_fw))
+FXALIAS={}
+for _k,_v in FX.items():
+    for _a in _v[1]:
+        FXALIAS[_a.lower()]=_k; FXALIAS[_anorm(_a).lower()]=_k
+# ================= end v199s =================
 
 def _v68_build():
     out = []
@@ -6666,12 +6814,22 @@ def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
             with_music=bed_only or with_music
             mood=ev_mood(text if bed_only else transcript); track=None; credit='بدون موسيقى بناء على طلبك.'
             if with_music:
+                _bedrel=None
+                for _bk,_brel in FM_BEDS.items():
+                    if _bk in ed_normal(text): _bedrel=_brel; break
                 try:
+                    track=_fm_file(_bedrel or FM_BEDS['ليل'])
+                    if os.path.getsize(track)<1000: raise ValueError
+                    credit='خلفية من مكتبة فيوتشر مونتاج الخاصة'+((' - '+_bk) if _bedrel else '')
+                except Exception:
+                    track=None
+                if not track:
+                  try:
                     track=asset('m',mood,0)
                     if os.path.getsize(track)<1000: raise ValueError
                     t=TRACKS[mood][0]
                     credit=f'الموسيقى من مكتبة البوت: {t[2]}، {t[3]}. المصدر: {t[1]}'
-                except Exception:
+                  except Exception:
                     if re.search(r'مكتبه البوت بس|موسيقي البوت بس|موسيقي البوت فقط',ed_normal(text)):
                         raise ValueError('موسيقى المكتبة ما اتحمّلتش. ما استخدمتش بديل عشان طلبت المكتبة بس.') from None
                     track=os.path.join(d,'bed.wav'); ed_music(track,'موسيقى '+('حماس' if mood=='energetic' else 'هادية'),dur)

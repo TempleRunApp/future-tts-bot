@@ -4901,7 +4901,7 @@ def tl_post_doc(chat_id, name, data, caption, reply_to):
     try: return json.load(urllib.request.urlopen(r, timeout=120))
     except Exception as e: return {"ok": False, "err": str(e)}
 
-def tl_transcribe(uid, mp3):
+def tl_transcribe(uid, mp3, timestamps_only=False):
     """returns (text, lang, segs, engine). segs may be []"""
     for k in ukey(uid, "q"):
         try:
@@ -4926,7 +4926,7 @@ def tl_transcribe(uid, mp3):
             print("TL_GROQ_ERR", e.code, _b.replace("\n", " "))
         except Exception as e:
             print("TL_GROQ_ERR", str(e)[:200])
-    gk = ukey(uid, "g")
+    gk = ukey(uid, "g") if not timestamps_only else None
     if gk:
         return tr_gemini(gk, mp3), "", [], "Gemini"
     raise RuntimeError("fail")
@@ -6005,7 +6005,8 @@ ED_HELP = ('المحرر الذكي. ابعت صور وقل «حوّل الصو�
            'ممكن تحدد مدد مختلفة، مثلاً «مدة كل صورة: ٢، ٤، ٣ ثواني»، أو تقول «انتقال مباشر».\n'
            'اكتب «أنشئ صورة» وبعدها الوصف، أو «أنشئ موسيقى هادية» للموسيقى المؤقتة المصنوعة بالكود، مش بالذكاء الاصطناعي. '
            'ابعت مقطع صوتي وقل «حوّل الصوت لفيديو». الفيديو يطلع بموجة صوت، أو اطلب صورة ثابتة.\n'
-           'الحد: ٦ صور، ١٠ ميجا للملف، والصوت لحد ٩٠ ثانية. الصور والصوت بيتحفظوا مؤقتاً في الجلسة.')
+           'ابعت فيديو وقل «منتجه حسب الكلام». الفيديو لحد دقيقة، وده محتاج مفتاح Groq عشان التفريغ بالتوقيت.\n'
+           'الحد: ٦ صور، ١٠ ميجا للملف، والصوت لحد ٩٠ ثانية. الملفات بتتحفظ مؤقتاً في الجلسة.')
 
 def ed_kb():
     return {'inline_keyboard':[[{'text':'قول طلبك بصوتك','callback_data':'ed:voice'}],
@@ -6025,7 +6026,7 @@ def ed_start(uid,chat):
         ed_session(uid)
         if len(ED_CTX)>=150 and uid not in ED_CTX:
             ED_CTX.pop(min(ED_CTX,key=lambda k:ED_CTX[k]['at']),None)
-        ED_CTX[uid]={'at':time.monotonic(),'chat':chat,'id':uuid.uuid4().hex,'photos':{},'audio':None,'music':None,'voice':False}
+        ED_CTX[uid]={'at':time.monotonic(),'chat':chat,'id':uuid.uuid4().hex,'photos':{},'audio':None,'video':None,'music':None,'voice':False}
 
 def ed_say(chat,mid,text):
     tg('sendMessage',chat_id=chat,text=text,reply_to_message_id=mid,allow_sending_without_reply=True,reply_markup=ed_kb())
@@ -6036,7 +6037,7 @@ def ed_normal(s):
 def ed_intent(text):
     n=ed_normal(text)
     make=bool(re.search(r'انش[ئي]|ولد|توليد|اعمل|صمم|generate|create',n))
-    if re.search(r'منتج[هة]|مونتاج|مؤثرات حسب|music only.*video',n) and not re.search(r'صور|صوت لفيديو',n): return 'edit'
+    if re.search(r'منتج[هة]?|مونتاج|مؤثرات حسب|قص.*حسب الكلام|قسم.*حسب الكلام|music only.*video',n) and not re.search(r'صور|صوت لفيديو',n): return 'edit'
     if make and re.search(r'\bصور[هة]?\b|\bimage\b',n) and not re.search(r'فيديو|video',n): return 'image'
     if make and re.search(r'موسيقي|موسيقى|موسيقا|music',n) and not re.search(r'فيديو|video',n): return 'music'
     if re.search(r'فيديو|video',n):
@@ -6060,11 +6061,13 @@ def ed_caption(t):
             bool(re.search(r'صوره ثابته|غلاف|static cover',n)))
 
 def ed_media(m):
+    if m.get('video'): return 'video',m['video']
     if m.get('photo'): return 'image',m['photo'][-1]
     for k in ('audio','voice'):
         if m.get(k): return 'audio',m[k]
     d=m.get('document') or {}; typ=(d.get('mime_type') or '').lower()
     suffix=os.path.splitext(d.get('file_name') or '')[1].lower()
+    if typ.startswith('video/') or suffix in ('.mp4','.mov','.mkv','.webm','.avi','.mpeg','.ts'): return 'video',d
     if typ.startswith('image/') or suffix in ('.jpg','.jpeg','.png','.webp','.heic','.avif','.bmp','.tif','.tiff'): return 'image',d
     if typ.startswith('audio/') or suffix in ('.mp3','.m4a','.aac','.flac','.wav','.opus','.ogg','.oga','.aif','.aiff','.amr','.wma'): return 'audio',d
     return None,None
@@ -6237,6 +6240,143 @@ def ed_image_done(uid,chat,mid,sid,r):
         c=ed_session(uid,chat)
         if c and c['id']==sid and p and len(c['photos'])<ED_MAX: c['photos'][mid]=p[-1]
 
+# Timecoded video editing. A transcript is only evidence for audible speech.
+ED_VIDEO_FORMATS='mov,m4a,mp4,3gp,3g2,mj2,matroska,webm,avi,mpegts'
+
+def ev_probe(src):
+    try:
+        r=subprocess.run(['ffprobe','-v','error','-protocol_whitelist','file,pipe','-format_whitelist',ED_VIDEO_FORMATS,
+                          '-show_entries','stream=codec_type,width,height:format=duration','-of','json',src],
+                         capture_output=True,check=True,timeout=14)
+        j=json.loads(r.stdout); d=float(j['format']['duration']); v=next(x for x in j['streams'] if x['codec_type']=='video');
+        if 1<=d<=60.05 and 16<=v['width']<=1920 and 16<=v['height']<=1920 and min(v['height'],v['width'])<=1080 and any(x['codec_type']=='audio' for x in j['streams']): return d
+    except Exception: pass
+    raise ValueError('ابعت فيديو فيه صوت، من ثانية لدقيقة، ودقته لحد ١٠٨٠ بكسل في ١٩٢٠ بكسل.')
+
+def ev_timeline(segs,dur):
+    import math
+    good=[]
+    for start,end,txt in segs:
+        try: a,b=float(start),float(end)
+        except (TypeError,ValueError): continue
+        text=' '.join(str(txt or '').split()).strip()
+        if not text or not math.isfinite(a) or not math.isfinite(b) or a<0 or b<=a or b>dur+.35: continue
+        if text.strip(' .!،؟') in ('مفيش كلام واضح','No speech','[Music]'): continue
+        good.append((max(0,a),min(dur,b),text))
+    good.sort()
+    if not good: raise ValueError('ما لقيتش كلام بتوقيتات موثوقة، فمش هقص الفيديو بالتخمين.')
+    groups=[[good[0][0],good[0][1],good[0][2]]]
+    for a,b,txt in good[1:]:
+        q=groups[-1]
+        # Never insert a cut in overlapping speech; merge extremely short recognizer fragments.
+        if (a-q[1]<.10 and (a<q[1] or q[1]-q[0]<1.2)) or len(groups)>=12:
+            q[1]=max(q[1],b); q[2]+=' '+txt
+        else:
+            groups.append([a,b,txt])
+    result=[]; start=0.0; prompt=groups[0][2]; words=prompt
+    for i in range(1,len(groups)):
+        guard=(groups[i-1][1]+groups[i][0])/2
+        if guard-start<.55 or dur-guard<.35:
+            words+=' '+groups[i][2]; continue
+        result.append((start,guard,words,prompt))
+        start=guard; prompt=groups[i][2]; words=prompt
+    result.append((start,dur,words,prompt))
+    return result
+
+def ev_mood(text):
+    n=ed_normal(text)
+    for mood,pattern in [('sad',r'حزن|فراق|وداع|مؤسف|البقاء لله|sad|sorrow'),('suspense',r'غموض|مفاجاه|تشويق|لغز|مريب|mystery'),('energetic',r'فوز|كسبنا|تحدي|حماس|احتفال|congrat|victory')]:
+        if re.search(pattern,n): return mood
+    return 'calm'
+
+def ev_chapters(path,timeline):
+    with open(path,'w',encoding='utf-8') as f:
+        f.write(';FFMETADATA1\n')
+        for i,(a,b,_,_) in enumerate(timeline,1):
+            f.write('[CHAPTER]\nTIMEBASE=1/1000\nSTART=%d\nEND=%d\ntitle=مقطع %d\n'%(round(a*1000),round(b*1000),i))
+
+def ev_render(work,src,dur,timeline,music):
+    source=['-threads','1','-protocol_whitelist','file,pipe','-format_whitelist',ED_VIDEO_FORMATS,'-i',src]
+    ch=os.path.join(work,'chapters.txt'); ev_chapters(ch,timeline)
+    a=source.copy()
+    if music:
+        a+=['-stream_loop','-1','-i',music,'-f','ffmetadata','-i',ch,'-map_chapters','2']
+        graph=('[0:a:0]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.90,apad,asplit=2[voice][sc];'
+               '[1:a:0]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.13,afade=t=in:d=0.30,afade=t=out:st=%.3f:d=0.55[bed];'
+               '[bed][sc]sidechaincompress=threshold=0.018:ratio=10:attack=12:release=280[duck];'
+               '[voice][duck]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:level=0[a]')%max(.2,dur-.55)
+        a+=['-filter_complex',graph,'-map','0:v:0','-map','[a]']
+    else: a+=['-f','ffmetadata','-i',ch,'-map_chapters','1','-map','0:v:0','-map','0:a:0']
+    cuts=','.join(f'{t[0]:.3f}' for t in timeline[1:]); out=os.path.join(work,'montage.mp4')
+    a+=['-vf','scale=720:1280:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1','-r','24','-t',str(dur),
+        '-c:v','libx264','-preset','veryfast','-pix_fmt','yuv420p','-threads','1','-crf','24','-maxrate','1900k','-bufsize','3800k',
+        '-c:a','aac','-b:a','112k','-movflags','+faststart']
+    if cuts: a+=['-force_key_frames',cuts]
+    ed_ff(a+[out],105)
+    if os.path.getsize(out)>20*1024*1024: raise ValueError('الفيديو الناتج أكبر من حد الإرسال. جرّب نسخة أقصر.')
+    return out,cuts
+
+def ev_zip(work,src,cuts):
+    import zipfile
+    items=[]
+    if cuts:
+        ed_ff(['-i',src,'-map','0:v','-map','0:a','-map_chapters','-1','-c','copy','-f','segment','-segment_times',cuts,
+               '-segment_time_delta','0.021','-reset_timestamps','1',os.path.join(work,'clip-%02d.mp4')],22)
+        items=sorted(x for x in os.listdir(work) if re.fullmatch(r'clip-\d\d\.mp4',x))
+        if len(items)!=len(cuts.split(','))+1: raise ValueError('ما قدرتش أطلع ملف المقاطع المنفصلة بدقة.')
+    else: items=[os.path.basename(src)]
+    z=os.path.join(work,'clips.zip')
+    with zipfile.ZipFile(z,'w') as f:
+        for x in items: f.write(os.path.join(work,x),x)
+    return z
+
+def ev_zip_send(chat,mid,path):
+    b=uuid.uuid4().hex
+    fields={'chat_id':chat,'reply_to_message_id':mid,'allow_sending_without_reply':'true','caption':'المقاطع المنفصلة بالترتيب.'}
+    head=[f'--{b}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode() for name,value in fields.items()]
+    try: return _tg_stream_upload('sendDocument',head,'document','clips.zip','application/zip',path,b).get('ok',False)
+    except Exception: return False
+
+def ev_job(chat,uid,mid,media,text):
+    try:
+        with tempfile.TemporaryDirectory(prefix='smartmontage-') as d:
+            src=os.path.join(d,'source.in'); ed_download(media,src); dur=ev_probe(src)
+            speech=os.path.join(d,'speech.mp3')
+            ed_ff(['-threads','1','-protocol_whitelist','file,pipe','-format_whitelist',ED_VIDEO_FORMATS,'-i',src,
+                   '-map','0:a:0','-vn','-ac','1','-ar','16000','-b:a','48k',speech],22)
+            try:
+                with open(speech,'rb') as f: transcript,_,segs,engine=tl_transcribe(uid,f.read(),timestamps_only=True)
+            except RuntimeError: raise ValueError('ما قدرتش أفرّغ الكلام بالتوقيت. اتأكد من مفتاح Groq وحصته في /keys.') from None
+            timeline=ev_timeline(segs,dur)
+            transition,with_music,_=ed_caption(text)
+            mood=ev_mood(transcript); track=None; credit='بدون موسيقى بناء على طلبك.'
+            if with_music:
+                try:
+                    track=asset('m',mood,0)
+                    if os.path.getsize(track)<1000: raise ValueError
+                    t=TRACKS[mood][0]
+                    credit=f'الموسيقى من مكتبة البوت: {t[2]}، {t[3]}. المصدر: {t[1]}'
+                except Exception:
+                    if re.search(r'مكتبه البوت بس|موسيقي البوت بس|موسيقي البوت فقط',ed_normal(text)):
+                        raise ValueError('موسيقى المكتبة ما اتحمّلتش. ما استخدمتش بديل عشان طلبت المكتبة بس.') from None
+                    track=os.path.join(d,'bed.wav'); ed_music(track,'موسيقى '+('حماس' if mood=='energetic' else 'هادية'),dur)
+                    credit='موسيقى المكتبة لم تتحمّل؛ استخدمت موسيقى من الكود، مش توليد AI.'
+            out,cuts=ev_render(d,src,dur,timeline,track)
+            if not vd_send_file(chat,out,'video','الفيديو بعد التقسيم على الكلام. الصوت الأصلي محفوظ.',mid,stream_only=True).get('ok'):
+                ed_say(chat,mid,'الفيديو اتعمل، لكن تليجرام ما قدرش يستلمه.'); return
+            parts=['التقسيم: %d مقطع حسب توقيت الكلام.'%len(timeline),credit]
+            for i,(a,b,words,first) in enumerate(timeline,1):
+                quote=(first if i>1 else words); quote=quote[:130]+('…' if len(quote)>130 else '')
+                parts.append('%d) %.2f–%.2f ث (%.2f ث). %s: «%s»'%(i,a,b,b-a,'بداية المقطع بعد القص' if i>1 else 'الكلام',quote))
+            ed_say(chat,mid,'\n'.join(parts))
+            if re.search(r'مقاطع منفصله|كل مقطع لوحد|zip',ed_normal(text)):
+                if not ev_zip_send(chat,mid,ev_zip(d,out,cuts)): ed_say(chat,mid,'الفيديو المركّب اتبعت، لكن ملف المقاطع المنفصلة ما اتبعتش.')
+    except ValueError as e: ed_say(chat,mid,str(e))
+    except Exception as e:
+        print('ED_MONTAGE_ERR',type(e).__name__); ed_say(chat,mid,'المونتاج ما كملش. حاول تاني بفيديو أقصر.')
+    finally: ED_SEM.release()
+
+
 def ed_route(chat,uid,mid,text,c):
     i=ed_intent(text); transition,music_ok,want_cover=ed_caption(text)
     if i=='image':
@@ -6248,7 +6388,13 @@ def ed_route(chat,uid,mid,text,c):
     if i=='music':
         if not ED_SEM.acquire(blocking=False): ed_say(chat,mid,'المحرر مشغول دلوقتي. جرّب بعد شوية.'); return
         threading.Thread(target=ed_make_music,args=(chat,uid,mid,text,c['id']),daemon=True).start(); return
-    if i=='edit': ed_say(chat,mid,'المونتاج التلقائي لفيديو موجود لسه مش متاح. المرحلة دي بتحوّل الصور أو الصوت لفيديو.'); return
+    if i=='edit':
+        with ED_LOCK: video=c.get('video')
+        if not video: ed_say(chat,mid,'ابعت الفيديو الأول وبعدها قل «منتجه حسب الكلام».'); return
+        if not ukey(uid,'q'): ed_say(chat,mid,'المونتاج حسب الكلام محتاج مفتاح Groq من /keys للتفريغ بالتوقيت.'); return
+        if not ED_SEM.acquire(blocking=False): ed_say(chat,mid,'المحرر مشغول دلوقتي. جرّب بعد شوية.'); return
+        threading.Thread(target=ev_job,args=(chat,uid,mid,video,text),daemon=True).start()
+        ed_say(chat,mid,'بدأت أفرّغ الكلام وأرتّب المقاطع. الفيديو والملخص هيوصلوا هنا.'); return
     if i not in ('render','audio'): ed_say(chat,mid,ED_HELP); return
     with ED_LOCK:
         if ED_CTX.get(uid) is not c: return
@@ -6272,13 +6418,16 @@ def ed_handle(m,c):
     text=m.get('text') or m.get('caption') or ''
     kind,f=ed_media(m)
     if (not kind and not text) or len(text)>2500:
-        ed_say(chat,mid,'ابعت صور أو ملف صوتي أو اكتب طلب قصير.'); return
+        ed_say(chat,mid,'ابعت صورة أو ملف صوتي أو فيديو، أو اكتب طلب قصير.'); return
     vc=False; error=None; size=0
     with ED_LOCK:
         if ED_CTX.get(uid) is not c: return
         c['at']=time.monotonic()
         if f:
             if int(f.get('file_size') or 0)>ED_MB: error='الملف أكبر من ١٠ ميجا.'
+            elif kind=='video':
+                if float(f.get('duration') or 0)>60: error='الفيديو أطول من دقيقة. ابعت مقطع أقصر.'
+                else: c['video']=f
             elif kind=='image':
                 if len(c['photos'])>=ED_MAX and mid not in c['photos']: error='وصلت لحد ٦ صور. اعمل فيديو أو ابدأ من جديد.'
                 else: c['photos'][mid]=f; size=len(c['photos'])
@@ -6294,6 +6443,7 @@ def ed_handle(m,c):
         threading.Thread(target=ed_voice_req,args=(chat,uid,mid,f,c['id']),daemon=True).start(); return
     if text: ed_route(chat,uid,mid,text,c); return
     if kind=='image': ed_say(chat,mid,'استلمت صورة رقم %d. ابعت الباقي أو قل «حوّل الصور لفيديو».'%size)
+    if kind=='video': ed_say(chat,mid,'استلمت الفيديو. قل «منتجه حسب الكلام»، أو «منتجه حسب الكلام وابعت المقاطع منفصلة».')
     if kind=='audio': ed_say(chat,mid,'استلمت الصوت. قل «حوّل الصوت لفيديو» أو «حوّل الصور لفيديو بالمقطع الصوتي».')
 
 

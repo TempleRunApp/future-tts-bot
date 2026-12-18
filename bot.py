@@ -7419,13 +7419,14 @@ def _ev_mention(e):
 def _ev_spec(k):
     return 3 if (str(k).startswith('brd_') and k not in EV_GENERIC) else 1
 def _ev_dups(fxs):
-    """Any effect that fired twice for the same mention (must stay empty)."""
+    """A real duplicate: the same sound twice for one mention (must stay empty).
+    Two different sounds in the same sentence are legitimate, so they do not count."""
     out=[]
     for i,e in enumerate(fxs or []):
         for x in (fxs or [])[:i]:
-            try: _close=abs(float(x['t'])-float(e['t']))<=1.5
-            except Exception: _close=False
-            if _ev_mention(x)==_ev_mention(e) or _close:
+            try: _d=abs(float(x['t'])-float(e['t']))
+            except Exception: _d=99.0
+            if _ev_mention(x)==_ev_mention(e) or (x['key']==e['key'] and _d<=3.0) or (_ev_family(x['key'])==_ev_family(e['key']) and _d<=4.0):
                 out.append(e); break
     return out
 def _ev_pauses(path):

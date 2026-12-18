@@ -6575,7 +6575,12 @@ ED_FILTERS={'دافي':'colorbalance=rs=.10:gs=.02:bs=-.10,eq=saturation=1.06',
  'بارد':'colorbalance=rs=-.08:gs=.0:bs=.12',
  'ابيض واسود':'hue=s=0,eq=contrast=1.06',
  'سينمائي':'eq=contrast=1.12:saturation=.92,colorbalance=rs=.04:bs=.06',
- 'حيوي':'eq=saturation=1.35:contrast=1.06'}
+ 'حيوي':'eq=saturation=1.35:contrast=1.06',
+ 'سيبيا':'colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131,eq=contrast=1.04',
+ 'قديم':'colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131,eq=contrast=1.04:saturation=.9',
+ 'نيون':'eq=saturation=1.9:contrast=1.22,colorbalance=rs=.12:bs=.16,unsharp=5:5:0.7',
+ 'حالم':'gblur=sigma=2:steps=2,eq=brightness=0.04:saturation=1.15',
+ 'حاد':'unsharp=5:5:1.0:5:5:0.0'}
 
 def _ed_clean(s):
     s=(s or '').replace('\\',' ').replace("'",' ').replace('"',' ')
@@ -6666,6 +6671,44 @@ ED_VOICE_FX={
  'أبطأ':'atempo=0.78',
 }
 
+ED_STICKERS={'هلال':'sticker-crescent.png','فانوس':'sticker-lantern.png','نجمة':'sticker-star.png','نجمه':'sticker-star.png',
+ 'قلب':'sticker-heart.png','سهم':'sticker-arrow.png','صح':'sticker-check.png','علامة صح':'sticker-check.png',
+ 'بالون':'sticker-balloon.png','هدية':'sticker-gift.png','هديه':'sticker-gift.png'}
+ED_STICKER_URL='https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/'
+
+def ed_sticker_file(name):
+    fn=ED_STICKERS.get(name)
+    if not fn: return None
+    d=os.path.join(MC,'stickers'); os.makedirs(d,exist_ok=True)
+    p=os.path.join(d,fn)
+    try:
+        if not (os.path.exists(p) and os.path.getsize(p)>500): _fetch(ED_STICKER_URL+fn,p)
+        return p if os.path.exists(p) and os.path.getsize(p)>500 else None
+    except Exception as e:
+        print('ED_STICKER_ERR',name,type(e).__name__); return None
+
+def ed_sticker_spec(text, dur):
+    n=ed_normal(text or '')
+    _wm=bool(re.search(r'علامه مائيه|علامة مائية|ووتر مارك',n))
+    if not (_wm or re.search(r'ملصق|استيكر|حط (هلال|فانوس|نجم|قلب|سهم|بالون|هدي)|ضيف (هلال|فانوس|نجم|قلب|سهم|بالون|هدي)',n)): return None
+    name=None
+    for k in sorted(ED_STICKERS, key=len, reverse=True):
+        if k in n: name=k; break
+    if not name: return None
+    pos=('right','bottom')
+    seg=n[n.index(name):] if name in n else n
+    for k,v in sorted(ED_TXT_POS.items(), key=lambda x:-len(x[0])):
+        if k in seg: pos=v; break
+    m=re.search(r'من (?:الثانيه|الثانية|ثانيه|ثانية)\s*(\d+(?:\.\d+)?)\s*(?:ل|الي|إلى|لحد|حتي)\s*(\d+(?:\.\d+)?)',n)
+    start=float(m.group(1)) if m else 0.0
+    end=float(m.group(2)) if m else dur
+    m2=re.search(r'بحجم\s*(\d{1,3})|حجم\s*(\d{1,3})',n)
+    pct=int(m2.group(1) or m2.group(2)) if m2 else 18
+    start=max(0.0,min(start,dur)); end=max(start+0.3,min(end,dur))
+    if _wm:
+        return {'name':name,'file':ed_sticker_file(name),'pos':pos,'start':0.0,'end':dur,'pct':max(5,min(40,pct)),'alpha':0.65}
+    return {'name':name,'file':ed_sticker_file(name),'pos':pos,'start':start,'end':end,'pct':max(5,min(60,pct))}
+
 def ed_voice_spec(text):
     n=ed_normal(text or '')
     if re.search(r'اكتم الصوت|من غير صوت|بدون صوت|اموت الصوت|mute',n): return 'volume=0','كتم'
@@ -6710,7 +6753,7 @@ def _ed_fit(w,h):
     r=min(720.0/w,1280.0/h)
     return max(2,int(w*r)//2*2), max(2,int(h*r)//2*2)
 
-def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,dims=None):
+def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,dims=None,stickers=None):
     source=['-threads','1','-protocol_whitelist','file,pipe','-format_whitelist',ED_VIDEO_FORMATS,'-i',src]
     ch=os.path.join(work,'chapters.txt'); ev_chapters(ch,timeline)
     fx=[e for e in (fx or []) if 0<=e['t']<dur]
@@ -6723,6 +6766,30 @@ def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,di
         a+=['-stream_loop','-1','-i',music]; midx=idx; idx+=1
     for e in paths:
         a+=['-i',e['path']]; e['input']=idx; idx+=1
+    vf='scale=720:1280:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1'
+    if overlay and (overlay.get('filter') or overlay.get('text') or overlay.get('wm')):
+        if overlay.get('filter'): vf+=','+overlay['filter']
+        if overlay.get('text') or overlay.get('wm'):
+            ow,oh=_ed_fit(*(dims or (1280,720)))
+            dt=ed_text_filter(overlay,ow,oh,dur)
+            if dt: vf+=','+dt
+    _vout=None
+    if stickers:
+        _ow,_oh=_ed_fit(*(dims or (1280,720)))
+        _vch=['[0:v]'+vf+'[vb]']; _last='[vb]'
+        for _i,_st in enumerate(stickers):
+            if not _st.get('file'): continue
+            _idx=idx; idx+=1
+            a+=['-loop','1','-i',_st['file']]
+            _sz=max(16,int(round(_oh*_st['pct']/100.0)))
+            _m=int(_ow*0.04)
+            _x={'left':str(_m),'center':'(W-w)/2','right':'W-w-%d'%_m}[_st['pos'][0]]
+            _y={'top':str(int(_oh*0.05)),'middle':'(H-h)/2','bottom':'H-h-%d'%int(_oh*0.05)}[_st['pos'][1]]
+            _al=_st.get('alpha')
+            _vch.append('[%d:v]scale=%d:-1'%(_idx,_sz)+((',format=rgba,colorchannelmixer=aa=%.2f'%_al) if _al else '')+'[st%d]'%_i)
+            _vch.append('%s[st%d]overlay=%s:%s:enable=\'between(t,%.2f,%.2f)\'[v%d]'%(_last,_i,_x,_y,_st['start'],_st['end'],_i))
+            _last='[v%d]'%_i
+        _vout=_last
     chains=[]; labels=[]
     if music or paths:
         a+=['-f','ffmetadata','-i',ch]; chidx=idx; idx+=1
@@ -6745,19 +6812,19 @@ def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,di
         elif labels: mix='[voice][fxs]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:level=0[a]'
         else: mix='[voice][sc]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:level=0[a]'
         chains.append(mix)
-        a+=['-filter_complex',';'.join(chains),'-map','0:v:0','-map','[a]','-map_chapters',str(chidx)]
+        if _vout:
+            chains=_vch+chains
+            a+=['-filter_complex',';'.join(chains),'-map',_vout,'-map','[a]','-map_chapters',str(chidx)]
+        else:
+            a+=['-filter_complex',';'.join(chains),'-map','0:v:0','-map','[a]','-map_chapters',str(chidx)]
+    elif _vout:
+        a+=['-filter_complex',';'.join(_vch),'-map',_vout,'-map','0:a:0?','-f','ffmetadata','-i',ch,'-map_chapters',str(idx)]
     elif music and not has_audio:
         a+=['-stream_loop','-1','-i',music,'-map','0:v:0','-map','1:a:0','-af',('volume=0.65,afade=t=in:d=0.25,afade=t=out:st=%.3f:d=0.5'%max(.1,dur-.5))]
     else: a+=['-f','ffmetadata','-i',ch,'-map_chapters','1','-map','0:v:0','-map','0:a:0?']
     cuts=','.join(f'{t[0]:.3f}' for t in timeline[1:]); out=os.path.join(work,'montage.mp4')
-    vf='scale=720:1280:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1'
-    if overlay and (overlay.get('filter') or overlay.get('text') or overlay.get('wm')):
-        if overlay.get('filter'): vf+=','+overlay['filter']
-        if overlay.get('text') or overlay.get('wm'):
-            ow,oh=_ed_fit(*(dims or (1280,720)))
-            dt=ed_text_filter(overlay,ow,oh,dur)
-            if dt: vf+=','+dt
-    a+=['-vf',vf,'-r','24','-t',str(dur),
+    if not _vout: a+=['-vf',vf]
+    a+=['-r','24','-t',str(dur),
         '-c:v','libx264','-preset','veryfast','-pix_fmt','yuv420p','-threads','1','-crf','24','-maxrate','1900k','-bufsize','3800k',
         '-c:a','aac','-b:a','112k','-movflags','+faststart']
     if cuts: a+=['-force_key_frames',cuts]
@@ -6870,7 +6937,8 @@ def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
                     credit='موسيقى المكتبة لم تتحمّل؛ استخدمت موسيقى من الكود، مش توليد AI.'
             fxs=ev_effects(timeline,mood) if timeline else []
             ov=ed_overlay_spec(text)
-            out,cuts=ev_render(d,src,dur,timeline,track,has_audio=has_audio,fx=fxs,overlay=ov,dims=(sw,sh))
+            stk=[x for x in [ed_sticker_spec(text,dur)] if x]
+            out,cuts=ev_render(d,src,dur,timeline,track,has_audio=has_audio,fx=fxs,overlay=ov,dims=(sw,sh),stickers=stk)
             caption='ضفت موسيقى من غير قص. الصوت الأصلي محفوظ لو موجود.' if bed_only else 'الفيديو بعد التقسيم على الكلام. الصوت الأصلي محفوظ.'
             result=vd_send_file(chat,out,'video',caption,mid,stream_only=True)
             if not result.get('ok'):
@@ -6882,6 +6950,7 @@ def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
                 parts.append('نص على الفيديو: «%s»%s%s.'%(ov.get('text') or ov.get('wm'), (' بلون '+ov['color_name']) if ov.get('color_name') else '', {'scroll':' متحرك','fade':' متحرك وبيتلاشى'}.get(ov.get('motion'),' ثابت')))
             if ov.get('filter'): parts.append('فلتر الألوان: '+ov.get('filter_name',''))
             if ov.get('voice_name'): parts.append('صوت الفيديو: '+ov['voice_name'])
+            if stk: parts.append('ملصق: %s من %.1f لـ%.1f ثانية'%(stk[0]['name'],stk[0]['start'],stk[0]['end']))
             if fxs:
                 parts.append('المؤثرات: %d.'%len(fxs))
                 for e in fxs:

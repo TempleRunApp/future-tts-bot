@@ -2707,6 +2707,33 @@ _SUF_B = r"(?:ات|ان|ين|ون|ها|هم|هن|تها|ته|تان|تين|اب|
 _PRE_N = r"(?:و|ف)?(?:ال|بال|لل|كال|ب|ل|ك)?"
 _SUF_N = r"(?:ات|ان|ين|ون|ها|ه)?"
 _LB = r"(?<![\u0621-\u064Aa-z0-9])"; _LA = r"(?![\u0621-\u064Aa-z0-9])"
+# ================= v199q: licensed machine gun + four car engine recordings =================
+_A_NEW = "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/"
+FX['gun_auto'][2] = _A_NEW + 'machine_gun.mp3'
+FX['gun_auto'][3] = 'https://archive.org/details/aporee_6669_8227'
+FX['gun_auto'][4] = 5.0
+FX['gun_auto'][5] = 0.95
+FX['gun_auto'][6] = 'رشاش ثقيل - neoscenes'
+FX['gun_auto'][7] = 'John Hopkins — Internet Archive — CC BY-SA 3.0'
+FX['engineaventador'] = ['موتور لامبورجيني أفينتادور', ['أفينتادور', 'افينتادور', 'أفنتادور', 'لامبورجيني أفينتادور', 'لامبورغيني أفينتادور', 'aventador'], _A_NEW + 'aventador_svj.mp3', 'https://commons.wikimedia.org/wiki/File:Lamborghini_Aventador_SVJ_-_engine_and_exhaust_sound_(YouTube_zqv9zLtHsUM).opus', 6.0, 0.85, 'أفينتادور SVJ', 'ePic eXhaust — Wikimedia Commons — CC BY 3.0']
+FX['enginegallardo'] = ['موتور لامبورجيني جالاردو', ['جالتو', 'جالاردو', 'لامبورجيني جالتو', 'لامبورغيني جالاردو', 'gallardo'], _A_NEW + 'gallardo.mp3', 'https://commons.wikimedia.org/wiki/File:Lamborghini_Gallardo_LP550-2_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_LNT1slgKrkQ).opus', 6.0, 0.85, 'جالتو LP550-2', 'FiExhaust — Wikimedia Commons — CC BY 3.0']
+FX['engine911'] = ['موتور بورش ٩١١', ['بورش ٩١١', 'بورش 911', 'بورش', 'porsche 911'], _A_NEW + 'porsche_911_992.mp3', 'https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_(992)_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_-ZK8A1PT-4k).opus', 6.0, 0.85, 'بورش 911 GT3', 'CARSMANIA — Wikimedia Commons — CC BY 3.0']
+FX['enginee63'] = ['موتور مرسيدس E63', ['مرسيدس e63', 'مرسيدس إي ٦٣', 'e63 amg', 'mercedes e63', 'مرسيدس amg'], _A_NEW + 'mercedes_amg_e63.mp3', 'https://commons.wikimedia.org/wiki/File:Mercedes-Benz_E63_AMG_-_engine_and_exhaust_sound_(YouTube_xgud4Ao26co).opus', 6.0, 0.85, 'مرسيدس E63 AMG', 'Mercedes Benz World — Wikimedia Commons — CC BY 3.0']
+FX['carengine'][2] = _A_NEW + 'aventador_svj.mp3'
+FX['carengine'][3] = 'https://commons.wikimedia.org/wiki/File:Lamborghini_Aventador_SVJ_-_engine_and_exhaust_sound_(YouTube_zqv9zLtHsUM).opus'
+FX['carengine'][4] = 6.0
+FX['carengine'][6] = 'تشغيل موتور عربية - أفينتادور SVJ'
+FX['carengine'][7] = 'ePic eXhaust — Wikimedia Commons — CC BY 3.0'
+_AFX_STEMS[:] = [(k, [w for w in ws if w not in ('طلقات', 'ضرب نار', 'ضرب النار')]) if k == 'gun' else (k, ws) for k, ws in _AFX_STEMS]
+_AFX_STEMS += [
+ ('gun_auto', ['طلقات', 'ضرب نار', 'ضرب النار']),
+ ('engineaventador', ['أفينتادور', 'افينتادور', 'أفنتادور', 'لامبورجيني أفينتادور', 'لامبورغيني أفينتادور']),
+ ('enginegallardo', ['جالتو', 'جالاردو', 'لامبورجيني جالتو', 'لامبورغيني جالاردو']),
+ ('engine911', ['بورش ٩١١', 'بورش 911', 'بورش']),
+ ('enginee63', ['مرسيدس e63', 'مرسيدس إي ٦٣', 'e63 amg', 'مرسيدس amg']),
+]
+# ================= end v199q =================
+
 def _v68_build():
     out = []
     for k, ws in _v68_stems().items():
@@ -2757,6 +2784,16 @@ def _v68_hits(ns, mood=None):
         res=[h for h in res if h[2]!="carengine"]
     res = [h for h in res if _v72_ok(ns, h[0], h[1], h[2])]  # v74: every named sound lands in any section; negation never does
     return res
+_v68_hits_raw = _v68_hits
+def _v68_hits(ns, mood=None):
+    out = []
+    for s0, e0, k in _v68_hits_raw(ns, mood):
+        w = _anorm(ns[s0:e0])
+        if k == 'gun' and w in ('طلقات', 'ضرب نار', 'ضرب النار', 'طلقات ناريه'):
+            k = 'gun_auto'
+        out.append((s0, e0, k))
+    return out
+
 def auto_fx_parts(text, maxn=400, mood=None):
     """-> ('t', str) / ('x', _Auto key). The effect is cut in right before the word that names the sound."""
     out = []; n = 0; cnt = {}; lastpos = {}; base = 0
@@ -2859,6 +2896,8 @@ def _v71_ok(ns, s, e, k):
 FX_UNIVERSAL = {"ringtecno","ringinfinix","sampon","sampoff","callstart","callend","phonetouch","phonelock","ringsamsung","ringxiaomi","streetcrowd","traffic","pen","dooropen","fireworks","reload","door","steps","rain","thunder","car","horn","phone","bell","applause","cheer","dog","dogs","cat","birds","wind","water",
  "glass","clock","heartbeat","keys","paper","coins","fire","laugh","splash","typing","camera","msg","notify","ding","whoosh","click",
  "static","siren","alarm","slam","creak","horn","coins"}
+FX_UNIVERSAL |= {'engineaventador','enginegallardo','engine911','enginee63','gun_auto'}
+
 def _v72_pack(mood):
     return FX_PACK.get(mood, set()) | FX_UNIVERSAL
 def _v72_ok(ns, s, e, k):

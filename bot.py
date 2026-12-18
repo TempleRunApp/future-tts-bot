@@ -4119,7 +4119,8 @@ IMG_INTRO = ("توليد صور جاهز. ابعت وصف الصورة بنص أ
              "البوت بيستخدم خدمة توليد الصور المتاحة مجانًا.\n"
              "الخدمة بتفهم الإنجليزي أحسن، فالوصف العربي بيتترجم الأول بمفتاح Gemini بتاعك (طلب صغير من حدك المجاني).\n"
              "الوصف المفصل بيدي نتيجة أحسن. لإنهاء الوضع اضغط الزر تحت أو ابعت /stop.")
-IMG_DOWN = "خدمة توليد الصور المجانية مش متاحة دلوقتي. جرب تاني بعد شوية."
+IMG_DOWN = "توليد الصور مش متاح حاليًا من البوت. تقدر تبعت صور من عندك في المحرر الذكي وتحوّلها لفيديو."
+IMG_EDITOR_KB = {"inline_keyboard": [[{"text":"افتح المحرر الذكي وارفع صورك","callback_data":"ed:on"}]]}
 IMG_Q = _queue.Queue()
 IMG_LOCK = threading.Lock()
 IMG_STATE = {"next_ok": 0.0, "pending": {}, "n": 0}
@@ -4211,7 +4212,6 @@ def img_worker():
                 with IMG_LOCK: IMG_STATE["pending"].pop(job[1], None)
                 tg("sendMessage", chat_id=job[0], text=IMG_DOWN, reply_to_message_id=job[2])
             except Exception: pass
-threading.Thread(target=img_worker, daemon=True).start()
 def img_translate(keys, prompt):
     """Arabic prompt -> short English image prompt using the user's own Gemini key. returns text or None."""
     body = {"contents":[{"role":"user","parts":[{"text":"Translate this image description into one clear, vivid English image-generation prompt. Keep every detail and the meaning exactly. Output only the English prompt, no quotes, no extra words.\n\n" + prompt}]}],
@@ -4233,51 +4233,8 @@ def img_translate(keys, prompt):
                     break
     return None
 def img_handle(chat_id, uid, mid, text=None, voice=None, editor_sid=None):
-    s = st(uid)
-    prompt = text
-    if voice is not None:
-        keys = ukey(uid, "g")
-        if not keys:
-            tg("sendMessage", chat_id=chat_id, text="الرسالة الصوتية بتحتاج مفتاح Gemini المجاني بتاعك من /keys. أو اكتب وصف الصورة نص.", reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}, reply_to_message_id=mid); return
-        if voice.get("duration", 0) > 90:
-            tg("sendMessage", chat_id=chat_id, text="الرسالة الصوتية طويلة، ابعت وصف أقل من دقيقة ونص.", reply_to_message_id=mid); return
-        try:
-            r = tg("getFile", file_id=voice["file_id"])
-            audio = urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/" + r["result"]["file_path"], timeout=40).read()
-            mime = voice.get("mime_type") or "audio/ogg"
-            if mime in ("audio/x-opus+ogg", "audio/opus"): mime = "audio/ogg"
-        except Exception:
-            tg("sendMessage", chat_id=chat_id, text="ما قدرتش أنزل الرسالة الصوتية، ابعتها تاني.", reply_to_message_id=mid); return
-        tg("sendChatAction", chat_id=chat_id, action="typing")
-        try:
-            prompt, _r = ai_call(keys, [], audio=audio, mime=mime)
-        except RuntimeError as e:
-            if str(e) == "quota": tg("sendMessage", chat_id=chat_id, text=AI_QUOTA, reply_to_message_id=mid)
-            else: tg("sendMessage", chat_id=chat_id, text="ما قدرتش أفهم الرسالة الصوتية، جرب تاني أو اكتب الوصف.", reply_to_message_id=mid)
-            return
-    prompt = (prompt or "").strip()
-    if not prompt:
-        tg("sendMessage", chat_id=chat_id, text="ما فهمتش وصف الصورة، جرب تاني.", reply_to_message_id=mid); return
-    with IMG_LOCK:
-        if uid in IMG_STATE["pending"]:
-            tg("sendMessage", chat_id=chat_id, text="لسه بولد صورتك اللي فاتت، استنى لما تخلص وبعدها ابعت التانية.", reply_to_message_id=mid); return
-        ahead = len(IMG_STATE["pending"])
-        if IMG_Q.qsize() >= IMG_MAXQ:
-            tg("sendMessage", chat_id=chat_id, text="الدور على توليد الصور زحمة دلوقتي، جرب تاني بعد دقيقة.", reply_to_message_id=mid); return
-        IMG_STATE["pending"][uid] = True
-        eta = max(0, IMG_STATE["next_ok"] - time.time()) + ahead * IMG_GAP
-    s["aiimg_at"] = time.time(); save()
-    shown = prompt
-    if any("\u0600" <= c <= "\u06ff" for c in prompt):
-        _k = ukey(uid, "g"); _en = img_translate(_k, prompt) if _k else None
-        print("IMGTR ok=%s" % bool(_en))
-        if _en: shown = _en
-        else: tg("sendMessage", chat_id=chat_id, text="ملحوظة: الخدمة بتفهم الإنجليزي أحسن، وما قدرتش أترجم الوصف (محتاج مفتاح Gemini من /keys)، فالنتيجة ممكن تكون أضعف.", reply_to_message_id=mid)
-    IMG_Q.put((chat_id, uid, mid, shown, editor_sid))
-    if eta > 8:
-        tg("sendMessage", chat_id=chat_id, text=("استلمت الوصف. في %d طلب قبلك، فالصورة هتتأخر حوالي %d ثانية بسبب حد الخدمة المجانية." % (ahead, int(eta) + 10)) if ahead else ("استلمت الوصف. الصورة هتتأخر حوالي %d ثانية بسبب حد الخدمة المجانية (صورة كل 45 ثانية)." % (int(eta) + 10)), reply_to_message_id=mid)
-    else:
-        tg("sendMessage", chat_id=chat_id, text="استلمت الوصف، بولد الصورة (حوالي 10 ثواني).", reply_to_message_id=mid)
+    img_stop(uid)
+    tg("sendMessage",chat_id=chat_id,text=IMG_DOWN,reply_to_message_id=mid,reply_markup=IMG_EDITOR_KB)
 
 
 # ---- AI music generation: Google Lyria RealTime on the user's own Gemini key (free, experimental). ----
@@ -6032,7 +5989,7 @@ ED_MAX = 6
 ED_AUDIO_FORMATS = 'aac,aiff,amr,flac,matroska,webm,mov,m4a,mp4,3gp,3g2,mj2,mp3,ogg,wav,asf'
 ED_HELP = ('المحرر الذكي. ابعت صور وقل «حوّل الصور لفيديو، كل صورة ٣ ثواني، بانتقال تدريجي». '
            'ممكن تحدد مدد مختلفة، مثلاً «مدة كل صورة: ٢، ٤، ٣ ثواني»، أو تقول «انتقال مباشر».\n'
-           'اكتب «أنشئ صورة» وبعدها الوصف، أو «أنشئ موسيقى إجرائية هادية» للموسيقى المصنوعة بالكود، مش بالذكاء الاصطناعي. '
+           'رفع الصور من جهازك شغال؛ توليد الصور غير متاح حاليًا. ممكن تقول «أنشئ موسيقى إجرائية هادية» للموسيقى المصنوعة بالكود، مش بالذكاء الاصطناعي. '
            'ابعت مقطع صوتي وقل «حوّل الصوت لفيديو». الفيديو يطلع بموجة صوت، أو اطلب صورة ثابتة.\n'
            'ابعت فيديو وقل «منتجه حسب الكلام». الفيديو لحد دقيقة، والتفريغ بيستخدم مفتاح Gemini أو Groq لو مسجّل بالفعل.\n'
            'الحد: ٦ صور، ١٠ ميجا للملف، والصوت لحد ٩٠ ثانية. الملفات بتتحفظ مؤقتاً في الجلسة.')
@@ -6444,11 +6401,7 @@ def ev_job(chat,uid,mid,media,text):
 def ed_route(chat,uid,mid,text,c):
     i=ed_intent(text); transition,music_ok,want_cover=ed_caption(text)
     if i=='image':
-        p=re.sub(r'^.*?\b(?:صور[ةه]|image)\b\s*[:،]?\s*','',text,count=1,flags=re.I).strip()
-        if len(p)<3 or p==text: ed_say(chat,mid,'اكتب مثلاً «أنشئ صورة: مركب شراعي على النيل وقت الغروب».'); return
-        with ED_LOCK: full=len(c['photos'])>=ED_MAX
-        if full: ed_say(chat,mid,'الجلسة فيها ٦ صور. اعمل فيديو أو ابدأ جلسة جديدة عشان تضيف صور.'); return
-        img_handle(chat,uid,mid,text=p,editor_sid=c['id']); return
+        ed_say(chat,mid,IMG_DOWN); return
     if i=='music':
         if not re.search(r'اجرائي[هه]?|بالكود|procedural',ed_normal(text)):
             ed_say(chat,mid,MUS_UNAVAILABLE+' مثال: «أنشئ موسيقى إجرائية هادية».'); return
@@ -6470,7 +6423,7 @@ def ed_route(chat,uid,mid,text,c):
         if want_cover and not ps: ed_say(chat,mid,'ابعت صورة الغلاف الأول، أو اطلب الفيديو بموجة الصوت.'); return
         args=(chat,uid,mid,[],[],'cut',a,ps[-1] if want_cover else None,None)
     else:
-        if not ps: ed_say(chat,mid,'ابعت صورة واحدة على الأقل، أو اطلب توليد صورة الأول.'); return
+        if not ps: ed_say(chat,mid,'ابعت صورة واحدة على الأقل من جهازك الأول.'); return
         try: ds=ed_duration(text,len(ps))
         except ValueError as e: ed_say(chat,mid,str(e)); return
         bed=(a if re.search(r'الصوت|التسجيل|audio',ed_normal(text)) and a else bed) if music_ok else None
@@ -6821,9 +6774,8 @@ def on_cb(q):
     if d == "gmv":
         tg("sendMessage", chat_id=chat_id, text="ابعت رسالة صوتية هنا وهترد عليك بنفس لهجتك، أو اكتب رسالتك عادي."); return
     if d == "aii":
-        if not st(uid).get("chosen"):
-            tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
-        img_start(uid); tg("sendMessage", chat_id=chat_id, text=IMG_INTRO, reply_markup=img_kb()); return
+        img_stop(uid)
+        tg("sendMessage",chat_id=chat_id,text=IMG_DOWN,reply_markup=IMG_EDITOR_KB); return
     if d == "aid":
         if not ukey(uid, "g"):
             tg("sendMessage", chat_id=chat_id, text=AI_NOKEY, reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return

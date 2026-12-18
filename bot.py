@@ -2180,6 +2180,9 @@ def asset(kind, key, idx=0):
             elif str(_src).startswith("emb:"):
                 raw = _emb_file(_src[4:])
                 args = ["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB","-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","96k",out]
+            elif str(_src).startswith("brd:"):
+                raw = _brd_file(_src[4:])
+                args = ["ffmpeg","-v","error","-y","-i",raw,"-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","128k",out]
             elif str(_src).startswith("fmpack:"):
                 raw = _fm_file(_src[7:])
                 args = ["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB","-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","128k",out]
@@ -2196,7 +2199,7 @@ def asset(kind, key, idx=0):
                 else:
                     args = ["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB","-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","96k",out]
         subprocess.run(args, check=True, capture_output=True, timeout=180)
-        if not str(raw).startswith(_fxp_dir()):
+        if not str(raw).startswith(_fxp_dir()) and not str(raw).startswith(BRD_DIR):
             try: os.remove(raw)
             except Exception: pass
     return out
@@ -2880,6 +2883,87 @@ for _k,_v in FX.items():
     for _a in _v[1]:
         FXALIAS[_a.lower()]=_k; FXALIAS[_anorm(_a).lower()]=_k
 # ================= end v199s =================
+# ================= v200: bird & animal library (Wikimedia Commons, credited) =================
+_BRD_URL='https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/birds-d65e027e.zip'
+BRD_DIR=os.path.join(MC,'birdpack')
+_BRD_OK=[False]
+def _brd_prepare():
+    if _BRD_OK[0]: return True
+    os.makedirs(BRD_DIR,exist_ok=True)
+    _z=os.path.join(BRD_DIR,'birds.zip')
+    try:
+        if not (os.path.exists(_z) and os.path.getsize(_z)>1000): _fetch(_BRD_URL,_z)
+        import zipfile as _zf
+        with _zf.ZipFile(_z) as _zz: _zz.extractall(BRD_DIR)
+    except Exception as _e:
+        print('BRD_PACK_TRY',type(_e).__name__)
+    _BRD_OK[0]=os.path.isdir(os.path.join(BRD_DIR,'out'))
+    return _BRD_OK[0]
+def _brd_file(fn):
+    if not _brd_prepare(): raise RuntimeError("bird pack missing")
+    p=os.path.join(BRD_DIR,'out',fn)
+    if not os.path.exists(p): raise RuntimeError("bird file missing")
+    return p
+_BRD_SFX=[
+ ('brd_arnab','أرنب',['أرنب','rabbit'],'arnab.mp3',4.0,'CC BY-SA 3.0','أرنب — Fiver, der Hellseher — CC BY-SA 3.0 — ويكيميديا كومنز'),
+ ('brd_asad','أسد',['أسد','زئير الأسد','lion','roar'],'asad.mp3',4.0,'CC BY 4.0','أسد — Jonathan Growcott, Alex Lobora, Andrew Markham, Charlotte E. Searle, Johan Wahlström, Matthew Wijers, Benno I. Simmons — CC BY 4.0 — ويكيميديا كومنز'),
+ ('brd_asfour','عصفور',['عصفور','عصفور الدوري','عصفور بلدي','دوري','sparrow','عصافير','عصفورة'],'asfour.mp3',4.0,'CC BY-SA 4.0','عصفور — Jonathon Jongsma — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_baghbagha','بغبغاء',['بغبغاء','ببغاء','درة','parrot'],'baghbagha.mp3',4.0,'CC BY-SA 4.0','بغبغاء — Ganesh Mohan T — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_baqara','بقرة',['بقرة','خوار','cow','moo'],'baqara.mp3',2.19,'CC BY-SA 3.0','بقرة — Secretlondon — CC BY-SA 3.0 — ويكيميديا كومنز'),
+ ('brd_batreeq','بطريق',['بطريق','بنجوين','penguin'],'batreeq.mp3',4.0,'CC BY 4.0','بطريق — Unknown author Unknown author — CC BY 4.0 — ويكيميديا كومنز'),
+ ('brd_batta','بطة',['بطة','بط','بطة خضراء','duck','mallard'],'batta.mp3',4.0,'CC BY-SA 3.0','بطة — Jonathon Jongsma — CC BY-SA 3.0 — ويكيميديا كومنز'),
+ ('brd_birds_generic','طيور (عام)',['طيور','أصوات طيور','كورس طيور','زقزقة','birds','birdsong','dawn chorus'],'birds_generic.mp3',4.0,'CC BY-SA 4.0','طيور (عام) — Robert EA Harvey — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_booma','بومة',['بومة','بوم','أم قويق','owl'],'booma.mp3',4.0,'CC BY-SA 4.0','بومة — Joost van Bruggen — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_bulbul','بلبل',['بلبل','عندليب','nightingale'],'bulbul.mp3',4.0,'CC BY-SA 4.0','بلبل — Benoît Van Hecke — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_debb','دب',['دب','bear','growl'],'debb.mp3',4.0,'Public domain','دب — NPS & MSU Acoustic Atlas / Jennifer Jerrett — Public domain — ويكيميديا كومنز'),
+ ('brd_deek','ديك',['ديك','ديك بلدي','صياح الديك','rooster','cock','crowing','ديوك'],'deek.mp3',4.0,'CC BY-SA 4.0','ديك — Draceane — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_doba','ضبع',['ضبع','hyena'],'doba.mp3',4.0,'CC BY-SA 3.0','ضبع — Tom Snyder — CC BY-SA 3.0 — ويكيميديا كومنز'),
+ ('brd_dofda','ضفدع',['ضفدع','نقيق','frog','croak'],'dofda.mp3',4.0,'CC BY-SA 3.0','ضفدع — Gilles San Martin — CC BY-SA 3.0 — ويكيميديا كومنز'),
+ ('brd_erd','قرد',['قرد','سعدان','monkey'],'erd.mp3',4.0,'CC BY 4.0','قرد — Pawel Fedurek et al. — CC BY 4.0 — ويكيميديا كومنز'),
+ ('brd_ezz_iraqi','إوز عراقي',['إوز عراقي','إوز مصري','أوز عراقي','Egyptian goose'],'ezz_iraqi.mp3',4.0,'CC BY-SA 4.0','إوز عراقي — Kolmkolm — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_faar','فأر',['فأر','mouse','squeak'],'faar.mp3',4.0,'CC BY-SA 4.0','فأر — Yosef Ben Melamed — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_farkha','فرخة',['فرخة','دجاجة','دجاج','hen','chicken','clucking'],'farkha.mp3',4.0,'CC BY-SA 4.0','فرخة — Ganesh Mohan T — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_feel','فيل',['فيل','trumpet','elephant'],'feel.mp3',4.0,'CC0','فيل — Zagzav12 — CC0 — ويكيميديا كومنز'),
+ ('brd_forest_generic','غابة/حيوانات (عام)',['غابة','أصوات حيوانات','طبيعة','forest','jungle','ambience'],'forest_generic.mp3',4.0,'CC BY 4.0','غابة/حيوانات (عام) — Gravity Sound — CC BY 4.0 — ويكيميديا كومنز'),
+ ('brd_gamal','جمل',['جمل','ناقة','camel'],'gamal.mp3',4.0,'CC BY-SA 3.0','جمل — J.P Longre. S. Mercier. M.Harry. P. Louisons. C. Ferry. G. Muys. K. Lens. B. Picard. V. Sandrilli. H. Van Hoeven. L. Rodriguez. B. Couderc — CC BY-SA 3.0 — ويكيميديا كومنز'),
+ ('brd_gamous','جاموس',['جاموس','جاموسة','water buffalo','buffalo'],'gamous.mp3',4.0,'CC0','جاموس — Zagzav12 — CC0 — ويكيميديا كومنز'),
+ ('brd_garada','جرادة',['جرادة','جراد','locust','grasshopper'],'garada.mp3',4.0,'CC BY 3.0','جرادة — غير مذكور — CC BY 3.0 — ويكيميديا كومنز'),
+ ('brd_ghurab','غراب',['غراب','غراب أسود','زاغ','crow','raven'],'ghurab.mp3',4.0,'CC BY-SA 3.0','غراب — Harry Rutherford — CC BY-SA 3.0 — ويكيميديا كومنز'),
+ ('brd_hagal','حجل',['حجل','شكار','partridge'],'hagal.mp3',4.0,'CC BY-SA 4.0','حجل — Jochem Verweij — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_hamama','حمامة',['حمامة','حمام','يمامة','يمام','pigeon','dove'],'hamama.mp3',4.0,'CC BY-SA 4.0','حمامة — Marie-Lan Taÿ Pamart — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_homar','حمار',['حمار','نهيق','donkey','bray'],'homar.mp3',4.0,'CC0','حمار — felix-blume — CC0 — ويكيميديا كومنز'),
+ ('brd_hosan','حصان',['حصان','صهيل','horse','neigh','خيول'],'hosan.mp3',2.27,'Public domain','حصان — Hü . — Public domain — ويكيميديا كومنز'),
+ ('brd_hudhud','هدهد',['هدهد','hoopoe'],'hudhud.mp3',4.0,'CC BY-SA 4.0','هدهد — Alexander Kurthy — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_kalb','كلب',['كلب','نباح','dog','bark','كلاب'],'kalb.mp3',4.0,'CC BY-SA 4.0','كلب — User:Dr. Nono YesMaybe — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_kanari','كناري',['كناري','طائر الكناري','canary'],'kanari.mp3',4.0,'CC BY-SA 3.0','كناري — Beeld en Geluid — CC BY-SA 3.0 — ويكيميديا كومنز'),
+ ('brd_karawan','كروان',['كروان','كروان الحصاد','stone-curlew','curlew'],'karawan.mp3',4.0,'CC BY-SA 4.0','كروان — JMK — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_kattket','كتكت',['كتكت','زقزاق','أبو الزق','spur-winged lapwing','lapwing'],'kattket.mp3',4.01,'CC BY 4.0','كتكت — غير مذكور — CC BY 4.0 — ويكيميديا كومنز'),
+ ('brd_khanzeer','خنزير بري',['خنزير بري','خنزير','حلوف','wild boar','boar','pig'],'khanzeer.mp3',4.0,'CC BY-SA 4.0','خنزير بري — GrWolf1129 — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_kharoof','خروف',['خروف','خروف','نعجة','مأمأة','sheep','bleat'],'kharoof.mp3',4.0,'Public domain','خروف — earthcalling — Public domain — ويكيميديا كومنز'),
+ ('brd_maez','ماعز',['ماعز','عنزة','goat','bleat'],'maez.mp3',4.0,'Public domain','ماعز — stephan — Public domain — ويكيميديا كومنز'),
+ ('brd_nahla','نحلة',['نحلة','نحل','طنين','bee','buzzing'],'nahla.mp3',4.0,'CC BY 3.0','نحلة — YleArkisto — CC BY 3.0 — ويكيميديا كومنز'),
+ ('brd_namir','نمر',['نمر','ببر','tiger'],'namir.mp3',4.0,'CC0','نمر — schots — CC0 — ويكيميديا كومنز'),
+ ('brd_naqqar','نقار خشب',['نقار خشب','نقار الخشب','woodpecker'],'naqqar.mp3',4.0,'CC BY-SA 4.0','نقار خشب — Hannu Varkki — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_nesr','نسر',['نسر','عقاب','vulture','eagle'],'nesr.mp3',4.0,'CC BY-SA 4.0','نسر — Thomas SIGNEAU — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_noors','نورس',['نورس','gull','seagull'],'noors.mp3',4.0,'CC BY-SA 4.0','نورس — Joost van Bruggen — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_qitta','قطة',['قطة','قط','مواء','cat','meow','قطط'],'qitta.mp3',4.0,'CC BY-SA 3.0','قطة — Barvinok — CC BY-SA 3.0 — ويكيميديا كومنز'),
+ ('brd_samman','سمان',['سمان','سمانة','quail'],'samman.mp3',4.0,'CC BY-SA 4.0','سمان — Benoît Van Hecke — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_saqr','صقر',['صقر','شاهين','falcon','hawk'],'saqr.mp3',4.0,'CC BY-SA 4.0','صقر — Sternanita3 — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_sengab','سنجاب',['سنجاب','squirrel'],'sengab.mp3',4.0,'CC BY-SA 4.0','سنجاب — Ganesh Mohan T — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_sonono','سنونو',['سنونو','خطاف','swallow'],'sonono.mp3',4.0,'CC BY-SA 4.0','سنونو — Borja Marcos — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_soos','صوص',['صوص','كتكوت','فرخ دجاج','chick','chicken'],'soos.mp3',4.01,'CC BY-SA 4.0','صوص — Ready Street — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_sorsor','صرصور',['صرصور','صرصار','cockroach'],'sorsor.mp3',4.0,'CC BY-SA 3.0','صرصور — Grinkod — CC BY-SA 3.0 — ويكيميديا كومنز'),
+ ('brd_talab','ثعلب',['ثعلب','fox'],'talab.mp3',4.0,'CC BY-SA 4.0','ثعلب — Alexander Kurthy — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_tawous','طاووس',['طاووس','طاوس','peacock'],'tawous.mp3',4.0,'CC BY-SA 4.0','طاووس — Pamela Rasmussen — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_theeb','ذئب',['ذئب','ذيب','عواء الذئب','wolf','howl','ذئاب'],'theeb.mp3',4.0,'Public domain','ذئب — غير مذكور — Public domain — ويكيميديا كومنز'),
+ ('brd_thoban','ثعبان',['ثعبان','حية','فحيح','snake','hiss'],'thoban.mp3',2.06,'CC0','ثعبان — Gasybeaugosse2020 — CC0 — ويكيميديا كومنز'),
+ ('brd_wazza','وزة',['وزة','إوز','وز','إوزة','goose'],'wazza.mp3',4.0,'CC BY-SA 4.0','وزة — Joost van Bruggen — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_zurzour','زرزور',['زرزور','starling'],'zurzour.mp3',4.0,'CC BY-SA 4.0','زرزور — Jochem verweij — CC BY-SA 4.0 — ويكيميديا كومنز'),
+]
+for _bid,_bt,_bw,_bf,_bd,_bl,_bc in _BRD_SFX:
+    FX[_bid]=[_bt,_bw,'brd:'+_bf,_bl,max(0.4,min(_bd,6.0)),1.0,_bt,_bc]
+_AFX_STEMS[0:0]=[(_b[0],_b[2]) for _b in _BRD_SFX]
+# ================= end v200 =================
 
 def _v68_build():
     out = []
@@ -3655,6 +3739,7 @@ CREDITS_TEXT = ("مصادر الموسيقى والمؤثرات\n"
 
  "موسيقى Kevin MacLeod (incompetech.com) برخصة CC BY 4.0 (creativecommons.org/licenses/by/4.0)\n"
  "موسيقى ومؤثرات من OpenGameArt برخصة CC0، ومن SoundBible برخصة CC BY 3.0 أو Public Domain\n"
+ "أصوات الطيور والحيوانات (54) من ويكيميديا كومنز برخص CC BY-SA 3.0/4.0 وCC BY 4.0 — روابط كل ملف في credits.txt جوه حزمة المكتبة\n"
  + "\n".join(f"• {x[2]} - {x[3]}" for v in TRACKS.values() for x in v)
  + "\n" + "\n".join(f"• {v[6]} - {v[7]}" for k, v in FX.items() if k not in FX_VARIANTS)
  + "\n" + "\n".join(f"• {x[2]} - {x[3]}" for vv in FX_VARIANTS.values() for x in vv))
@@ -6660,6 +6745,12 @@ def ed_text_filter(spec, w, h, dur):
 ED_VOICE_FX={
  'طفل':'asetrate=48000*1.38,aresample=48000,atempo=0.7246',
  'رجل غليظ':'asetrate=48000*0.80,aresample=48000,atempo=1.2500',
+ 'تخين':'asetrate=48000*0.80,aresample=48000,atempo=1.2500',
+ 'صوت تخين':'asetrate=48000*0.80,aresample=48000,atempo=1.2500',
+ 'رجولي':'asetrate=48000*0.80,aresample=48000,atempo=1.2500',
+ 'صوت رجولي':'asetrate=48000*0.80,aresample=48000,atempo=1.2500',
+ 'رفيع':'asetrate=48000*1.16,aresample=48000,atempo=0.8621',
+ 'صوت رفيع':'asetrate=48000*1.16,aresample=48000,atempo=0.8621',
  'راجل غليظ':'asetrate=48000*0.80,aresample=48000,atempo=1.2500',
  'امرأة':'asetrate=48000*1.16,aresample=48000,atempo=0.8621',
  'ست':'asetrate=48000*1.16,aresample=48000,atempo=0.8621',
@@ -6819,10 +6910,11 @@ def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,di
             _last='[v%d]'%_i
         _vout=_last
     chains=[]; labels=[]
-    if music or paths:
+    _vfx=(overlay or {}).get('voice')
+    if music or paths or _vfx:
         a+=['-f','ffmetadata','-i',ch]; chidx=idx; idx+=1
-        _vfx=(overlay or {}).get('voice')
-        _vchain=('[0:a:0]aformat=sample_rates=48000:channel_layouts=stereo'+(','+_vfx if _vfx else '')+',volume=%.2f,apad,asplit=2[voice][sc]')%(0.0 if (_vfx=='volume=0') else 0.90)
+        _vg=0.0 if _vfx=='volume=0' else (0.45 if (_vfx and not music and not paths) else 0.90)
+        _vchain=('[0:a:0]aformat=sample_rates=48000:channel_layouts=stereo'+(','+_vfx if _vfx else '')+',volume=%.2f,apad,asplit=2[voice][sc]')%_vg
         chains.append(_vchain)
         if music:
             chains.append(('[%d:a:0]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.13,'

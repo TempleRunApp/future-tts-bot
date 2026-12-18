@@ -2170,7 +2170,10 @@ def asset(kind, key, idx=0):
         else:
             _vv = FX_VARIANTS.get(key)
             _src = _vv[idx % len(_vv)][0] if _vv else FX[key][2]
-            if str(_src).startswith("donia:"):
+            if str(_src).startswith("carpack:"):
+                _name=_src[8:]; raw=_car_asset_to(_name,raw)
+                args=["ffmpeg","-v","error","-y","-i",raw,"-t",str(_CAR_FX_LEN[_name]),"-ac","2","-ar","44100","-b:a","128k",out]
+            elif str(_src).startswith("donia:"):
                 raw = _donia_file(_src[6:])
                 if not raw: raise RuntimeError("donia missing")
                 args = ["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB","-t",str(FX[key][4]),"-ac","2","-ar","44100","-b:a","128k",out]
@@ -2391,6 +2394,42 @@ _AFX_STEMS.append(("cardoor", ["باب عربية", "باب العربية", "ب
 _AFX_STEMS.append(("cardoorclose", ["قفل باب العربية", "قفل باب السيارة", "قفل باب عربية"]))
 
 
+
+
+# Approved car engine and brake archive.
+_CAR_FX_HASH='f53d013f13a2e1f2bc685bd02cf9b1d9f94d771419682f7987bac91b148162a3'
+_CAR_FX_URL=_A_CAR+'car-fx-v1.zip'
+_CAR_FX_LEN={'engine_ferrari_812.mp3': 17.5, 'engine_ferrari_roma.mp3': 16.8, 'engine_laferrari.mp3': 16.7, 'engine_espada.mp3': 15.9, 'brake_skid_1.mp3': 2.4, 'brake_skid_2.mp3': 2.8, 'brake_skid_3.mp3': 1.6}
+_CAR_FX_BYTES={'engine_ferrari_812.mp3': 280912, 'engine_ferrari_roma.mp3': 270045, 'engine_laferrari.mp3': 268373, 'engine_espada.mp3': 255417, 'brake_skid_1.mp3': 39332, 'brake_skid_2.mp3': 46019, 'brake_skid_3.mp3': 26793}
+def _car_asset_to(name,raw):
+    import zipfile
+    expected=_CAR_FX_BYTES.get(name)
+    if not expected: raise ValueError('unknown car effect')
+    archive=os.path.join(MC,'car-fx-v1.zip')
+    if not os.path.exists(archive):
+        with urllib.request.urlopen(_CAR_FX_URL,timeout=20) as r: payload=r.read(1_500_000)
+        if hashlib.sha256(payload).hexdigest()!=_CAR_FX_HASH: raise ValueError('car archive integrity')
+        tmp=archive+'.tmp'
+        with open(tmp,'wb') as f: f.write(payload)
+        os.replace(tmp,archive)
+    with zipfile.ZipFile(archive) as z:
+        if z.getinfo(name).file_size!=expected: raise ValueError('car source size')
+        with z.open(name) as src, open(raw,'wb') as dst: shutil.copyfileobj(src,dst,65536)
+    return raw
+FX['engine812'] = ['موتور فيراري 812', ['فيراري 812', 'فيراري ٨١٢', 'فيراري سوبرفاست', 'Ferrari 812', '812 Superfast'], 'carpack:engine_ferrari_812.mp3', 'https://commons.wikimedia.org/wiki/File:Ferrari_812_Superfast_-_engine_and_exhaust_sound_(YouTube_UbQ5e4z5WXc).opus', 17.5, 0.82, 'موتور فيراري 812', 'Hungarian Supercar Spotters, CC BY 3.0']
+_AFX_STEMS.append(('engine812',['فيراري 812', 'فيراري ٨١٢', 'فيراري سوبرفاست', 'Ferrari 812', '812 Superfast']))
+FX['engineroma'] = ['موتور فيراري روما', ['فيراري روما', 'Ferrari Roma'], 'carpack:engine_ferrari_roma.mp3', 'https://commons.wikimedia.org/wiki/File:Ferrari_Roma_-_engine_and_exhaust_sound_(YouTube_Rs9bRm4e3YE).opus', 16.8, 0.82, 'موتور فيراري روما', 'Hungarian Supercar Spotters, CC BY 3.0']
+_AFX_STEMS.append(('engineroma',['فيراري روما', 'Ferrari Roma']))
+FX['enginela'] = ['موتور لافيراري', ['لافيراري', 'لا فيراري', 'فيراري لافيراري', 'LaFerrari'], 'carpack:engine_laferrari.mp3', 'https://commons.wikimedia.org/wiki/File:Ferrari_LaFerrari_-_engine_and_exhaust_sound_(YouTube_miX50gTQndk).opus', 16.7, 0.82, 'موتور لافيراري', 'Erwin Lindsen, CC BY 3.0']
+_AFX_STEMS.append(('enginela',['لافيراري', 'لا فيراري', 'فيراري لافيراري', 'LaFerrari']))
+FX['engineespada'] = ['موتور لامبورجيني إسبادا', ['لامبورجيني', 'لامبورغيني', 'لامبورجيني إسبادا', 'لامبورغيني إسبادا', 'إسبادا', 'Lamborghini Espada'], 'carpack:engine_espada.mp3', 'https://commons.wikimedia.org/wiki/File:Lamborghini_Espada_-_engine_and_exhaust_sound_(YouTube_3D3ryefwttM).opus', 15.9, 0.82, 'موتور لامبورجيني إسبادا', 'NICKATION, CC BY 3.0']
+_AFX_STEMS.append(('engineespada',['لامبورجيني', 'لامبورغيني', 'لامبورجيني إسبادا', 'لامبورغيني إسبادا', 'إسبادا', 'Lamborghini Espada']))
+FX['carengine'] = ['تشغيل موتور عربية', ['تشغيل موتور عربية', 'تشغيل موتور العربية', 'موتور عربية', 'موتور العربية', 'دوران موتور', 'عربية بتتحرك', 'العربية بتتحرك', 'تشغيل محرك عربية', 'محرك سيارة', 'car engine start'], 'carpack:engine_ferrari_812.mp3', 'https://commons.wikimedia.org/wiki/File:Ferrari_812_Superfast_-_engine_and_exhaust_sound_(YouTube_UbQ5e4z5WXc).opus', 17.5, 0.82, 'تشغيل موتور عربية', 'Hungarian Supercar Spotters, CC BY 3.0']
+FX_VARIANTS['carengine'] = [('carpack:engine_ferrari_812.mp3', 'https://commons.wikimedia.org/wiki/File:Ferrari_812_Superfast_-_engine_and_exhaust_sound_(YouTube_UbQ5e4z5WXc).opus', 'تشغيل موتور عربية (engine_ferrari_812.mp3)', 'Hungarian Supercar Spotters, CC BY 3.0'), ('carpack:engine_ferrari_roma.mp3', 'https://commons.wikimedia.org/wiki/File:Ferrari_Roma_-_engine_and_exhaust_sound_(YouTube_Rs9bRm4e3YE).opus', 'تشغيل موتور عربية (engine_ferrari_roma.mp3)', 'Hungarian Supercar Spotters, CC BY 3.0'), ('carpack:engine_laferrari.mp3', 'https://commons.wikimedia.org/wiki/File:Ferrari_LaFerrari_-_engine_and_exhaust_sound_(YouTube_miX50gTQndk).opus', 'تشغيل موتور عربية (engine_laferrari.mp3)', 'Erwin Lindsen, CC BY 3.0'), ('carpack:engine_espada.mp3', 'https://commons.wikimedia.org/wiki/File:Lamborghini_Espada_-_engine_and_exhaust_sound_(YouTube_3D3ryefwttM).opus', 'تشغيل موتور عربية (engine_espada.mp3)', 'NICKATION, CC BY 3.0')]
+_AFX_STEMS.append(('carengine',['تشغيل موتور عربية', 'تشغيل موتور العربية', 'موتور عربية', 'موتور العربية', 'دوران موتور', 'عربية بتتحرك', 'العربية بتتحرك', 'تشغيل محرك عربية', 'محرك سيارة', 'car engine start']))
+FX['carbrake'] = ['فرامل عربية', ['فرملة', 'فرامل', 'فرملة عربية', 'صرير فرامل', 'صرير الفرامل', 'تزحيط كاوتش', 'فرملة يد', 'انطلاق بعجل', 'فرملة قوية', 'tire skid', 'brake squeal'], 'carpack:brake_skid_1.mp3', 'https://freesound.org/people/audible-edge/sounds/71741/', 2.8, 0.82, 'فرامل عربية', 'audible-edge, CC0 1.0']
+FX_VARIANTS['carbrake'] = [('carpack:brake_skid_1.mp3', 'https://freesound.org/people/audible-edge/sounds/71741/', 'فرامل عربية (brake_skid_1.mp3)', 'audible-edge, CC0 1.0'), ('carpack:brake_skid_2.mp3', 'https://freesound.org/people/therisingorder/sounds/271337/', 'فرامل عربية (brake_skid_2.mp3)', 'therisingorder, CC0 1.0'), ('carpack:brake_skid_3.mp3', 'https://freesound.org/people/egomassive/sounds/536769/', 'فرامل عربية (brake_skid_3.mp3)', 'egomassive, CC0 1.0')]
+_AFX_STEMS.append(('carbrake',['فرملة', 'فرامل', 'فرملة عربية', 'صرير فرامل', 'صرير الفرامل', 'تزحيط كاوتش', 'فرملة يد', 'انطلاق بعجل', 'فرملة قوية', 'tire skid', 'brake squeal']))
 
 # ================= v198u: community archive (lazy zip extract) =================
 _DONIA_URL = "https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/assets/telegram-donia-effects-183fdc73.zip"
@@ -2713,6 +2752,9 @@ def _v68_hits(ns, mood=None):
         if k == "dog" and ns[s:e] in ("جروا", "جروو", "بيجروا", "هيجروا"): continue  # v128: "جروا" (they ran) is not a puppy bark
         if k == "wolf" and _re.search(r"مش\s+$", ns[max(0, s - 8):s]): continue  # v128: "مش عواء" is negation
         res.append((s, e, k))
+    _named_cars={"engine812","engineroma","enginela","engineespada"}
+    if any(h[2] in _named_cars for h in res):
+        res=[h for h in res if h[2]!="carengine"]
     res = [h for h in res if _v72_ok(ns, h[0], h[1], h[2])]  # v74: every named sound lands in any section; negation never does
     return res
 def auto_fx_parts(text, maxn=400, mood=None):
@@ -3422,6 +3464,9 @@ def music_kb():
     return {"inline_keyboard": kb_rows(its, 2) + [[{"text": "تلقائي حسب النص", "callback_data": "mu:auto"}], [{"text": "بدون موسيقى", "callback_data": "mu:none"}]]}
 EFFECTS_TEXT = ("المؤثرات الصوتية\n\nاكتب اسم المؤثر بين قوسين مربعين في النص، وهو بيتحط بعد الكلام اللي قبله (أو قبل الكلام لو كتبته أول السطر). مثال:\nالراوي: دخل أحمد البيت [باب]\n\nالمؤثرات المتاحة:\n" + "\n".join("• [" + v[0] + "] أو [" + v[1][-1] + "]" for v in FX.values()) + "\n\nأي وسم مش معروف بيتشال ومش بيتقري. شغال مع الوضع العادي ووضع الحوار.")
 CREDITS_TEXT = ("مصادر الموسيقى والمؤثرات\n"
+                'أصوات مواتير من ويكيميديا كومنز، ترخيص CC BY 3.0: Ferrari 812 وFerrari Roma — Hungarian Supercar Spotters؛ Ferrari LaFerrari — Erwin Lindsen؛ Lamborghini Espada — NICKATION. تم قص المقاطع ودمجها.\n'
+                'https://creativecommons.org/licenses/by/3.0/\n'
+
  "موسيقى Kevin MacLeod (incompetech.com) برخصة CC BY 4.0 (creativecommons.org/licenses/by/4.0)\n"
  "موسيقى ومؤثرات من OpenGameArt برخصة CC0، ومن SoundBible برخصة CC BY 3.0 أو Public Domain\n"
  + "\n".join(f"• {x[2]} - {x[3]}" for v in TRACKS.values() for x in v)
@@ -4119,8 +4164,11 @@ def flux_image(prompt):
                 return data,None
             return None,'not_image'
     except urllib.error.HTTPError as e:
-        print('FLUX_HTTP',e.code)
-        return None,'limit' if e.code==429 else 'down'
+        try: reason=json.loads(e.read(512)).get('error')
+        except Exception: reason=None
+        if reason not in ('unauthorized','not_ready','no_jpeg','no_image','generation_unavailable','quota'): reason='upstream'
+        print('FLUX_HTTP',e.code,reason)
+        return None,('limit' if e.code==429 else 'http_'+str(e.code)+'_'+reason)
     except Exception as e:
         print('FLUX_ERR',type(e).__name__); return None,'down'
 
@@ -7425,7 +7473,12 @@ class H(BaseHTTPRequestHandler):
             _fk = (_up3.parse_qs(_up3.urlparse(self.path).query).get("k") or [""])[0]
             _o4 = {"k": _fk, "in_fx": _fk in FX, "in_univ": _fk in FX_UNIVERSAL}
             try:
-                _p4 = asset("x", _fk, 0)
+                _count=max(1,len(FX_VARIANTS.get(_fk) or []))
+                _idx=int((_up3.parse_qs(_up3.urlparse(self.path).query).get('idx') or ['0'])[0])
+                if _idx<0 or _idx>=_count: raise ValueError('variant index out of range')
+                _p4 = asset("x", _fk, _idx)
+                _o4['variant_count']=_count
+                _o4['idx']=_idx
                 _o4["path"] = _p4; _o4["bytes"] = os.path.getsize(_p4)
                 try: _o4["dur"] = round(_fx_len(_p4), 2)
                 except Exception: _o4["dur"] = None
@@ -7516,7 +7569,7 @@ class H(BaseHTTPRequestHandler):
             print("LIVE_WS_ERR", str(e)[:160])
 
     def do_POST(self):
-        if self.path in ("/editor-smoke/image","/editor-smoke/montage"):
+        if self.path == "/editor-smoke/image":
             ed_smoke(self); return
         n = int(self.headers.get("Content-Length",0)); body = self.rfile.read(n)
         if self.path.startswith("/stats"):

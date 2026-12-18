@@ -7589,6 +7589,7 @@ def ev_transcribe(uid,mp3,dur):
     raise RuntimeError('transcribe failed: '+','.join(errs))
 
 EV_LAST={}
+SELFTEST_STATE={'state':'idle'}
 SELFTEST_TEXT=("في أول الصبح فتحت الشباك وسمعت عصافير بتغني على الشجرة. بعد شوية سمعت كلب بينبح في الشارع. "
  "وقفت أسمع المطر وهو بينزل على السطح. القطة كانت قاعدة جنب الباب وبتنادي. جاءت البقرة بتخوار من آخر الشارع. "
  "في نص الحكاية سمعنا جرس المدرسة. الهوا كان بيضرب الشباك وبيعمل صوت. رجعت البيت تاني وسمعت عصافير تاني عند البلكونة. "
@@ -7602,6 +7603,7 @@ SELFTEST_TEXT=("في أول الصبح فتحت الشباك وسمعت عصاف
 def selftest_run(chat,uid,mid):
     """Owner-only: build a ~75 s test video inside the server and run it through the
     real editor path (ev_job), then report what the delivered file actually measures."""
+    SELFTEST_STATE['state']='running'
     try:
         keys=ukey(uid,'g')
         if not keys:
@@ -7653,6 +7655,8 @@ def selftest_run(chat,uid,mid):
         print('SELFTEST_ERR',type(e).__name__,str(e)[:120])
         try: ed_say(chat,mid,'الاختبار ما كملش (%s).'%type(e).__name__)
         except Exception: pass
+    finally:
+        SELFTEST_STATE['state']='done'
 
 def ev_job(chat,uid,mid,media,text,sid,bed_only=False,src_path=None):
     try:
@@ -7721,7 +7725,9 @@ def ev_job(chat,uid,mid,media,text,sid,bed_only=False,src_path=None):
                 EV_LAST['out_dur']=float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',out],
                                                         capture_output=True,text=True,timeout=20).stdout.strip() or 0)
                 EV_LAST['pauses']=_ev_pauses(out)
+                EV_LAST['bytes']=os.path.getsize(out)
             except Exception: pass
+            if not chat: return
             caption='ضفت موسيقى من غير قص. الصوت الأصلي محفوظ لو موجود.' if bed_only else 'الفيديو بعد التقسيم على الكلام. الصوت الأصلي محفوظ.'
             result=vd_send_file(chat,out,'video',caption,mid,stream_only=True)
             if not result.get('ok'):
@@ -8723,6 +8729,25 @@ class H(BaseHTTPRequestHandler):
             _obm = json.dumps(_st, ensure_ascii=False).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(_obm))); self.end_headers(); self.wfile.write(_obm); return
+        if self.path.startswith("/selftest"):
+            import hashlib as _hs, urllib.parse as _us
+            _ks = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hs.sha256(_ks.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            _qp = _us.parse_qs(_us.urlparse(self.path).query)
+            if self.path.startswith("/selftestrun"):
+                _u = (_qp.get("uid") or ["8463580906"])[0]
+                try: _uid = int(_u)
+                except Exception: _uid = 8463580906
+                if SELFTEST_STATE.get('state')=='running':
+                    _ob = json.dumps({"started": False, "reason": "running"}, ensure_ascii=False).encode()
+                else:
+                    threading.Thread(target=selftest_run, args=(0, _uid, 0), daemon=True).start()
+                    _ob = json.dumps({"started": True, "uid": _uid}, ensure_ascii=False).encode()
+            else:
+                _ob = json.dumps({"state": SELFTEST_STATE.get('state'), "last": EV_LAST}, ensure_ascii=False, default=str).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
         if self.path.startswith("/fxtest"):
             import hashlib as _hf3, urllib.parse as _up3
             _kf3 = self.headers.get("X-Batch-Key", "") or ""

@@ -2803,18 +2803,18 @@ _FM_SFX=[
  ('fm_nasheed_4', 'نشيد قصير 4', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_4.mp3', 17.9),
  ('fm_nasheed_5', 'نشيد قصير 5', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_5.mp3', 37.0),
  ('fm_nasheed_6', 'نشيد قصير 6', ['إسلامي', 'نشيد', 'قصير'], 'sfx/nasheed_6.mp3', 16.4),
- ('fm_quran_1', 'قرآن قصير 1', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_1.mp3', 22.8),
- ('fm_quran_2', 'قرآن قصير 2', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_2.mp3', 39.0),
- ('fm_quran_3', 'قرآن قصير 3', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_3.mp3', 40.8),
- ('fm_quran_4', 'قرآن قصير 4', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_4.mp3', 19.0),
- ('fm_quran_5', 'قرآن قصير 5', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_5.mp3', 24.8),
- ('fm_quran_6', 'قرآن قصير 6', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_6.mp3', 29.8),
- ('fm_quran_7', 'قرآن قصير 7', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_7.mp3', 58.3),
- ('fm_quran_8', 'قرآن قصير 8', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_8.mp3', 12.8),
- ('fm_quran_9', 'قرآن قصير 9', ['قصيرة', 'قرآن', 'قصير', 'آية'], 'sfx/quran_9.mp3', 59.9),
- ('fm_quran_10', 'قرآن قصير 10', ['قصيرة', 'قرآن', 'قصير', 'آية', '10'], 'sfx/quran_10.mp3', 61.5),
- ('fm_quran_11', 'قرآن قصير 11', ['قصيرة', 'قرآن', 'قصير', 'آية', '11'], 'sfx/quran_11.mp3', 47.7),
- ('fm_quran_12', 'قرآن قصير 12', ['قصيرة', 'قرآن', 'قصير', 'آية', '12'], 'sfx/quran_12.mp3', 112.7),
+ ('fm_quran_1', 'قرآن قصير 1', ['قرآن', 'تلاوة'], 'sfx/quran_1.mp3', 22.8),
+ ('fm_quran_2', 'قرآن قصير 2', ['قرآن', 'تلاوة'], 'sfx/quran_2.mp3', 39.0),
+ ('fm_quran_3', 'قرآن قصير 3', ['قرآن', 'تلاوة'], 'sfx/quran_3.mp3', 40.8),
+ ('fm_quran_4', 'قرآن قصير 4', ['قرآن', 'تلاوة'], 'sfx/quran_4.mp3', 19.0),
+ ('fm_quran_5', 'قرآن قصير 5', ['قرآن', 'تلاوة'], 'sfx/quran_5.mp3', 24.8),
+ ('fm_quran_6', 'قرآن قصير 6', ['قرآن', 'تلاوة'], 'sfx/quran_6.mp3', 29.8),
+ ('fm_quran_7', 'قرآن قصير 7', ['قرآن', 'تلاوة'], 'sfx/quran_7.mp3', 58.3),
+ ('fm_quran_8', 'قرآن قصير 8', ['قرآن', 'تلاوة'], 'sfx/quran_8.mp3', 12.8),
+ ('fm_quran_9', 'قرآن قصير 9', ['قرآن', 'تلاوة'], 'sfx/quran_9.mp3', 59.9),
+ ('fm_quran_10', 'قرآن قصير 10', ['قرآن', 'تلاوة', '10'], 'sfx/quran_10.mp3', 61.5),
+ ('fm_quran_11', 'قرآن قصير 11', ['قرآن', 'تلاوة', '11'], 'sfx/quran_11.mp3', 47.7),
+ ('fm_quran_12', 'قرآن قصير 12', ['قرآن', 'تلاوة', '12'], 'sfx/quran_12.mp3', 112.7),
  ('fm_whoosh_1', 'ووش 1', ['انتقال', 'سريع', 'ووش'], 'sfx/whoosh_1.mp3', 6.0),
  ('fm_whoosh_2', 'ووش 2', ['انتقال', 'سريع', 'ووش'], 'sfx/whoosh_2.mp3', 4.1),
  ('fm_whoosh_3', 'ووش 3', ['انتقال', 'سريع', 'ووش'], 'sfx/whoosh_3.mp3', 10.2),
@@ -6343,7 +6343,7 @@ def ed_intent(text):
     n=ed_normal(text)
     make=bool(re.search(r'انش[ئي]|ولد|توليد|اعمل|صمم|generate|create',n))
     if re.search(r'(?:ضيف|اضف|حط|ركب).{0,22}موسيقي.{0,22}(?:بس|فقط|من غير قص|بدون قص)|(?:موسيقي بس|موسيقي فقط) (?:من غير|بدون) قص|^موسيقي بس$|music only',n): return 'bed'
-    if re.search(r'منتج[هة]?|مونتاج|مؤثرات حسب|قص.*حسب الكلام|قسم.*حسب الكلام|music only.*video',n) and (ed_is_own_video(n) or not re.search(r'صور|صوت لفيديو',n)): return 'edit'
+    if re.search(r'منتج[هة]?|مونتاج|مؤثرات حسب|حسب النص|حسب الكلام|قص.*حسب الكلام|قسم.*حسب الكلام|music only.*video',n) and (ed_is_own_video(n) or not re.search(r'صور|صوت لفيديو',n)): return 'edit'
     if make and re.search(r'\bصور[هة]?\b|\bimage\b',n) and not re.search(r'فيديو|video',n): return 'image'
     if make and re.search(r'موسيقي|موسيقى|موسيقا|music',n) and not re.search(r'فيديو|video',n): return 'music'
     if re.search(r'فيديو|video',n):
@@ -7023,11 +7023,20 @@ def ev_gemini(uid,mp3,dur):
     raise RuntimeError('gemini:'+','.join(errs))
 
 def ev_transcribe(uid,mp3,dur):
-    if ukey(uid,'g'):
+    errs=[]
+    for _i in range(2):
+        if not ukey(uid,'g'): break
         try: return ev_gemini(uid,mp3,dur)
-        except RuntimeError:
-            if not ukey(uid,'q'): raise
-    return tl_transcribe(uid,mp3,timestamps_only=True)
+        except Exception as _e:
+            errs.append('gemini%d:%s'%(_i+1,type(_e).__name__)); time.sleep(1.5)
+    if ukey(uid,'q'):
+        try: return tl_transcribe(uid,mp3,timestamps_only=True)
+        except Exception as _e: errs.append('groq:'+type(_e).__name__)
+    if ukey(uid,'g') and not any(e.startswith('gemini3') for e in errs):
+        try: return ev_gemini(uid,mp3,dur)
+        except Exception as _e: errs.append('gemini3:'+type(_e).__name__)
+    print('EV_TRANSCRIBE_FAIL', ','.join(errs) or 'no-key')
+    raise RuntimeError('transcribe failed: '+','.join(errs))
 
 def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
     try:
@@ -7047,10 +7056,13 @@ def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
                     if sig and float(sig[1])<=-55: raise EDNoSpeech('مسار الصوت صامت، مفيش كلام يتقص عليه.')
                 except subprocess.TimeoutExpired: pass
                 if not (ukey(uid,'g') or ukey(uid,'q')):
+                    print('EV_JOB_NOKEY')
                     ed_offer_bed(chat,uid,mid,sid,media,'عشان أقطّع حسب الكلام، لازم يكون فيه مفتاح Gemini أو Groq مسجّل مسبقًا.'); return
                 try:
                     with open(speech,'rb') as f: transcript,_,segs,engine=ev_transcribe(uid,f.read(),dur)
-                except RuntimeError: raise ValueError('ما قدرتش أفرّغ الكلام بالتوقيت. اتأكد من حصة مفتاح Gemini أو Groq المسجّل للبوت.') from None
+                except RuntimeError as _e:
+                    print('EV_JOB_TRANSCRIBE_FAIL',str(_e)[:120])
+                    raise ValueError('ما قدرتش أفرّغ الكلام بالتوقيت. اتأكد من حصة مفتاح Gemini أو Groq المسجّل للبوت.') from None
                 timeline=ev_timeline(segs,dur)
             _,with_music,_=ed_caption(text)
             with_music=bed_only or with_music
@@ -7105,8 +7117,10 @@ def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
             ed_say(chat,mid,'\n'.join(parts))
             if re.search(r'مقاطع منفصله|كل مقطع لوحد|zip',ed_normal(text)):
                 if not ev_zip_send(chat,mid,ev_zip(d,out,cuts)): ed_say(chat,mid,'الفيديو المركّب اتبعت، لكن ملف المقاطع المنفصلة ما اتبعتش.')
-    except EDNoSpeech as e: ed_offer_bed(chat,uid,mid,sid,media,str(e))
+    except EDNoSpeech as e:
+        print('EV_JOB_NOSPEECH',str(e)[:100]); ed_offer_bed(chat,uid,mid,sid,media,str(e))
     except EDDownloadError as e:
+        print('EV_JOB_DOWNLOAD_FAIL',str(e)[:100])
         ed_record_video_failure(chat,uid,sid,media,e)
         ed_say(chat,mid,'المونتاج متوقف عشان التنزيل فشل: '+str(e))
     except ValueError as e: ed_say(chat,mid,str(e))

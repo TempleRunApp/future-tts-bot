@@ -4094,7 +4094,7 @@ def ai_say(chat_id, uid, mid, reply):
     tg("sendMessage", chat_id=chat_id, text="ViSCO-Ai كمان مش متاح دلوقتي، دي إجابة جيمناي مكتوبة:\\n\\n" + reply, reply_to_message_id=mid)
 
 def ai_menu_kb():
-    return {"inline_keyboard":[[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى","callback_data":"aim"}],[{"text":"المحرر الذكي","callback_data":"ed:on"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"تعديل فيديو","callback_data":"avd"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
+    return {"inline_keyboard":[[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى بالذكاء الاصطناعي","callback_data":"aim"}],[{"text":"المحرر الذكي","callback_data":"ed:on"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"تعديل فيديو","callback_data":"avd"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
 def ai_stop_kb():
     return {"inline_keyboard":[[{"text":"تغيير صوت الدردشة","callback_data":"avm"}],[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}
 def ai_on(uid):
@@ -4282,6 +4282,7 @@ def img_handle(chat_id, uid, mid, text=None, voice=None, editor_sid=None):
 
 # ---- AI music generation: Google Lyria RealTime on the user's own Gemini key (free, experimental). ----
 MUS_TTL = 1800
+MUS_UNAVAILABLE = "توليد الموسيقى بالذكاء الاصطناعي مش متاح حاليًا. لسه مفيش مزوّد متحقق نقدر نربطه بمفتاح كل مستخدم من غير دفع افتراضي. ما تبعتش مفاتيح في الشات. في المحرر الذكي تقدر تستخدم مقطع ترفعه، أو تطلب موسيقى إجرائية معمولة بالكود."
 MUS_SECS = 30
 MUS_INTRO = ("توليد موسيقى جاهز. ابعت وصف الموسيقى اللي عايزها بنص أو برسالة صوتية، بالعربي أو بالإنجليزي، زي: موسيقى هادية بالبيانو، أو إيقاع حماسي لمشهد أكشن.\n"
              "هولدلك مقطع حوالي 30 ثانية، موسيقى بس من غير كلام، وبياخد من نص دقيقة لدقيقة.\n"
@@ -4450,37 +4451,8 @@ def mus_job(chat_id, uid, mid, prompt):
         MUS_PENDING.discard(uid)
 
 def mus_handle(chat_id, uid, mid, text=None, voice=None):
-    s = st(uid)
-    keys = ukey(uid, "g")
-    if not keys:
-        tg("sendMessage", chat_id=chat_id, text="توليد الموسيقى بيحتاج مفتاح Gemini المجاني بتاعك من /keys.", reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
-    prompt = text
-    if voice is not None:
-        if voice.get("duration", 0) > 90:
-            tg("sendMessage", chat_id=chat_id, text="الرسالة الصوتية طويلة، ابعت وصف أقل من دقيقة ونص.", reply_to_message_id=mid); return
-        try:
-            r = tg("getFile", file_id=voice["file_id"])
-            audio = urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/" + r["result"]["file_path"], timeout=40).read()
-            mime = voice.get("mime_type") or "audio/ogg"
-            if mime in ("audio/x-opus+ogg", "audio/opus"): mime = "audio/ogg"
-        except Exception:
-            tg("sendMessage", chat_id=chat_id, text="ما قدرتش أنزل الرسالة الصوتية، ابعتها تاني.", reply_to_message_id=mid); return
-        tg("sendChatAction", chat_id=chat_id, action="typing")
-        try:
-            prompt, _r = ai_call(keys, [], audio=audio, mime=mime)
-        except RuntimeError as e:
-            if str(e) == "quota": tg("sendMessage", chat_id=chat_id, text=AI_QUOTA, reply_to_message_id=mid)
-            else: tg("sendMessage", chat_id=chat_id, text="ما قدرتش أفهم الرسالة الصوتية، جرب تاني أو اكتب الوصف.", reply_to_message_id=mid)
-            return
-    prompt = (prompt or "").strip()
-    if not prompt:
-        tg("sendMessage", chat_id=chat_id, text="ما فهمتش وصف الموسيقى، جرب تاني.", reply_to_message_id=mid); return
-    if uid in MUS_PENDING:
-        tg("sendMessage", chat_id=chat_id, text="لسه بولد موسيقتك اللي فاتت، استنى لما تخلص وبعدها ابعت التانية.", reply_to_message_id=mid); return
-    MUS_PENDING.add(uid)
-    s["aimus_at"] = time.time(); save()
-    tg("sendMessage", chat_id=chat_id, text="استلمت الوصف، بولد مقطع موسيقى حوالي 30 ثانية. هياخد من نص دقيقة لدقيقة.", reply_to_message_id=mid)
-    threading.Thread(target=mus_job, args=(chat_id, uid, mid, prompt[:600]), daemon=True).start()
+    mus_stop(uid)
+    tg("sendMessage",chat_id=chat_id,text=MUS_UNAVAILABLE,reply_to_message_id=mid,reply_markup=ai_menu_kb())
 
 
 # ---- AI image + video description (Gemini vision on the user's own key; free). ----
@@ -6060,7 +6032,7 @@ ED_MAX = 6
 ED_AUDIO_FORMATS = 'aac,aiff,amr,flac,matroska,webm,mov,m4a,mp4,3gp,3g2,mj2,mp3,ogg,wav,asf'
 ED_HELP = ('المحرر الذكي. ابعت صور وقل «حوّل الصور لفيديو، كل صورة ٣ ثواني، بانتقال تدريجي». '
            'ممكن تحدد مدد مختلفة، مثلاً «مدة كل صورة: ٢، ٤، ٣ ثواني»، أو تقول «انتقال مباشر».\n'
-           'اكتب «أنشئ صورة» وبعدها الوصف، أو «أنشئ موسيقى هادية» للموسيقى المؤقتة المصنوعة بالكود، مش بالذكاء الاصطناعي. '
+           'اكتب «أنشئ صورة» وبعدها الوصف، أو «أنشئ موسيقى إجرائية هادية» للموسيقى المصنوعة بالكود، مش بالذكاء الاصطناعي. '
            'ابعت مقطع صوتي وقل «حوّل الصوت لفيديو». الفيديو يطلع بموجة صوت، أو اطلب صورة ثابتة.\n'
            'ابعت فيديو وقل «منتجه حسب الكلام». الفيديو لحد دقيقة، والتفريغ بيستخدم مفتاح Gemini أو Groq لو مسجّل بالفعل.\n'
            'الحد: ٦ صور، ١٠ ميجا للملف، والصوت لحد ٩٠ ثانية. الملفات بتتحفظ مؤقتاً في الجلسة.')
@@ -6478,6 +6450,8 @@ def ed_route(chat,uid,mid,text,c):
         if full: ed_say(chat,mid,'الجلسة فيها ٦ صور. اعمل فيديو أو ابدأ جلسة جديدة عشان تضيف صور.'); return
         img_handle(chat,uid,mid,text=p,editor_sid=c['id']); return
     if i=='music':
+        if not re.search(r'اجرائي[هه]?|بالكود|procedural',ed_normal(text)):
+            ed_say(chat,mid,MUS_UNAVAILABLE+' مثال: «أنشئ موسيقى إجرائية هادية».'); return
         if not ED_SEM.acquire(blocking=False): ed_say(chat,mid,'المحرر مشغول دلوقتي. جرّب بعد شوية.'); return
         threading.Thread(target=ed_make_music,args=(chat,uid,mid,text,c['id']),daemon=True).start(); return
     if i=='edit':
@@ -6916,11 +6890,8 @@ def on_cb(q):
             tg("sendMessage", chat_id=chat_id, text=AI_NOKEY, reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
         ai_say(chat_id, uid, q["message"]["message_id"], _t[:1500]); return
     if d == "aim":
-        if not ukey(uid, "g"):
-            tg("sendMessage", chat_id=chat_id, text=AI_NOKEY, reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
-        if not st(uid).get("chosen"):
-            tg("sendMessage", chat_id=chat_id, text="الأول اختار اللغة والصوت:", reply_markup=lang_kb()); return
-        mus_start(uid); tg("sendMessage", chat_id=chat_id, text=MUS_INTRO, reply_markup=mus_kb()); return
+        mus_stop(uid)
+        tg("sendMessage", chat_id=chat_id, text=MUS_UNAVAILABLE, reply_markup=ai_menu_kb()); return
     if d == "aixm":
         mus_stop(uid); tg("sendMessage", chat_id=chat_id, text="تمام، قفلت توليد الموسيقى. أي نص هبعتهولك دلوقتي هحوله لصوت عادي."); return
     if d == "aixi":
@@ -7305,28 +7276,6 @@ def _live_key():
 
 LIVE_PAGE = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<meta name="theme-color" content="#0f1115">\n<title>Technology Future — دردشة مباشرة</title>\n<meta name="ver" content="v179">\n<style>\nbody{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0f1115;color:#f2f4f8;margin:0;padding:18px;text-align:center}\nbutton{font-size:22px;padding:20px 24px;border-radius:16px;border:0;margin:8px auto;width:92%;max-width:440px;color:#fff;display:block}\n#start{background:#2f7d32}#end{background:#8e2323}#vtoggle{background:#2b4b7d;font-size:18px;padding:14px}\n.vbtn{background:#1b2029;border:1px solid #38414f;font-size:17px;padding:13px;text-align:start}\n.vbtn[aria-pressed="true"]{background:#2f7d32;border-color:#35d06a}\n#vlist{max-height:52vh;overflow:auto;margin:0 auto;max-width:440px;border-radius:12px}\n.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}\n:focus-visible{outline:4px solid #ffd54f;outline-offset:3px}\n</style></head><body>\n<div id="state" class="sr" role="status" aria-live="assertive">جاهز. اضغط زر ابدأ المكالمة.</div>\n<button id="start" autofocus>ابدأ المكالمة</button>\n<button id="end">إنهاء المكالمة</button>\n<button id="vtoggle" type="button" aria-expanded="false" aria-controls="vlist">تغيير الصوت</button>\n<div id="vlist" role="group" aria-label="اختيار الصوت" hidden></div>\n<script>\nvar VOICES = [["Zephyr", "مشرق"], ["Puck", "حماسي"], ["Charon", "إخباري"], ["Kore", "حازم"], ["Fenrir", "متحمس"], ["Leda", "شبابي"], ["Orus", "حازم"], ["Aoede", "خفيف"], ["Callirrhoe", "مريح"], ["Autonoe", "مشرق"], ["Enceladus", "هامس"], ["Iapetus", "واضح"], ["Umbriel", "هادئ"], ["Algieba", "ناعم"], ["Despina", "ناعم"], ["Erinome", "واضح"], ["Algenib", "خشن"], ["Rasalgethi", "إخباري"], ["Laomedeia", "حماسي"], ["Achernar", "رقيق"], ["Alnilam", "حازم"], ["Schedar", "متزن"], ["Gacrux", "ناضج"], ["Pulcherrima", "مباشر"], ["Achird", "ودود"], ["Zubenelgenubi", "عفوي"], ["Vindemiatrix", "لطيف"], ["Sadachbia", "نشيط"], ["Sadaltager", "عالم"], ["Sulafat", "دافئ"]];\nvar ST=document.getElementById(\'state\'), B1=document.getElementById(\'start\'), B2=document.getElementById(\'end\'),\n    VL=document.getElementById(\'vlist\'), VT=document.getElementById(\'vtoggle\');\nvar ws=null, ac=null, mic=null, node=null, playQ=[], playing=false, cur=\'Kore\', gotBytes=0, chunks=0;\nwindow.__dbg={chunks:0,bytes:0,ac:\'none\',played:0,state:\'\',boot:0};\nfunction say(t){ ST.textContent=t; }\nfunction tone(f, at, d, v){ try{ var o=ac.createOscillator(), g=ac.createGain(); o.type=\'sine\';\n  o.frequency.setValueAtTime(f, ac.currentTime+at);\n  g.gain.setValueAtTime(0.0001, ac.currentTime+at);\n  g.gain.linearRampToValueAtTime(v, ac.currentTime+at+0.015);\n  g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime+at+d);\n  o.connect(g); g.connect(ac.destination); o.start(ac.currentTime+at); o.stop(ac.currentTime+at+d+0.05); }catch(e){} }\nfunction chimeStart(){ tone(784,0,0.18,0.5); tone(1175,0.17,0.30,0.5); }\nfunction chimeEnd(){ tone(659,0,0.18,0.45); tone(440,0.17,0.34,0.45); }\nfunction ensureAudio(){\n  if(!ac){ var AC=window.AudioContext||window.webkitAudioContext; ac=new AC(); }\n  var p=(ac.state===\'running\')?Promise.resolve():ac.resume();\n  return p.then(function(){ window.__dbg.ac=ac.state; return ac.state; }).catch(function(){ return ac.state; });\n}\nfunction vlabel(){ var v=VOICES.filter(function(x){return x[0]===cur;})[0]; VT.textContent=\'تغيير الصوت — \'+(v? v[0]+\' — \'+v[1] : cur); }\nfunction buildVoices(){\n  var saved = localStorage.getItem(\'livevoice\') || \'Kore\'; cur = saved; VL.innerHTML=\'\';\n  VOICES.forEach(function(v){\n    var b=document.createElement(\'button\'); b.className=\'vbtn\'; b.type=\'button\';\n    b.textContent=v[0]+\' — \'+v[1]; b.setAttribute(\'aria-pressed\', v[0]===saved?\'true\':\'false\');\n    b.onclick=function(){\n      cur=v[0]; localStorage.setItem(\'livevoice\', cur);\n      Array.prototype.forEach.call(VL.children, function(c){ c.setAttribute(\'aria-pressed\',\'false\'); });\n      b.setAttribute(\'aria-pressed\',\'true\');\n      say(\'الصوت اتغير لـ\'+v[0]);\n      VL.setAttribute(\'hidden\',\'\'); VT.setAttribute(\'aria-expanded\',\'false\'); vlabel();\n    };\n    VL.appendChild(b);\n  });\n}\nVT.onclick=function(){ var open=VL.hasAttribute(\'hidden\'); if(open){ VL.removeAttribute(\'hidden\'); } else { VL.setAttribute(\'hidden\',\'\'); } VT.setAttribute(\'aria-expanded\', open?\'true\':\'false\'); };\nfunction playChunk(b64){\n  var bin=atob(b64), n=bin.length>>1; if(!n) return;\n  var buf=new Int16Array(n);\n  for(var i=0;i<n;i++) buf[i]=(bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8))<<16>>16;\n  gotBytes+=bin.length; chunks++; window.__dbg.chunks=chunks; window.__dbg.bytes=gotBytes;\n  playQ.push(buf); if(!playing) pump();\n}\nfunction pump(){\n  if(!playQ.length){ playing=false; say(\'بيسمعك\'); return; }\n  playing=true; say(\'بيتكلم\');\n  var d=playQ.shift(), ab=ac.createBuffer(1,d.length,24000), ch=ab.getChannelData(0), i;\n  for(i=0;i<d.length;i++) ch[i]=d[i]/32768;\n  var src=ac.createBufferSource(); src.buffer=ab; src.connect(ac.destination);\n  src.onended=function(){ window.__dbg.played++; pump(); }; src.start();\n}\nfunction connect(){\n  return new Promise(function(resolve){\n    var tries=0;\n    (function attempt(){\n      tries++;\n      say(tries===1 ? \'بتصل بجيميني...\' : \'بستنى الاتصال...\');\n      var sock=new WebSocket((location.protocol===\'https:\'?\'wss://\':\'ws://\')+location.host+\'/live/ws?v=\'+encodeURIComponent(cur));\n      sock.binaryType=\'arraybuffer\';\n      var opened=false;\n      sock.onopen=function(){ opened=true; window.__dbg.boot=1; say(\'متصل، بستنى جيميني\'); };\n      sock.onmessage=function(ev){\n        var j; try{ j=JSON.parse(ev.data); }catch(e){ return; }\n        if(j.ready){ ws=sock; chimeStart(); say(\'متصل بجيميني. اتكلم عادي.\'); window.__dbg.state=\'ready\'; resolve(true); return; }\n        if(j.error){ say(\'فيه مشكلة في المكالمة.\'); return; }\n        if(j.interrupted){ playQ=[]; say(\'بيسمعك\'); }\n        if(j.parts&&j.parts.length) j.parts.forEach(playChunk);\n        if(j.turnComplete) say(\'بيسمعك\');\n      };\n      sock.onclose=function(){\n        if(ws===sock) ws=null;\n        if(!opened && tries<12){ setTimeout(attempt, 4000); return; }\n        chimeEnd(); say(\'المكالمة انتهت.\'); B1.disabled=false; resolve(false);\n      };\n      sock.onerror=function(){ try{ sock.close(); }catch(e){} };\n    })();\n  });\n}\nfunction start(){\n  if(B1.disabled) return;\n  B1.disabled=true; say(\'بجهز الصوت...\');\n  ensureAudio().then(function(state){\n    if(state!==\'running\'){ say(\'الصوت مقفول في المتصفح. اضغط الزر تاني.\'); B1.disabled=false; return; }\n    say(\'بفتح المايك...\');\n    return navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});\n  }).then(function(stream){\n    if(!stream) return;\n    mic=stream;\n    return connect().then(function(ok){\n      if(!ok || !ws){ B1.disabled=false; return; }\n      var src=ac.createMediaStreamSource(mic), mute=ac.createGain(); mute.gain.value=0;\n      node=ac.createScriptProcessor(4096,1,1);\n      var rs=ac.sampleRate;\n      node.onaudioprocess=function(e){\n        if(!ws || ws.readyState!==1) return;\n        var f=e.inputBuffer.getChannelData(0), n=Math.floor(f.length*16000/rs), out=new Int16Array(n), i;\n        for(i=0;i<n;i++){ var s=f[Math.floor(i*rs/16000)]||0; out[i]=Math.max(-1,Math.min(1,s))*32767; }\n        try{ ws.send(out.buffer); }catch(err){}\n      };\n      src.connect(node); node.connect(mute); mute.connect(ac.destination);\n      try{ localStorage.setItem(\'liveautostart\',\'1\'); }catch(e){}\n    });\n  }).catch(function(){ say(\'مش قادر أفتح المايك. لازم تسمح للموقع بالمايك.\'); B1.disabled=false; });\n}\nfunction stopMic(){ try{ if(mic) mic.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} try{ if(node) node.disconnect(); }catch(e){} }\nfunction end(){ chimeEnd(); try{ if(ws) ws.close(); }catch(e){} ws=null; stopMic(); playQ=[]; playing=false; say(\'المكالمة انتهت.\'); B1.disabled=false; }\nB1.onclick=start; B2.onclick=end;\ndocument.addEventListener(\'visibilitychange\', function(){ if(!document.hidden && ac && ac.state!==\'running\'){ try{ ac.resume(); }catch(e){} } });\nbuildVoices(); vlabel();\nfunction permState(){\n  try{\n    if(!navigator.permissions || !navigator.permissions.query) return Promise.resolve(\'unknown\');\n    return navigator.permissions.query({name:\'microphone\'}).then(function(p){ return p.state; }).catch(function(){ return \'unknown\'; });\n  }catch(e){ return Promise.resolve(\'unknown\'); }\n}\nfunction armGesture(){\n  var once=function(){ document.removeEventListener(\'pointerdown\', once); document.removeEventListener(\'keydown\', once);\n    ensureAudio().then(function(){ if(!B1.disabled) start(); }); };\n  document.addEventListener(\'pointerdown\', once); document.addEventListener(\'keydown\', once);\n}\npermState().then(function(st){\n  window.__dbg.perm = st;\n  if(st === \'denied\'){ say(\'المايك ممنوع في المتصفح. لازم تسمح للموقع بالمايك من إعدادات المتصفح.\'); return; }\n  if(st === \'granted\' && localStorage.getItem(\'liveautostart\') === \'1\'){\n    say(\'ببدأ المكالمة...\');\n    ensureAudio().then(function(s){\n      if(s === \'running\'){ start(); }\n      else { say(\'المس الشاشة لبدء المكالمة.\'); armGesture(); }\n    });\n    return;\n  }\n  say(\'جاهز. اضغط زر ابدأ المكالمة.\');\n});\n</script></body></html>'
 
-_IMG_SMOKE_LOCK=threading.Lock()
-_IMG_SMOKE_DONE=False
-def img_smoke(h):
-    global _IMG_SMOKE_DONE
-    from hmac import compare_digest
-    def send(code,b,ct):
-        h.send_response(code); h.send_header('Content-Type',ct); h.send_header('Content-Length',str(len(b))); h.send_header('Cache-Control','no-store'); h.end_headers(); h.wfile.write(b)
-    token=h.headers.get('X-Batch-Key','')
-    if not BATCH_KEY_SHA or not compare_digest(hashlib.sha256(token.encode()).hexdigest(),BATCH_KEY_SHA):
-        send(401,b'{"error":"unauthorized"}','application/json'); return
-    if h.headers.get('Content-Length','0')!='0':
-        send(400,b'{"error":"no_input_expected"}','application/json'); return
-    with _IMG_SMOKE_LOCK:
-        if _IMG_SMOKE_DONE:
-            send(409,b'{"error":"one_shot_consumed"}','application/json'); return
-        _IMG_SMOKE_DONE=True
-    fixed='Photorealistic warm Cairo Nile sunset, two traditional felucca sailboats seen from the east bank, soft water reflections, vertical composition, no lettering'
-    data,why=img_provider_call(fixed)
-    if not data:
-        send(502,json.dumps({'error':why}).encode(),'application/json'); return
-    send(200,data,'image/jpeg' if data.startswith(b"\xff\xd8") else 'image/png')
-
 class H(BaseHTTPRequestHandler):
     def log_message(self,*a): pass
     def do_GET(self):
@@ -7527,8 +7476,6 @@ class H(BaseHTTPRequestHandler):
             print("LIVE_WS_ERR", str(e)[:160])
 
     def do_POST(self):
-        if self.path == "/editor-smoke/image":
-            img_smoke(self); return
         n = int(self.headers.get("Content-Length",0)); body = self.rfile.read(n)
         if self.path.startswith("/stats"):
             import hashlib, urllib.parse as up

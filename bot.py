@@ -2893,6 +2893,7 @@ for _k in list(FM_BEDS):
     if any(_anorm(_b) in _anorm(_k) for _b in _ISLAM_BAD): FM_BEDS.pop(_k,None)
 print('FX_ISLAMIC_PURGED left=%d'%len(FX))
 FXALIAS={}
+FX.pop('brd_birds_generic',None)
 for _k,_v in FX.items():
     for _a in _v[1]:
         FXALIAS[_a.lower()]=_k; FXALIAS[_anorm(_a).lower()]=_k
@@ -2926,7 +2927,7 @@ _BRD_SFX=[
  ('brd_baqara','بقرة',['بقرة','خوار','cow','moo'],'baqara.mp3',2.19,'CC BY-SA 3.0','بقرة — Secretlondon — CC BY-SA 3.0 — ويكيميديا كومنز'),
  ('brd_batreeq','بطريق',['بطريق','بنجوين','penguin'],'batreeq.mp3',4.0,'CC BY 4.0','بطريق — Unknown author Unknown author — CC BY 4.0 — ويكيميديا كومنز'),
  ('brd_batta','بطة',['بطة','بط','بطة خضراء','duck','mallard'],'batta.mp3',4.0,'CC BY-SA 3.0','بطة — Jonathon Jongsma — CC BY-SA 3.0 — ويكيميديا كومنز'),
- ('brd_birds_generic','طيور (عام)',['طيور','أصوات طيور','كورس طيور','زقزقة','birds','birdsong','dawn chorus'],'birds_generic.mp3',4.0,'CC BY-SA 4.0','طيور (عام) — Robert EA Harvey — CC BY-SA 4.0 — ويكيميديا كومنز'),
+ ('brd_birds_mix','طيور (عام)',['طيور','أصوات طيور','كورس طيور','زقزقة','birds','birdsong','dawn chorus'],'birds_generic.mp3',4.0,'CC BY-SA 4.0','طيور (عام) — Robert EA Harvey — CC BY-SA 4.0 — ويكيميديا كومنز'),
  ('brd_booma','بومة',['بومة','بوم','أم قويق','owl'],'booma.mp3',4.0,'CC BY-SA 4.0','بومة — Joost van Bruggen — CC BY-SA 4.0 — ويكيميديا كومنز'),
  ('brd_bulbul','بلبل',['بلبل','عندليب','nightingale'],'bulbul.mp3',4.0,'CC BY-SA 4.0','بلبل — Benoît Van Hecke — CC BY-SA 4.0 — ويكيميديا كومنز'),
  ('brd_debb','دب',['دب','bear','growl'],'debb.mp3',4.0,'Public domain','دب — NPS & MSU Acoustic Atlas / Jennifer Jerrett — Public domain — ويكيميديا كومنز'),
@@ -2977,9 +2978,9 @@ _BRD_SFX=[
 for _bid,_bt,_bw,_bf,_bd,_bl,_bc in _BRD_SFX:
     FX[_bid]=[_bt,_bw,'brd:'+_bf,_bl,max(0.4,min(_bd,6.0)),1.0,_bt,_bc]
 _AFX_STEMS[0:0]=[(_b[0],_b[2]) for _b in _BRD_SFX]
-FX['brd_birds_generic'][2]='https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/brd-birds-generic.mp3'
-FX['brd_birds_generic'][3]='CC BY-SA 4.0'
-FX['brd_birds_generic'][7]='طيور (عام) — تسجيل مختلط من عصفور وكناري وبلبل (ويكيميديا كومنز، CC BY-SA 4.0)'
+FX['brd_birds_mix'][2]='https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/brd-birds-generic.mp3'
+FX['brd_birds_mix'][3]='CC BY-SA 4.0'
+FX['brd_birds_mix'][7]='طيور (عام) — تسجيل مختلط من عصفور وكناري وبلبل (ويكيميديا كومنز، CC BY-SA 4.0)'
 for _k,_v in FX.items():
     for _a in _v[1]:
         FXALIAS[_a.lower()]=_k; FXALIAS[_anorm(_a).lower()]=_k
@@ -6918,6 +6919,9 @@ def ev_effects(timeline, mood):
             else:
                 t=a+min(1.0,max(0.0,pos/max(1,len(words))))*(b-a)
             dur=min(float(FX[k][4]),6.0)
+            if _wt and len(_wt)==len(idx):
+                _nxt=float(_wt[pos+1][1]) if pos+1<len(_wt) else None
+                if _nxt and _nxt>t+0.4: dur=min(dur,max(0.4,_nxt-t-0.2))
             if t<prev_end+0.25: t=prev_end+0.25
             if t>b-0.20: continue
             before=[]
@@ -6926,6 +6930,18 @@ def ev_effects(timeline, mood):
                         'dur':round(dur,3),'gain':round(gain,3)})
             prev_end=t+dur
     return out[:24]
+
+def _bed_gain(path, target=-20.0):
+    """Linear gain that puts this background at about -19 dBFS mean on its own."""
+    try:
+        r=subprocess.run(['ffmpeg','-nostdin','-hide_banner','-t','30','-i',path,'-af','volumedetect','-f','null','-'],
+                         stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,timeout=25)
+        m=re.search(r'mean_volume:\s*(-?[\d.]+) dB',r.stderr)
+        if not m: return 0.35
+        db=target-float(m.group(1))
+        return round(max(0.05,min(4.0,10**(db/20.0))),3)
+    except Exception:
+        return 0.35
 
 def ev_effect_asset(key):
     try:
@@ -6979,13 +6995,13 @@ def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,di
     _vfx=(overlay or {}).get('voice')
     if music or paths or _vfx:
         a+=['-f','ffmetadata','-i',ch]; chidx=idx; idx+=1
-        _vg=0.0 if _vfx=='volume=0' else (0.45 if (_vfx and not music and not paths) else 0.90)
+        _vg=0.0 if _vfx=='volume=0' else (0.50 if (_vfx and not music and not paths) else 1.00)
         _vchain=('[0:a:0]aformat=sample_rates=48000:channel_layouts=stereo'+(','+_vfx if _vfx else '')+',volume=%.2f,apad,asplit=2[voice][sc]')%_vg
         chains.append(_vchain)
         if music:
-            chains.append(('[%d:a:0]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.13,'
-                           'afade=t=in:d=0.30,afade=t=out:st=%.3f:d=0.55[bed]')%(midx,max(.2,dur-.55)))
-            chains.append('[bed][sc]sidechaincompress=threshold=0.018:ratio=10:attack=12:release=280[duck]')
+            chains.append(('[%d:a:0]aformat=sample_rates=48000:channel_layouts=stereo,volume=%.3f,'
+                           'afade=t=in:d=0.30,afade=t=out:st=%.3f:d=0.55[bed]')%(midx,_bed_gain(music),max(.2,dur-.55)))
+            chains.append('[bed][sc]sidechaincompress=threshold=0.060:ratio=3:attack=20:release=450[duck]')
         for i,e in enumerate(paths):
             ms=int(round(e['t']*1000))
             chains.append(('[%d:a:0]aformat=sample_rates=48000:channel_layouts=stereo,atrim=0:%.3f,'
@@ -6993,10 +7009,10 @@ def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,di
             labels.append('[fx%d]'%i)
         if len(labels)>1: chains.append(''.join(labels)+'amix=inputs=%d:duration=longest:normalize=0[fxs]'%len(labels))
         elif len(labels)==1: chains.append(labels[0]+'anull[fxs]')
-        if music and labels: mix='[voice][duck][fxs]amix=inputs=3:duration=first:normalize=0,alimiter=limit=0.92:level=0[a]'
-        elif music: mix='[voice][duck]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:level=0[a]'
-        elif labels: mix='[voice][fxs]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:level=0[a]'
-        else: mix='[voice][sc]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:level=0[a]'
+        if music and labels: mix='[voice][duck][fxs]amix=inputs=3:duration=first:normalize=0,alimiter=limit=0.99:level=0[a]'
+        elif music: mix='[voice][duck]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.99:level=0[a]'
+        elif labels: mix='[voice][fxs]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.99:level=0[a]'
+        else: mix='[voice][sc]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.99:level=0[a]'
         chains.append(mix)
         if _vout:
             chains=_vch+chains

@@ -2762,7 +2762,7 @@ def _fm_file(rel):
     p=os.path.join(FM_DIR,rel)
     if not os.path.exists(p): raise RuntimeError('fm file missing')
     return p
-FM_BEDS={'مطر':'long/rain_1.mp3','بحر':'long/sea_1.mp3','رعب':'long/horror_1.mp3','اسلامي':'long/islamic_1.mp3','ليل':'long/night_1.mp3','قريه':'long/village_1.mp3','جمهور':'long/crowd_1.mp3','نار':'long/fire_1.mp3','رعد':'long/thunder_1.mp3','هوا':'long/wind_1.mp3','عصافير':'long/birds_1.mp3','تحت الميه':'long/underwater_1.mp3'}
+FM_BEDS={'مطر':'long/rain_1.mp3','بحر':'long/sea_1.mp3','رعب':'long/horror_1.mp3','ليل':'long/night_1.mp3','قريه':'long/village_1.mp3','جمهور':'long/crowd_1.mp3','نار':'long/fire_1.mp3','رعد':'long/thunder_1.mp3','هوا':'long/wind_1.mp3','عصافير':'long/birds_1.mp3','تحت الميه':'long/underwater_1.mp3'}
 _FM_SFX=[
  ('fm_engage_1', 'اشتراك ولايك وجرس 1', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_1.mp3', 4.9),
  ('fm_engage_2', 'اشتراك ولايك وجرس 2', ['اشتراك', 'ولايك', 'تفاعل', 'وجرس', 'جرس'], 'sfx/engage_2.mp3', 6.0),
@@ -6607,6 +6607,8 @@ def ed_overlay_spec(text):
     if re.search(r'يتلاشي|تلاشي|بفيد|fade',n): spec['motion']='fade'
     elif re.search(r'يتحرك|متحرك|scroll|بيتحرك|زحف',n): spec['motion']='scroll'
     else: spec['motion']='static'
+    _vf,_vn=ed_voice_spec(t)
+    if _vf: spec['voice']=_vf; spec['voice_name']=_vn
     m=re.search(r'بشفافيه\s*(\d{1,3})|شفافيه\s*(\d{1,3})',n)
     if m:
         spec['alpha']=max(0,min(100,int(m.group(1) or m.group(2))))
@@ -6642,6 +6644,34 @@ def ed_text_filter(spec, w, h, dur):
     elif alpha<1.0:
         parts.append('alpha=%.2f'%alpha)
     return 'drawtext='+':'.join(parts)
+
+# ================= v199t: voice change on the video's own audio =================
+ED_VOICE_FX={
+ 'طفل':'asetrate=48000*1.38,aresample=48000,atempo=0.7246',
+ 'رجل غليظ':'asetrate=48000*0.80,aresample=48000,atempo=1.2500',
+ 'راجل غليظ':'asetrate=48000*0.80,aresample=48000,atempo=1.2500',
+ 'امرأة':'asetrate=48000*1.16,aresample=48000,atempo=0.8621',
+ 'ست':'asetrate=48000*1.16,aresample=48000,atempo=0.8621',
+ 'روبوت':'aphaser=in_gain=0.6:out_gain=0.9:delay=3:decay=0.35:speed=0.6,tremolo=f=18:d=0.7',
+ 'قاعة كبيرة':'aecho=0.8:0.9:120|260:0.45|0.30',
+ 'قاعه كبيرة':'aecho=0.8:0.9:120|260:0.45|0.30',
+ 'قاعة صغيرة':'aecho=0.8:0.88:45|80:0.30|0.18',
+ 'قاعه صغيره':'aecho=0.8:0.88:45|80:0.30|0.18',
+ 'راديو':'highpass=f=320,lowpass=f=3200,acompressor=threshold=0.12:ratio=6:attack=5:release=80,volume=1.15',
+ 'همس':'highpass=f=500,equalizer=f=3000:t=q:w=1.2:g=3,volume=0.55',
+ 'تحت الميه':'lowpass=f=480,volume=1.05',
+ 'اسرع':'atempo=1.30',
+ 'أسرع':'atempo=1.30',
+ 'ابطا':'atempo=0.78',
+ 'أبطأ':'atempo=0.78',
+}
+
+def ed_voice_spec(text):
+    n=ed_normal(text or '')
+    if re.search(r'اكتم الصوت|من غير صوت|بدون صوت|اموت الصوت|mute',n): return 'volume=0','كتم'
+    for k,v in sorted(ED_VOICE_FX.items(), key=lambda x:-len(x[0])):
+        if k in n: return v,k
+    return None,None
 
 def ev_effects(timeline, mood):
     """Automatic effects only where the words actually name that sound."""
@@ -6696,7 +6726,9 @@ def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,di
     chains=[]; labels=[]
     if music or paths:
         a+=['-f','ffmetadata','-i',ch]; chidx=idx; idx+=1
-        chains.append('[0:a:0]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.90,apad,asplit=2[voice][sc]')
+        _vfx=(overlay or {}).get('voice')
+        _vchain=('[0:a:0]aformat=sample_rates=48000:channel_layouts=stereo'+(','+_vfx if _vfx else '')+',volume=%.2f,apad,asplit=2[voice][sc]')%(0.0 if (_vfx=='volume=0') else 0.90)
+        chains.append(_vchain)
         if music:
             chains.append(('[%d:a:0]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.13,'
                            'afade=t=in:d=0.30,afade=t=out:st=%.3f:d=0.55[bed]')%(midx,max(.2,dur-.55)))
@@ -6849,6 +6881,7 @@ def ev_job(chat,uid,mid,media,text,sid,bed_only=False):
             if ov.get('text') or ov.get('wm'):
                 parts.append('نص على الفيديو: «%s»%s%s.'%(ov.get('text') or ov.get('wm'), (' بلون '+ov['color_name']) if ov.get('color_name') else '', {'scroll':' متحرك','fade':' متحرك وبيتلاشى'}.get(ov.get('motion'),' ثابت')))
             if ov.get('filter'): parts.append('فلتر الألوان: '+ov.get('filter_name',''))
+            if ov.get('voice_name'): parts.append('صوت الفيديو: '+ov['voice_name'])
             if fxs:
                 parts.append('المؤثرات: %d.'%len(fxs))
                 for e in fxs:

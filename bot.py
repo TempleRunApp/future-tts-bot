@@ -2719,11 +2719,8 @@ FX['engineaventador'] = ['موتور لامبورجيني أفينتادور', [
 FX['enginegallardo'] = ['موتور لامبورجيني جالاردو', ['جالتو', 'جالاردو', 'لامبورجيني جالتو', 'لامبورغيني جالاردو', 'gallardo'], _A_NEW + 'gallardo.mp3', 'https://commons.wikimedia.org/wiki/File:Lamborghini_Gallardo_LP550-2_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_LNT1slgKrkQ).opus', 6.0, 0.85, 'جالتو LP550-2', 'FiExhaust — Wikimedia Commons — CC BY 3.0']
 FX['engine911'] = ['موتور بورش ٩١١', ['بورش ٩١١', 'بورش 911', 'بورش', 'porsche 911'], _A_NEW + 'porsche_911_992.mp3', 'https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_(992)_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_-ZK8A1PT-4k).opus', 6.0, 0.85, 'بورش 911 GT3', 'CARSMANIA — Wikimedia Commons — CC BY 3.0']
 FX['enginee63'] = ['موتور مرسيدس E63', ['مرسيدس e63', 'مرسيدس إي ٦٣', 'e63 amg', 'mercedes e63', 'مرسيدس amg'], _A_NEW + 'mercedes_amg_e63.mp3', 'https://commons.wikimedia.org/wiki/File:Mercedes-Benz_E63_AMG_-_engine_and_exhaust_sound_(YouTube_xgud4Ao26co).opus', 6.0, 0.85, 'مرسيدس E63 AMG', 'Mercedes Benz World — Wikimedia Commons — CC BY 3.0']
-FX['carengine'][2] = _A_NEW + 'aventador_svj.mp3'
-FX['carengine'][3] = 'https://commons.wikimedia.org/wiki/File:Lamborghini_Aventador_SVJ_-_engine_and_exhaust_sound_(YouTube_zqv9zLtHsUM).opus'
 FX['carengine'][4] = 6.0
-FX['carengine'][6] = 'تشغيل موتور عربية - أفينتادور SVJ'
-FX['carengine'][7] = 'ePic eXhaust — Wikimedia Commons — CC BY 3.0'
+FX_VARIANTS['carengine'] = [(_A_NEW + 'aventador_svj.mp3', 'https://commons.wikimedia.org/wiki/File:Lamborghini_Aventador_SVJ_-_engine_and_exhaust_sound_(YouTube_zqv9zLtHsUM).opus', 'تشغيل موتور عربية - أفينتادور SVJ', 'ePic eXhaust — Wikimedia Commons — CC BY 3.0')]
 _AFX_STEMS[:] = [(k, [w for w in ws if w not in ('طلقات', 'ضرب نار', 'ضرب النار')]) if k == 'gun' else (k, ws) for k, ws in _AFX_STEMS]
 _AFX_STEMS += [
  ('gun_auto', ['طلقات', 'ضرب نار', 'ضرب النار']),

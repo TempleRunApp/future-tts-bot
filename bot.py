@@ -2975,12 +2975,16 @@ for _k,_v in FX.items():
 for _k in list(FX):
     _v=FX[_k]
     _blob=_anorm(' '.join([str(_v[0])]+[str(_x) for _x in _v[1]]))
-    if _k in ('birds','brd_birds_generic','brd_forest_generic','forest','birdsong') or ('طيور' in _blob and 'عام' in _blob):
+    if _k in ('birds','brd_forest_generic','forest','birdsong') or ('غابة' in _blob and 'عام' in _blob):
         FX.pop(_k,None)
 for _k in list(FX_VARIANTS):
     if _k not in FX: FX_VARIANTS.pop(_k,None)
 _AFX_STEMS[:]=[(_k,_w) for _k,_w in _AFX_STEMS if _k in FX]
 print('GENERIC_BIRDS_PULLED left=%d'%len(FX))
+# elephant recordings pulled until a confirmed elephant recording is in (owner: it growled, not an elephant)
+for _k in ('feel','elephant','brd_feel','elefant'):
+    FX.pop(_k,None)
+print('ELEPHANT_PULLED feel=%s brd_feel=%s'%('feel' in FX,'brd_feel' in FX))
 FXALIAS.clear()
 for _k,_v in FX.items():
     for _a in _v[1]:

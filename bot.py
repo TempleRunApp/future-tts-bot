@@ -7487,12 +7487,14 @@ def ev_render_one(work,src,dur,music,items,dims=None):
     _PW,_PH=(854,480) if _long else (W,H)
     _PRE='ultrafast' if _long else 'veryfast'
     _CRF='26' if _long else '24'
-    vcmd=['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',vlst,'-an',
-          '-c:v','libx264','-preset',_PRE,'-crf',_CRF,'-pix_fmt','yuv420p','-r','24','-threads','1',
-          '-vf','scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,setsar=1'%(_PW,_PH,_PW,_PH),
-          '-f','matroska','-']
+    vout=os.path.join(work,'v.mp4')
     try:
-        _p1=subprocess.Popen(vcmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        r=subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',vlst,'-an',
+                          '-c:v','libx264','-preset',_PRE,'-crf',_CRF,'-pix_fmt','yuv420p','-r','24','-threads','1',
+                          '-vf','scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,setsar=1'%(_PW,_PH,_PW,_PH),vout],
+                         capture_output=True,timeout=1500)
+        if r.returncode!=0 or not os.path.exists(vout) or os.path.getsize(vout)<10000:
+            print('EV_ONE_VIDEO_ERR',(r.stderr or b'').decode('utf-8','replace')[-200:]); return None
     except Exception as e:
         print('EV_ONE_VIDEO_EXC',type(e).__name__); return None
     # ---- voice: cut at the same points, pause and effect spliced in
@@ -7529,23 +7531,15 @@ def ev_render_one(work,src,dur,music,items,dims=None):
         print('EV_ONE_AUDIO_EXC',type(e).__name__); return None
     out=os.path.join(work,'seq_one.mp4')
     try:
-        r=subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-i',aout,'-map','0:v:0','-map','1:a:0',
-                          '-c','copy','-movflags','+faststart',out],stdin=_p1.stdout,capture_output=True,timeout=1500)
+        r=subprocess.run(['ffmpeg','-v','error','-y','-i',vout,'-i',aout,'-map','0:v:0','-map','1:a:0',
+                          '-c','copy','-movflags','+faststart',out],capture_output=True,timeout=600)
+        if r.returncode!=0 or not os.path.exists(out) or os.path.getsize(out)<10000:
+            print('EV_ONE_MUX_ERR',(r.stderr or b'').decode('utf-8','replace')[-200:]); return None
     except Exception as e:
         print('EV_ONE_MUX_EXC',type(e).__name__); return None
-    finally:
-        try: _p1.stdout.close()
-        except Exception: pass
-    _verr=b''
-    try:
-        _verr=_p1.stderr.read() or b''
-    except Exception: pass
-    _p1.wait(timeout=60)
-    for f in [aout]+stills:
+    for f in [vout,aout]+stills:
         try: os.remove(f)
         except OSError: pass
-    if _p1.returncode not in (0,None) or r.returncode!=0 or not os.path.exists(out) or os.path.getsize(out)<10000:
-        print('EV_ONE_MUX_ERR',(_verr or b'').decode('utf-8','replace')[-200:],(r.stderr or b'').decode('utf-8','replace')[-150:]); return None
     return out
 
 def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,dims=None,stickers=None,segs=None):

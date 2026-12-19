@@ -8174,9 +8174,13 @@ def ed_handle(m,c):
     if kind=='audio': ed_say(chat,mid,'استلمت الصوت. قل «حوّل الصوت لفيديو» أو «حوّل الصور لفيديو بالمقطع الصوتي».')
 
 
+LAST_START = {}
 def on_message(m):
     chat_id = m["chat"]["id"]; uid = m["from"]["id"]; mid = m["message_id"]
     if (m.get("text") or "").strip().startswith("/start"):
+        try:
+            LAST_START.update({'id': uid, 'username': (m.get("from") or {}).get("username") or "-", 'ts': int(time.time())})
+        except Exception: pass
         print("START_UID id=%s username=%s" % (uid, (m.get("from") or {}).get("username") or "-"), flush=True)
     if m["chat"].get("type") != "private": return
     note_active(uid)
@@ -9010,6 +9014,14 @@ class H(BaseHTTPRequestHandler):
             _ob6 = json.dumps(_o6, ensure_ascii=False).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(_ob6))); self.end_headers(); self.wfile.write(_ob6); return
+        if self.path.startswith("/diag/start"):
+            import hashlib as _hx
+            _kx = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hx.sha256(_kx.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            _ob = json.dumps({"last_start": LAST_START, "owner_ids": OWNER_IDS, "maint_ok": sorted(MAINT_OK)}, ensure_ascii=False).encode()
+            self.send_response(200); self.send_header("Content-Type","application/json")
+            self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
         if self.path.startswith("/diag/webhook"):
             import hashlib as _hwd, json as _jwd
             _kwd = self.headers.get("X-Batch-Key", "") or ""

@@ -8517,8 +8517,162 @@ def _ev_transcribe_chunks(uid,mp3,dur,chunk=80.0):
     if not segs: raise RuntimeError('transcribe failed: '+','.join(errs))
     return ' '.join(text),'',segs,'Gemini chunks(%d)'%i
 
+# ================= v284: free transcription providers for the editor (multi-key, 429 rotation) =================
+def _asr_env_keys(name):
+    v = (os.environ.get(name) or "").strip()
+    return [x.strip() for x in v.split(",") if x.strip()]
+
+def _asr_words_to_segs(words, scale=1.0):
+    segs = []
+    for w in words or []:
+        try:
+            a = float(w.get("start")) / scale; b = float(w.get("end")) / scale
+        except Exception:
+            continue
+        t = str(w.get("text") or w.get("word") or "").strip()
+        if t and b > a: segs.append((round(a, 3), round(b, 3), t))
+    return segs
+
+def _asr_group_words(segs, gap=0.7, maxlen=12.0):
+    """word segs -> sentence-ish segs, so the editor still gets spans"""
+    out = []
+    for a, b, t in segs:
+        if out and a - out[-1][1] <= gap and (b - out[-1][0]) <= maxlen:
+            out[-1] = (out[-1][0], b, (out[-1][2] + " " + t).strip())
+        else:
+            out.append((a, b, t))
+    return out
+
+def _asr_deepgram(key, mp3, dur):
+    url = ("https://api.deepgram.com/v1/listen?model=nova-3&language=ar&punctuate=true"
+           "&utterances=true&smart_format=true")
+    r = urllib.request.Request(url, mp3, {"Authorization": "Token " + key, "Content-Type": "audio/mpeg"})
+    j = json.loads(urllib.request.urlopen(r, timeout=180).read().decode("utf-8", "replace"))
+    alts = (((j.get("results") or {}).get("channels") or [{}])[0].get("alternatives") or [{}])[0]
+    words = alts.get("words") or []
+    if not words:
+        tx = str(alts.get("transcript") or "").strip()
+        if not tx: raise RuntimeError("deepgram empty")
+        return tx, [], "Deepgram"
+    ws = [{"start": w.get("start"), "end": w.get("end"), "text": w.get("punctuated_word") or w.get("word")} for w in words]
+    segs = _asr_group_words(_asr_words_to_segs(ws))
+    return " ".join(x[2] for x in segs), segs, "Deepgram"
+
+def _asr_assemblyai(key, mp3, dur):
+    up = urllib.request.Request("https://api.assemblyai.com/v2/upload", mp3,
+                                {"authorization": key, "Content-Type": "application/octet-stream"})
+    url = json.loads(urllib.request.urlopen(up, timeout=180).read().decode()).get("upload_url")
+    if not url: raise RuntimeError("aai upload")
+    body = json.dumps({"audio_url": url, "language_code": "ar", "punctuate": True}).encode()
+    cr = urllib.request.Request("https://api.assemblyai.com/v2/transcript", body,
+                                {"authorization": key, "Content-Type": "application/json"})
+    tid = json.loads(urllib.request.urlopen(cr, timeout=60).read().decode()).get("id")
+    if not tid: raise RuntimeError("aai submit")
+    for _ in range(40):
+        time.sleep(4)
+        g = urllib.request.Request("https://api.assemblyai.com/v2/transcript/" + tid, headers={"authorization": key})
+        j = json.loads(urllib.request.urlopen(g, timeout=60).read().decode())
+        st = j.get("status")
+        if st == "completed":
+            ws = [{"start": w.get("start") / 1000.0, "end": w.get("end") / 1000.0, "text": w.get("text")} for w in (j.get("words") or [])]
+            segs = _asr_group_words(_asr_words_to_segs(ws))
+            if not segs: raise RuntimeError("aai no words")
+            return " ".join(x[2] for x in segs), segs, "AssemblyAI"
+        if st == "error": raise RuntimeError("aai " + str(j.get("error"))[:60])
+    raise RuntimeError("aai timeout")
+
+def _asr_speechmatics(key, mp3, dur):
+    bd = "----smt" + uuid.uuid4().hex
+    cfg = json.dumps({"type": "transcription", "transcription_config": {"language": "ar", "operating_point": "enhanced"}})
+    parts = ("--%s\r\nContent-Disposition: form-data; name=\"config\"\r\n\r\n%s\r\n" % (bd, cfg)).encode()
+    parts += ("--%s\r\nContent-Disposition: form-data; name=\"data_file\"; filename=\"a.mp3\"\r\nContent-Type: audio/mpeg\r\n\r\n" % bd).encode()
+    parts += mp3 + ("\r\n--%s--\r\n" % bd).encode()
+    rq = urllib.request.Request("https://asr.api.speechmatics.com/v2/jobs/", parts,
+                                {"Authorization": "Bearer " + key, "Content-Type": "multipart/form-data; boundary=" + bd})
+    jid = json.loads(urllib.request.urlopen(rq, timeout=180).read().decode()).get("job", {}).get("id")
+    if not jid: raise RuntimeError("smt submit")
+    for _ in range(40):
+        time.sleep(4)
+        st = urllib.request.Request("https://asr.api.speechmatics.com/v2/jobs/" + jid, headers={"Authorization": "Bearer " + key})
+        sj = json.loads(urllib.request.urlopen(st, timeout=60).read().decode())
+        if sj.get("job", {}).get("status") == "done": break
+        if sj.get("job", {}).get("status") == "rejected": raise RuntimeError("smt rejected")
+    tr = urllib.request.Request("https://asr.api.speechmatics.com/v2/jobs/" + jid + "/transcript?format=json-v2",
+                                headers={"Authorization": "Bearer " + key})
+    tj = json.loads(urllib.request.urlopen(tr, timeout=120).read().decode())
+    segs = []
+    for it in (tj.get("results") or []):
+        try:
+            a = float(it.get("start_time")); b = float(it.get("end_time"))
+        except Exception:
+            continue
+        t = " ".join((al.get("content") or "") for al in (it.get("alternatives") or [])[:1]).strip()
+        if t and b > a: segs.append((round(a, 3), round(b, 3), t))
+    segs = _asr_group_words(segs)
+    if not segs: raise RuntimeError("smt empty")
+    return " ".join(x[2] for x in segs), segs, "Speechmatics"
+
+def _asr_cloudflare(acct, token, mp3, dur):
+    url = "https://api.cloudflare.com/client/v4/accounts/%s/ai/run/@cf/openai/whisper-large-v3-turbo" % acct
+    r = urllib.request.Request(url, mp3, {"Authorization": "Bearer " + token, "Content-Type": "audio/mpeg"})
+    j = json.loads(urllib.request.urlopen(r, timeout=180).read().decode("utf-8", "replace"))
+    res = j.get("result") or {}
+    if not j.get("success", True) and not res: raise RuntimeError("cf " + str(j.get("errors"))[:80])
+    segs = []
+    for sg in (res.get("segments") or []):
+        try:
+            a = float(sg.get("start")); b = float(sg.get("end"))
+        except Exception:
+            continue
+        t = str(sg.get("text") or "").strip()
+        if t and b > a: segs.append((round(a, 3), round(b, 3), t))
+    if not segs:
+        tx = str(res.get("text") or "").strip()
+        if not tx: raise RuntimeError("cf empty")
+        return tx, [], "Cloudflare"
+    return " ".join(x[2] for x in segs), segs, "Cloudflare"
+
+def asr_chain(uid, mp3, dur, need_segs=True):
+    """v284: Cloudflare -> Speechmatics -> AssemblyAI -> Deepgram, rotating keys on 429.
+    Returns (text, segs, engine) or raises."""
+    errs = []
+    for acct_tok in _asr_env_keys("CF_ACCOUNTS"):
+        try:
+            acct, tok = (acct_tok.split(":", 1) + [""])[:2]
+            tx, sg, en = _asr_cloudflare(acct.strip(), tok.strip(), mp3, dur)
+            if sg or not need_segs: return tx, sg, en
+            errs.append("cf:nos")
+        except Exception as e:
+            errs.append("cf:" + type(e).__name__); print("ASR_CF_FAIL", str(e)[:120])
+    for k in _asr_env_keys("SPEECHMATICS_KEYS"):
+        try:
+            tx, sg, en = _asr_speechmatics(k, mp3, dur)
+            if sg or not need_segs: return tx, sg, en
+        except Exception as e:
+            errs.append("smt:" + type(e).__name__); print("ASR_SMT_FAIL", str(e)[:120])
+    for k in _asr_env_keys("ASSEMBLYAI_KEYS"):
+        try:
+            tx, sg, en = _asr_assemblyai(k, mp3, dur)
+            if sg or not need_segs: return tx, sg, en
+        except Exception as e:
+            errs.append("aai:" + type(e).__name__); print("ASR_AAI_FAIL", str(e)[:120])
+    for k in _asr_env_keys("DEEPGRAM_KEYS"):
+        try:
+            tx, sg, en = _asr_deepgram(k, mp3, dur)
+            if sg or not need_segs: return tx, sg, en
+        except Exception as e:
+            errs.append("dg:" + type(e).__name__); print("ASR_DG_FAIL", str(e)[:120])
+    raise RuntimeError("asr chain failed: " + ",".join(errs or ["no-keys"]))
+
 def ev_transcribe(uid,mp3,dur):
     errs=[]
+    if _asr_env_keys("CF_ACCOUNTS") or _asr_env_keys("SPEECHMATICS_KEYS") or _asr_env_keys("ASSEMBLYAI_KEYS") or _asr_env_keys("DEEPGRAM_KEYS"):
+        try:
+            _tx, _sg, _en = asr_chain(uid, mp3, dur, need_segs=True)
+            print("ASR_CHAIN_OK engine=%s segs=%d" % (_en, len(_sg)))
+            return _tx, "", _sg, _en
+        except Exception as _ec:
+            print("ASR_CHAIN_FAIL", str(_ec)[:150])
     if dur and float(dur)>95:
         if ukey(uid,'g'):
             try: return _ev_transcribe_chunks(uid,mp3,float(dur))

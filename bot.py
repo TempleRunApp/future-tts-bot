@@ -3286,6 +3286,9 @@ def auto_fx_parts(text, maxn=400, mood=None):
                         _merged = True; break
                 if not _merged: _same.append(_h)
             _hits = sorted(_same)
+        if len(_hits) > 1 and any(str(_h[2]).startswith('brd_') for _h in _hits):
+            # v278: a generic animal ambience never doubles a named animal in the same sentence
+            _hits = [_h for _h in _hits if not str(_h[2]).startswith('fm_')]
         if len(_hits) > 1:      # v248: only a same-event pair collapses (كلب/بينبح، ضفدع/بينق); مطر+رعد stay two sounds
             _h2 = []
             for _h in _hits:

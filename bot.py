@@ -3732,7 +3732,7 @@ def assemble(pieces, music):
         parts.append("[duck]")
     parts += fxl
     _nrm = ",loudnorm=I=-16:TP=-1.5:LRA=11"  # v60: same level target for every profile
-    fl.append("".join(parts) + "amix=inputs=%d:duration=longest:normalize=0%s,alimiter=limit=0.95,atrim=0:%.3f[o]" % (len(parts), _nrm, tot))
+    fl.append("".join(parts) + "amix=inputs=%d:duration=longest:normalize=0%s,alimiter=limit=0.891:level=0,atrim=0:%.3f[o]" % (len(parts), _nrm, tot))
     out = os.path.join(d, "o.ogg")
     _trim()
     _t_ff = time.time()

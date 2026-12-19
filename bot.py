@@ -8338,15 +8338,25 @@ def selftest_run(chat,uid,mid,long_mode=False,text=None):
             _parts=[x for x in re.split(r'(?<=[.!?])\s+',_SRC) if x.strip()]
             _chunks=[' '.join(_parts[i:i+4]) for i in range(0,len(_parts),4)]
             _files=[]
+            _failed=0
             for _i,_c in enumerate(_chunks):
-                try:
-                    data,mime=gemini_tts(_c,AI_DEFAULT_VOICE,'',own=[keys[0]])
-                except Exception as _e:
-                    print('SELFTEST_TTS',_i,type(_e).__name__); continue
+                data=None; mime=None
+                for _try in range(3):
+                    try:
+                        data,mime=gemini_tts(_c,AI_DEFAULT_VOICE,'',own=[keys[0]])
+                        break
+                    except Exception as _e:
+                        print('SELFTEST_TTS',_i,_try,type(_e).__name__)
+                        time.sleep(2.0+2.0*_try)
+                if data is None:
+                    _failed+=1; continue
+                time.sleep(0.8)
                 _q=os.path.join(d,'p%d.ogg'%_i)
                 try: open(_q,'wb').write(to_ogg_48k(data,mime or ''))
                 except Exception: open(_q,'wb').write(data)
                 if os.path.exists(_q) and os.path.getsize(_q)>1000: _files.append(_q)
+            if _failed:
+                ed_say(chat,mid,'تنبيه: %d من %d مقطع صوت ما اتولّدش؛ الاختبار على الباقي بس.'%(_failed,len(_chunks)))
             if not _files:
                 ed_say(chat,mid,'ما قدرتش أجهّز صوت الاختبار من Gemini.'); return
             vo=os.path.join(d,'voice.wav')

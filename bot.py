@@ -9171,6 +9171,12 @@ def _lpcm(b64):
     return {"realtimeInput": {"audio": {"mimeType": "audio/pcm;rate=16000", "data": b64}}}
 
 
+def _limg(b64):
+    """A camera frame into the live session. mediaChunks is deprecated and only the first is
+    honoured, so video goes on its own stream: realtimeInput.video."""
+    return {"realtimeInput": {"video": {"mimeType": "image/jpeg", "data": b64}}}
+
+
 _LIVE_IN = {"t": "", "s": 0.0}
 def _lrelay(browser, buf, key, model, voice, system_text, max_seconds=1800):
     """Bridge a browser WebSocket to a Gemini Live session until either side closes."""
@@ -9198,6 +9204,8 @@ def _lrelay(browser, buf, key, model, voice, system_text, max_seconds=1800):
                 if op in (1, 2) and data:
                     try: j = json.loads(data.decode("utf-8", "replace"))
                     except Exception: continue
+                    if j.get("error"):
+                        _ldiag("gem_err", json.dumps(j.get("error"))[:250]); continue
                     sc = j.get("serverContent") or {}
                     out = {"type": "audio", "parts": []}
                     for p in (sc.get("modelTurn") or {}).get("parts", []):
@@ -9249,7 +9257,10 @@ def _lrelay(browser, buf, key, model, voice, system_text, max_seconds=1800):
                 elif j.get("type") == "img":
                     _d5 = j.get("data") or ""
                     if _d5:
-                        _lsend(g, {"realtimeInput": {"mediaChunks": [{"mimeType": "image/jpeg", "data": _d5}]}})
+                        _lsend(g, _limg(_d5))
+                        LIVE_DIAG["img"] = LIVE_DIAG.get("img", 0) + 1
+                        LIVE_DIAG["imgb"] = len(_d5)
+                        if LIVE_DIAG["img"] <= 3: _ldiag("img", str(len(_d5)))
                 elif j.get("type") == "end":
                     break
     except Exception:
@@ -9263,7 +9274,7 @@ def _lrelay(browser, buf, key, model, voice, system_text, max_seconds=1800):
 
 
 LIVE_MODEL = os.environ.get("LIVE_MODEL", "gemini-3.8-live")
-LIVE_DIAG = {"stage": "idle", "err": "", "ts": 0.0, "n": 0}
+LIVE_DIAG = {"stage": "idle", "err": "", "ts": 0.0, "n": 0, "img": 0, "imgb": 0}
 TG_NAME_DIAG = {"r": ""}
 FT = {}
 def _ldiag(stage, err=None):

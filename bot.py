@@ -3013,8 +3013,8 @@ try:
     _EFM.update(REF_EMB)
     for _k, _lst in REF_MAP.items():
         if _k not in FX: continue
-        FX_VARIANTS.setdefault(_k, []).extend(
-            [('emb:' + _f, 'مقطع المرجع', _nm, 'مؤثر مستخرج من المقطع المرجعي لصاحب البوت') for _f, _nm in _lst])
+        _v0 = (FX[_k][2], FX[_k][3], FX[_k][6], FX[_k][7])   # keep the library's own recording first
+        FX_VARIANTS[_k] = [_v0] + [('emb:' + _f, 'مقطع المرجع', _nm, 'مؤثر مستخرج من المقطع المرجعي لصاحب البوت') for _f, _nm in _lst]
 except Exception:
     import traceback as _tbr; _tbr.print_exc()
 # nesr.mp3 and saqr.mp3 are both seagull calls: one "نورس" key holding both recordings,

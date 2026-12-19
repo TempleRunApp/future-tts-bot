@@ -4437,6 +4437,7 @@ var VOICES=[["Zephyr","مشرق"],["Puck","حماسي"],["Charon","إخباري"
 var ST=document.getElementById('state'),S1=document.getElementById('start'),S2=document.getElementById('end'),
     VL=document.getElementById('vlist'),VT=document.getElementById('vtoggle'),VD=document.getElementById('cam'),SA=document.getElementById('said');
 var ws=null,ac=null,mic=null,node=null,playQ=[],playing=false,cur='Kore',vstream=null,ftimer=null,curSrc=null;
+var smallCv=document.createElement('canvas'),bigCv=document.createElement('canvas'),prevSig=null,lastSent=0;
 var tg=window.Telegram?window.Telegram.WebApp:null;
 if(tg){try{tg.ready();tg.expand();}catch(e){}}
 function say(t){ ST.textContent=t; }
@@ -4484,12 +4485,32 @@ function connect(){ return new Promise(function(resolve){ var tries=0;
     sock.onerror=function(){ try{ sock.close(); }catch(e){} };
   })(); }); }
 function sendFrame(){
+  if(!ws||ws.readyState!==1||!VD.videoWidth) return false;
+  try{ var w=1024,h=Math.round(VD.videoHeight*w/VD.videoWidth);
+    bigCv.width=w; bigCv.height=h; bigCv.getContext('2d').drawImage(VD,0,0,w,h);
+    var d=bigCv.toDataURL('image/jpeg',0.82).split(',')[1];
+    ws.send(JSON.stringify({type:'img',data:d})); return true;
+  }catch(e){ return false; }
+}
+function sceneSig(){
+  try{ smallCv.width=32; smallCv.height=18; var c=smallCv.getContext('2d');
+    c.drawImage(VD,0,0,32,18); var d=c.getImageData(0,0,32,18).data, out=new Uint8Array(32*18), i;
+    for(i=0;i<out.length;i++){ out[i]=(d[i*4]*0.299+d[i*4+1]*0.587+d[i*4+2]*0.114)|0; }
+    return out;
+  }catch(e){ return null; }
+}
+function sigDiff(a,b){ if(!a||!b||a.length!==b.length) return 255;
+  var t=0,i; for(i=0;i<a.length;i++){ var v=a[i]-b[i]; t+= v<0?-v:v; } return t/a.length;
+}
+function camTick(){
   if(!ws||ws.readyState!==1||!VD.videoWidth) return;
-  try{ var w=640,h=Math.round(VD.videoHeight*w/VD.videoWidth), cv=document.createElement('canvas');
-    cv.width=w; cv.height=h; cv.getContext('2d').drawImage(VD,0,0,w,h);
-    var d=cv.toDataURL('image/jpeg',0.7).split(',')[1];
-    ws.send(JSON.stringify({type:'img',data:d}));
-  }catch(e){}
+  var now=Date.now();
+  if(now-lastSent < 450) return;                 // never faster than ~2 per second
+  var sg=sceneSig(), df=sigDiff(sg,prevSig);
+  var moved = df>7;                              // the picture changed
+  if(moved || now-lastSent>2500){                // or a heartbeat so it never goes blind
+    if(sendFrame()){ prevSig=sg; lastSent=now; }
+  }
 }
 function start(){ if(S1.disabled) return; S1.disabled=true; say('بجهز الصوت...');
   ensureAudio().then(function(){ chimeStart();
@@ -4505,7 +4526,7 @@ function start(){ if(S1.disabled) return; S1.disabled=true; say('بجهز الص
       for(i=0;i<n;i++){ var s2=f[Math.floor(i*rs/16000)]||0; out[i]=Math.max(-1,Math.min(1,s2))*32767; }
       try{ ws.send(out.buffer); }catch(err){} };
     src.connect(node); node.connect(mute); mute.connect(ac.destination);
-    ftimer=setInterval(sendFrame,1500); sendFrame();
+    ftimer=setInterval(camTick,220); sendFrame(); lastSent=Date.now(); prevSig=sceneSig();
     say('شغال. اتكلم في أي وقت.');
   }).catch(function(e){ say('مش قادر أفتح الكاميرا أو المايك: '+(e&&e.name?e.name:e)); S1.disabled=false; });
 }
@@ -4725,7 +4746,7 @@ _CAM_LAST = {}
 CAM_ASK_SYS = ("انت مساعد بترد على سؤال شخص كفيف جوه بوت تقنيات المستقبل. المستخدم بيسأل بصوته. "
  "افهم كلامه ورد بالعربي المصري في جملتين أو تلاتة قصيرة ومفيدة، من غير رموز ولا ماركداون. "
  "لو السؤال عن حاجة قدامه مش واضحة من الكلام، قول إنك محتاج يشاور عليها بالكاميرا. "
- "لو حد سألك مين طورك أو اسمك إيه، قول: البوت اسمه تقنيات المستقبل، ومطوّره محمد عبده المشرقي.")
+ "لو حد سألك مين طورك أو اسمك إيه: " + 'اسمك: Technology Future (تنطقها إنجليزي زي ما هي) وبعدها بالعربي: بوت تحويل النص إلى كلام والذكاء الاصطناعي. لو حد سأل مين طوّرك أو مين صاحب البوت: محمد عبده المشرقي من فريق تقنيات المستقبل. التوقيع في أي تعريف بنفسك: Technology Future — تقنيات المستقبل.')
 
 def cam_ask(uid, wav_b64, voice=None):
     keys = ukey(uid, 'g')
@@ -5124,7 +5145,7 @@ DESC_SYS = ("انت مساعد بيوصف الصور والفيديوهات لش
             "لو حاجة مش واضحة قول إنها مش واضحة بدل ما تخمن. "
             "اكتب كله بالعربي المصري. ممنوع تكتب اي كلمة إنجليزية وسط الكلام العربي غير الأسماء والمصطلحات والنص المكتوب فعلا في الصورة او اللي اتقال في الفيديو؛ وأي صفة او وصف قوله بالعربي (مثلا مموه مش blurred). "
             "أي اسم أو كلمة أجنبية لازم تتكتب بالحروف اللاتينية زي ما هي ومتكتبهاش بحروف عربية. ما تعرفش على أشخاص بأسمائهم من وشهم. "
-            "لو حد سألك مين طورك أو اسمك إيه، قول: البوت اسمه تقنيات المستقبل، ومطوّره محمد عبده المشرقي.")
+            "لو حد سألك مين طورك أو اسمك إيه: " + 'اسمك: Technology Future (تنطقها إنجليزي زي ما هي) وبعدها بالعربي: بوت تحويل النص إلى كلام والذكاء الاصطناعي. لو حد سأل مين طوّرك أو مين صاحب البوت: محمد عبده المشرقي من فريق تقنيات المستقبل. التوقيع في أي تعريف بنفسك: Technology Future — تقنيات المستقبل.')
 DESC_INTRO = ("وصف صورة وفيديو جاهز. ابعت صورة أو فيديو (أو رابط يوتيوب) وهوصفهولك بالتفصيل. تقدر تكتب في تعليق الصورة سؤال معين، وبعد الوصف تقدر تسأل عليها أسئلة تانية بنص أو برسالة صوتية.\n"
               "الفيديو لازم يكون أقل من 20 ميجا لأن تليجرام بيمنع البوتات تنزل ملفات أكبر من كده، والفيديو الطويل بياخد وقت أكتر. الوصف بيجيلك نص، وتحته زر لو عايزه صوت.\n"
               "بيشتغل بمفتاح Gemini المجاني بتاعك من /keys، والفيديو بيستهلك من الحد المجاني أكتر من الصورة.\n"
@@ -6027,10 +6048,8 @@ _AIL = threading.local()
 NEWS_RULE = ("لو فيه بلوك أخبار حديثة بالتواريخ، اعتمد عليه في أي سؤال عن حاجة حديثة أو متغيرة (مباريات، مواعيد، أسعار، إصدارات)، واذكر التاريخ في ردك. "
              "ولو السؤال عن حاجة حديثة ومفيش في البلوك حاجة ليها علاقة، قول بصراحة إنك مش متأكد ومتألفش معلومة من دماغك.")
 
-IDENT_AI_T = ("اسمك: تقنيات المستقبل. لو حد سألك اسمك إيه، قول: البوت اسمه تقنيات المستقبل. "
-              "ولو حد سأل مين اللي طوّرك أو مين صاحب البوت، قول: مطوّره محمد عبده المشرقي. ")
-IDENT_AI_V = ("اسمك: تقنيات المستقبل. لو حد سألك اسمك إيه، قول: البوت اسمه تقنيات المستقبل. "
-              "ولو حد سأل مين اللي طوّرك أو مين صاحب البوت، قول: مطوّره محمد عبده المشرقي. ")
+IDENT_AI_T = ('اسمك: Technology Future (تنطقها إنجليزي زي ما هي) وبعدها بالعربي: بوت تحويل النص إلى كلام والذكاء الاصطناعي. لو حد سأل مين طوّرك أو مين صاحب البوت: محمد عبده المشرقي من فريق تقنيات المستقبل. التوقيع في أي تعريف بنفسك: Technology Future — تقنيات المستقبل.' + " ")
+IDENT_AI_V = ('اسمك: Technology Future (تنطقها إنجليزي زي ما هي) وبعدها بالعربي: بوت تحويل النص إلى كلام والذكاء الاصطناعي. لو حد سأل مين طوّرك أو مين صاحب البوت: محمد عبده المشرقي من فريق تقنيات المستقبل. التوقيع في أي تعريف بنفسك: Technology Future — تقنيات المستقبل.' + " ")
 _AI_TAIL = AI_SYS[AI_SYS.index("لو في قسم"):]
 AI_SYS_D = ("انت مساعد ودود جوه بوت تقنيات المستقبل. بنفس لغة ولهجة المستخدم (لو بيتكلم مصري رد بالمصري). "
             "لو المستخدم قال موضوع أو سأل عن حاجة أو طلب شرح، جاوب بالتفصيل الكامل: مقدمة قصيرة، وبعدين الشرح كله في فقرات واضحة ومترتبة، بالأمثلة والأرقام والمعلومات المهمة، وخاتمة لو تنفع. الإجابة الطويلة والكاملة مطلوبة هنا ومش عيب. "
@@ -9202,13 +9221,14 @@ def _live_sys_now():
         _d = time.strftime("%Y-%m-%d %H:%M", time.gmtime(time.time() + 7200))
     return (LIVE_SYS + "\n\nالتاريخ والوقت الحاليين في القاهرة: " + _d + " (توقيت القاهرة، UTC+2). استخدم التاريخ ده في أي كلام عن النهاردة أو بكرة أو دلوقتي، ومتقولش أي تاريخ تاني من عندك."
             + "\nأي تاريخ أو رقم أو معلومة حديثة (أحدث موديل، سعر، موعد ماتش، خبر) لازم تكون جاية من نتائج البحث اللي هتوصلك. لو مفيش نتيجة بحث، قول بصراحة: مش متأكد.")
-LIVE_SYS = ("انت مساعد صوتي اسمك تقنيات المستقبل، ومطوّرك محمد عبده المشرقي من فريق تقنيات المستقبل. "
+LIVE_SYS = ("انت مساعد صوتي. " + 'اسمك: Technology Future (تنطقها إنجليزي زي ما هي) وبعدها بالعربي: بوت تحويل النص إلى كلام والذكاء الاصطناعي. لو حد سأل مين طوّرك أو مين صاحب البوت: محمد عبده المشرقي من فريق تقنيات المستقبل. التوقيع في أي تعريف بنفسك: Technology Future — تقنيات المستقبل.' + " "
             "اتكلم باللهجة المصرية الطبيعية، بإيجاز وبطبيعة زي مكالمة تليفون، وجاوب على قد السؤال. "
-            "لو حد سأل عن اسمك قول: البوت اسمه تقنيات المستقبل. "
-            "ولو سأل مين طوّرك قول: مطوّره محمد عبده المشرقي من فريق تقنيات المستقبل. "
-            "انت شايف كاميرا المستخدم: صور بتوصلك باستمرار من اللي قدامه. اوصف اللي في الصورة الحالية بس، "
-            "بالتفصيل المفيد: الأشياء والألوان والأشخاص والنص المكتوب. لو الصورة اتغيرت او اتحرك، اتكلم عن الجديد ومتتكلمش عن اللي كان. "
-            "لو الصورة مش واضحة قول إنها مش واضحة. ولو المستخدم سأل سؤال عن حاجة قدامه، جاوب من الصورة الحالية. "
+            "انت شايف كاميرا المستخدم: صور بتوصلك باستمرار من اللي قدامه. "
+            "الدقة أهم من أي حاجة: اذكر بس اللي شايفه فعلا وواضح في الصورة الحالية، ولو حاجة مش واضحة قول «مش متأكد» أو «مش واضحة» بدل ما تخمن. "
+            "متصنّفش حاجة على إنها جهاز معين (تليفزيون، مكيف، شاشة) إلا لو شكلها واضح جدا؛ لو ممكن تكون شباك أو ستارة أو دولاب أو باب قول كده. "
+            "اوصف التفاصيل اللي بتميز المكان: الشبابيك والستاير والدولاب والحيطان والأرضية والألوان والإضاءة والتباين، والأشخاص لو موجودين، وأي نص مكتوب بالحرف. "
+            "اوصف الصورة الحالية بس: لو المشهد اتغير اتكلم عن الجديد ومتتكلمش عن اللي كان. "
+            "ولو المستخدم سأل سؤال عن حاجة قدامه، جاوب من الصورة الحالية وبس. "
             "لما المستخدم يتكلم، اسكت واسمعه على طول، وبعدها رد.")
 
 def _live_key():

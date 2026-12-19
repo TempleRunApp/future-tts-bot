@@ -4436,7 +4436,7 @@ button{font-size:20px;padding:16px;border-radius:14px;border:0;margin:6px auto;w
 var VOICES=[["Zephyr","مشرق"],["Puck","حماسي"],["Charon","إخباري"],["Kore","حازم"],["Fenrir","متحمس"],["Leda","شبابي"],["Orus","حازم"],["Aoede","خفيف"],["Callirrhoe","مريح"],["Autonoe","مشرق"],["Enceladus","هامس"],["Iapetus","واضح"],["Umbriel","هادئ"],["Algieba","ناعم"],["Despina","ناعم"],["Erinome","واضح"],["Algenib","خشن"],["Rasalgethi","إخباري"],["Laomedeia","حماسي"],["Achernar","رقيق"],["Alnilam","حازم"],["Schedar","متزن"],["Gacrux","ناضج"],["Pulcherrima","مباشر"],["Achird","ودود"],["Zubenelgenubi","عفوي"],["Vindemiatrix","لطيف"],["Sadachbia","نشيط"],["Sadaltager","عالم"],["Sulafat","دافئ"]];
 var ST=document.getElementById('state'),S1=document.getElementById('start'),S2=document.getElementById('end'),
     VL=document.getElementById('vlist'),VT=document.getElementById('vtoggle'),VD=document.getElementById('cam'),SA=document.getElementById('said');
-var ws=null,ac=null,mic=null,node=null,playQ=[],playing=false,cur='Kore',vstream=null,ftimer=null,curSrc=null;
+var ws=null,ac=null,mic=null,node=null,playQ=[],playing=false,cur='Kore',vstream=null,ftimer=null,curSrc=null,sayTxt='';
 var smallCv=document.createElement('canvas'),bigCv=document.createElement('canvas'),prevSig=null,lastSent=0;
 var tg=window.Telegram?window.Telegram.WebApp:null;
 if(tg){try{tg.ready();tg.expand();}catch(e){}}
@@ -4470,15 +4470,15 @@ function pump(){ if(!playQ.length){ playing=false; say('بيسمعك'); return; 
   curSrc.onended=function(){ pump(); }; curSrc.start(); }
 function connect(){ return new Promise(function(resolve){ var tries=0;
   (function attempt(){ tries++; say(tries===1?'بتصل بجيميني...':'بستنى الاتصال...');
-    var sock=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/live/ws?v='+encodeURIComponent(cur));
+    var sock=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/live/ws?v='+encodeURIComponent(cur)+'&cam=1');
     sock.binaryType='arraybuffer'; var opened=false;
     sock.onopen=function(){ opened=true; say('متصل، بستنى جيميني'); };
     sock.onmessage=function(ev){ var j; try{ j=JSON.parse(ev.data); }catch(e){ return; }
       if(j.ready){ ws=sock; chimeStart(); say('جاهز. اتكلم أو خلي الكاميرا تشوف.'); resolve(true); return; }
       if(j.error){ say('فيه مشكلة في الجلسة.'); return; }
-      if(j.interrupted){ playQ=[]; try{ if(curSrc){curSrc.stop();} }catch(e){} say('بيسمعك'); }
+      if(j.interrupted){ playQ=[]; try{ if(curSrc){curSrc.stop();} }catch(e){} sayTxt=''; say('بيسمعك'); }
       if(j.parts&&j.parts.length) j.parts.forEach(playChunk);
-      if(j.text){ SA.textContent=j.text; }
+      if(j.text){ sayTxt+=j.text; if(sayTxt.length>1600) sayTxt=sayTxt.slice(-1200); SA.textContent=sayTxt; }
       if(j.turnComplete) say('بيسمعك'); };
     sock.onclose=function(){ if(ws===sock) ws=null; if(!opened&&tries<8){ setTimeout(attempt,4000); return; }
       chimeEnd(); say('الجلسة انتهت.'); S1.disabled=false; resolve(false); };
@@ -9198,7 +9198,7 @@ def _limg(b64):
 
 
 _LIVE_IN = {"t": "", "s": 0.0}
-def _lrelay(browser, buf, key, model, voice, system_text, max_seconds=1800):
+def _lrelay(browser, buf, key, model, voice, system_text, max_seconds=1800, search_ok=True):
     """Bridge a browser WebSocket to a Gemini Live session until either side closes."""
     _ldiag("connecting")
     g, gbuf = _lopen_live(key)
@@ -9235,7 +9235,7 @@ def _lrelay(browser, buf, key, model, voice, system_text, max_seconds=1800):
                     if _itr:
                         _LIVE_IN["t"] += _itr
                         _nowq = time.time()
-                        if (_nowq - _LIVE_IN.get("s", 0) > 6) and needs_search(_LIVE_IN["t"]) and len(_LIVE_IN["t"]) > 6:
+                        if search_ok and (_nowq - _LIVE_IN.get("s", 0) > 6) and needs_search(_LIVE_IN["t"]) and len(_LIVE_IN["t"]) > 6:
                             _LIVE_IN["s"] = _nowq; _q3 = _LIVE_IN["t"][-220:]; _LIVE_IN["t"] = ""
                             def _lsearch(_qq=_q3):
                                 try:
@@ -9269,7 +9269,7 @@ def _lrelay(browser, buf, key, model, voice, system_text, max_seconds=1800):
                 if j.get("type") == "text":
                     _tx4 = j.get("text", "")
                     _add4 = ""
-                    if needs_search(_tx4):
+                    if search_ok and needs_search(_tx4):
                         try: _add4 = web_lookup(_tx4) or ""
                         except Exception: _add4 = ""
                         _ldiag("search_txt", _tx4[:50])
@@ -9575,10 +9575,11 @@ class H(BaseHTTPRequestHandler):
         try:
             _q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             voice = (_q.get("v") or ["Kore"])[0][:24] or "Kore"
+            _search_ok = ((_q.get("cam") or ["0"])[0] != "1")
             _ldiag("accept")
             sock = _laccept(self)
             _ldiag("accepted")
-            _lrelay(sock, bytearray(), key, LIVE_MODEL, voice, _live_sys_now())
+            _lrelay(sock, bytearray(), key, LIVE_MODEL, voice, _live_sys_now(), search_ok=_search_ok)
             _ldiag("relay_done")
         except Exception as e:
             _ldiag("ws_err", repr(e))

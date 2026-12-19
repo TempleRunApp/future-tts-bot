@@ -5742,7 +5742,16 @@ def tr_job(chat_id, uid, mid, fid, st_mid):
             print("TR_PREP", str(e)[:200])
             tg("sendMessage", chat_id=chat_id, text="ما لقيتش صوت في الملف ده أو الصيغة مش مدعومة. ابعت رسالة صوتية أو ملف صوت أو فيديو.", reply_to_message_id=mid); return
         t0 = time.time(); text = None; eng = None; quota = False; lang = ""
-        for k in ukey(uid, "q"):
+        # v286: the free providers answer first, so a user with no personal key still gets a transcript
+        if _asr_env_keys("CF_ACCOUNTS") or _asr_env_keys("SPEECHMATICS_KEYS") or _asr_env_keys("ASSEMBLYAI_KEYS") or _asr_env_keys("DEEPGRAM_KEYS"):
+            try:
+                _tx6, _sg6, _en6 = asr_chain(uid, mp3, 0.0, need_segs=False)
+                if (_tx6 or "").strip():
+                    text = _tx6; eng = _en6
+                    print("TR_CHAIN_OK engine=%s chars=%d" % (_en6, len(_tx6)))
+            except Exception as _ec6:
+                print("TR_CHAIN_FAIL", str(_ec6)[:150])
+        for k in ([] if text else ukey(uid, "q")):
             try:
                 text, lang = tr_groq(k, mp3); eng = "Groq Whisper"
                 if text is not None and lang in ("arabic", "ar"):
@@ -5783,7 +5792,8 @@ def tr_job(chat_id, uid, mid, fid, st_mid):
             except Exception: pass
 
 def tr_handle(chat_id, uid, mid, m=None, text=None):
-    if not (ukey(uid, "q") or ukey(uid, "g")):
+    _free6 = bool(_asr_env_keys("CF_ACCOUNTS") or _asr_env_keys("SPEECHMATICS_KEYS") or _asr_env_keys("ASSEMBLYAI_KEYS") or _asr_env_keys("DEEPGRAM_KEYS"))
+    if (not _free6) and (not (ukey(uid, "q") or ukey(uid, "g"))):
         tg("sendMessage", chat_id=chat_id, text="تفريغ الكلام بيحتاج مفتاح Groq أو Gemini المجاني بتاعك من /keys.", reply_markup={"inline_keyboard":[[{"text":"مفاتيحي (API keys)","callback_data":"mk"}]]}); return
     st(uid)["aitr_at"] = time.time()
     mm = tr_media_of(m) if m is not None else None

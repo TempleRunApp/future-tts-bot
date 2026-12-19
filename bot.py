@@ -7552,9 +7552,13 @@ def ev_place_effects(items,spans,dur,raw=None,minlen=10):
     byspan={}
     for it in items:
         _t=float(it.get('w0') if it.get('w0') is not None else it['t'])
-        i=ev_word_sentence(it.get('word'),spans,_t)
-        if i is None: i=owner(_t)
-        while i<len(spans)-1 and len(spans[i][2] or '')<minlen: i+=1
+        i=it.get('span')
+        if i is not None:
+            i=max(0,min(len(spans)-1,int(i)))
+        else:
+            i=ev_word_sentence(it.get('word'),spans,_t)
+            if i is None: i=owner(_t)
+            while i<len(spans)-1 and len(spans[i][2] or '')<minlen: i+=1
         byspan.setdefault(i,[]).append(it)
     placed=[]
     for i in sorted(byspan):
@@ -7845,6 +7849,32 @@ def ev_effect_asset(key):
             if q not in _EV_USED: p=q; break
     _EV_USED.add(p)
     return p
+
+def ev_montage_items(spans, mood=None):
+    """v255: the editor plans its effects with the audio montage's own planner
+    (auto_fx_parts), so every sentence gets exactly the sounds the audio path gives it,
+    in the same order, with no extra sound and no repeat."""
+    if not spans: return []
+    text=' '.join((s[2] or '').strip() for s in spans).strip()
+    if not text: return []
+    try: parts=auto_fx_parts(text, mood=mood)
+    except Exception: return []
+    items=[]; si=0
+    for kind,val in parts:
+        if kind=='t':
+            si+=len(re.findall(r"[.!?\u061f\u2026\u06d4]+", val))
+            continue
+        k=str(val)
+        mid=bool(getattr(val,'mid',False))
+        idx=max(0,min(len(spans)-1, si if mid else max(0,si-1)))
+        try: d=float(FX[k][4])
+        except Exception: d=1.0
+        try: g=float(FX[k][5])
+        except Exception: g=1.0
+        d=min(max(0.3,d),8.0)
+        items.append({'t':round(float(spans[idx][1]),3),'key':k,'word':k,
+                      'dur':round(d,3),'gain':round(min(1.6,max(0.45,g*1.4)),3),'span':idx})
+    return items
 
 def ev_effects(timeline, mood):
     """Automatic effects only where the words actually name that sound."""
@@ -8294,7 +8324,7 @@ SELFTEST_TEXT=("في أول الصبح فتحت الشباك وسمعت عصاف
  "ضحكنا شوية وقعدنا نتكلم عن البلد والشارع والجيران. بعد كده مشيت على الكورنيش وشوفت البحر والناس بتتمشى. "
  "الشمس كانت بتغيب والجو بقى هادي خالص. رجعت البيت وأنا تعبان وحبيت أنام بدري.")
 
-def selftest_run(chat,uid,mid,long_mode=False):
+def selftest_run(chat,uid,mid,long_mode=False,text=None):
     """Owner-only: build a ~75 s test video inside the server and run it through the
     real editor path (ev_job), then report what the delivered file actually measures."""
     SELFTEST_STATE['state']='running'
@@ -8304,7 +8334,8 @@ def selftest_run(chat,uid,mid,long_mode=False):
             ed_say(chat,mid,'اختبار البوت محتاج مفتاح Gemini مسجّل على حسابك من /keys.'); return
         ed_say(chat,mid,'اختبار البوت بدأ: بصنع فيديو تجريبي جوّه السيرفر وبمرّره على مسار المحرر الحقيقي. هياخد دقيقة تقريبًا.')
         with tempfile.TemporaryDirectory(prefix='selftest-') as d:
-            _parts=[x for x in re.split(r'(?<=[.!?])\s+',SELFTEST_TEXT) if x.strip()]
+            _SRC=(text or SELFTEST_TEXT)
+            _parts=[x for x in re.split(r'(?<=[.!?])\s+',_SRC) if x.strip()]
             _chunks=[' '.join(_parts[i:i+4]) for i in range(0,len(_parts),4)]
             _files=[]
             for _i,_c in enumerate(_chunks):
@@ -8408,13 +8439,15 @@ def ev_job(chat,uid,mid,media,text,sid,bed_only=False,src_path=None):
                         raise ValueError('موسيقى المكتبة ما اتحمّلتش. ما استخدمتش بديل عشان طلبت المكتبة بس.') from None
                     track=os.path.join(d,'bed.wav'); ed_music(track,'موسيقى '+('حماس' if mood=='energetic' else 'هادية'),dur)
                     credit='موسيقى المكتبة لم تتحمّل؛ استخدمت موسيقى من الكود، مش توليد AI.'
-            fxs=ev_effects(timeline,mood) if timeline else []
+            _segs=(segs if 'segs' in locals() else None)
+            _spans=ev_sentence_spans(_segs,timeline) if _segs else []
+            fxs=ev_montage_items(_spans,mood) if _spans else (ev_effects(timeline,mood) if timeline else [])
             try:
-                EV_LAST.clear(); EV_LAST.update({'dur':float(dur),'fx':len(fxs),'dups':_ev_dups(fxs)})
+                EV_LAST.clear(); EV_LAST.update({'dur':float(dur),'fx':len(fxs),'dups':_ev_dups(fxs),
+                    'fxitems':[[str(x.get('key')),round(float(x.get('t') or 0),2)] for x in fxs]})
             except Exception: pass
             ov=ed_overlay_spec(text)
             stk=[x for x in [ed_sticker_spec(text,dur)] if x]
-            _segs=(segs if 'segs' in locals() else None)
             out,cuts=ev_render(d,src,dur,timeline,track,has_audio=has_audio,fx=fxs,overlay=ov,dims=(sw,sh),stickers=stk,segs=_segs)
             try:
                 EV_LAST['out_dur']=float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',out],
@@ -9523,10 +9556,11 @@ class H(BaseHTTPRequestHandler):
                 try: _uid = int(_u)
                 except Exception: _uid = 8463580906
                 _lg = (_qp.get("long") or ["0"])[0] in ("1","true","yes")
+                _tx = (_qp.get("text") or [""])[0] or None
                 if SELFTEST_STATE.get('state')=='running':
                     _ob = json.dumps({"started": False, "reason": "running"}, ensure_ascii=False).encode()
                 else:
-                    threading.Thread(target=selftest_run, args=(0, _uid, 0, _lg), daemon=True).start()
+                    threading.Thread(target=selftest_run, args=(0, _uid, 0, _lg, _tx), daemon=True).start()
                     _ob = json.dumps({"started": True, "uid": _uid, "long": _lg}, ensure_ascii=False).encode()
             elif self.path.startswith("/selftestvideo"):
                 _vp='/tmp/selftest_last.mp4'

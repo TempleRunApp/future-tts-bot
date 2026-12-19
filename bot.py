@@ -1089,19 +1089,31 @@ def rly_add(uid, n): rusage["u"][uid] = rusage["u"].get(uid, 0) + n; rusage["g"]
 def rly_tts(text, voice):
     import difflib
     body = json.dumps({"prompt": "Read the following text aloud exactly, word for word, in its own language, adding nothing:\n" + text, "voice": voice, "format": "wav", "stream": False}).encode()
-    if not rsem.acquire(timeout=20): raise RuntimeError("busy")
+    if not rsem.acquire(timeout=20):
+        print("RLY_FAIL busy slot"); raise RuntimeError("busy")
     try:
-        r = urllib.request.Request(RLY_URL, body, {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
-        j = json.loads(urllib.request.urlopen(r, timeout=15).read().decode("utf-8", "replace"))
-        raw = base64.b64decode(j.get("audioBase64") or "")
-        if raw[:4] != b"RIFF" or len(raw) < 4000: raise RuntimeError("rly empty")
-        a, b = _rnorm(text), _rnorm(j.get("transcript"))
-        if not b or difflib.SequenceMatcher(None, a, b).ratio() < 0.8: raise RuntimeError("rly transcript mismatch")
-        rbrk["fails"] = 0
-        return raw, "audio/wav"
+        _last = None
+        for _att in range(3):                      # v281: three tries with growing waits before giving up
+            try:
+                r = urllib.request.Request(RLY_URL, body, {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
+                j = json.loads(urllib.request.urlopen(r, timeout=20).read().decode("utf-8", "replace"))
+                raw = base64.b64decode(j.get("audioBase64") or "")
+                if raw[:4] != b"RIFF" or len(raw) < 4000: raise RuntimeError("rly empty")
+                a, b = _rnorm(text), _rnorm(j.get("transcript"))
+                if not b or difflib.SequenceMatcher(None, a, b).ratio() < 0.8: raise RuntimeError("rly transcript mismatch")
+                rbrk["fails"] = 0
+                return raw, "audio/wav"
+            except Exception as _re_:
+                _last = _re_
+                print("RLY_FAIL attempt=%d reason=%s text=%d" % (_att + 1, type(_re_).__name__ + ':' + str(_re_)[:60], len(text)))
+                if _att < 2: time.sleep(0.8 + 1.2 * _att)
+        raise _last if _last else RuntimeError("rly fail")
     except Exception:
         rbrk["fails"] += 1
-        if rbrk["fails"] >= 4: rbrk["until"] = time.time() + 600; rbrk["fails"] = 0
+        if rbrk["fails"] >= 3:
+            rbrk["until"] = time.time() + 180
+            rbrk["fails"] = 0
+            print("RLY_BREAK 180s - falling back to the free voice for the next lines")
         raise
     finally: rsem.release()
 def rly_kb(lang):
@@ -3760,6 +3772,8 @@ def multi_line(uid, eng, vid, evoice, t, style, state):
     except Exception:
         if not (eng == "e" or is_latin(t)): state["fb"] = True; state["nfail"] = state.get("nfail", 0) + 1
         elif eng == "q" and is_latin(t): state["lat"] = True
+        if eng == "r":
+            print("RLY_LINE_FALLBACK line_chars=%d -> free voice" % len(t))
         if eng not in ("v","e"):
             try:
                 r = [vox_fb(c, vid) for c in chunks(t, 200)]
@@ -3966,15 +3980,21 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
                 state["fb"] = True; state["fbv"] = state.get("fbv") or st2.get("fbv")
             pieces.append(("s", it)); allitems += it; _tick()
     else:
+      _li = 0; _ln = len([y for y in segs if y[0] == "t"])
+      print("TTSJOB start uid=%s eng=%s lines=%d" % (uid, eng, _ln))
       for x in segs:
         if x[0] == "x": pieces.append(("x", x[1])); continue
         if x[0] == "b": pieces.append(("b", x[1])); continue
         nm, t = x[1], x[2][:max(budget, 0)]; budget -= len(t)
         if not t.strip(): continue
         tg("sendChatAction", chat_id=chat_id, action="record_voice")
+        _fb0 = bool(state.get("fb")); _nf0 = state.get("nfail", 0)
         it = multi_line(uid, eng, cast[nm][1], cast[nm][2], t, s.get("style","normal"), state)
+        _li += 1
+        print("TTSLINE job uid=%s line=%d/%d eng=%s fb=%s nfail=%s ok=%s" % (uid, _li, _ln, eng, bool(state.get("fb")), state.get("nfail",0), bool(it)))
         pieces.append(("s", it)); allitems += it; _tick()
         if budget <= 0: break
+      print("TTSJOB end uid=%s eng=%s lines=%d/%d fb=%s" % (uid, eng, _li, _ln, bool(state.get("fb"))))
     print("MULTI_REQS eng=%s gemini_requests=%s segs=%d tts_secs=%.1f lines=%d" % (eng, state.get("greq", 0), len(segs), time.time() - _t_tts, len(speech)))
     if state.get("used") and eng in ("g","q","x","v","o","r"):
         {"g": gem_add, "q": groq_add, "x": eleven_add, "v": voxa_add, "o": oss_add, "r": rly_add}[eng](uid, state["used"]) if not (eng in ("g","q","x") and ukey(uid, eng)) else None

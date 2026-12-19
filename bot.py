@@ -4441,6 +4441,7 @@ const tg=window.Telegram?window.Telegram.WebApp:null;
 if(tg){try{tg.ready();tg.expand();}catch(e){}}
 const v=document.getElementById('cam'),t=document.getElementById('txt'),st=document.getElementById('st');
 let stream=null,timer=null,busy=false,on=false,cur=null,voice='Kore',ac=null,srcNode=null;
+let mic=null,micNode=null,micSink=null,speaking=false,lastVoice=0,rec=[],recLen=0,floor=0.012,answering=false;
 const VOICES=[["Zephyr","مشرق"],["Puck","حماسي"],["Charon","إخباري"],["Kore","حازم"],["Fenrir","متحمس"],["Leda","شبابي"],["Orus","حازم"],["Aoede","خفيف"],["Callirrhoe","مريح"],["Autonoe","مشرق"],["Enceladus","هامس"],["Iapetus","واضح"],["Umbriel","هادئ"],["Algieba","ناعم"],["Despina","ناعم"],["Erinome","واضح"],["Algenib","خشن"],["Rasalgethi","إخباري"],["Laomedeia","حماسي"],["Achernar","رقيق"],["Alnilam","حازم"],["Schedar","متزن"],["Gacrux","ناضج"],["Pulcherrima","مباشر"],["Achird","ودود"],["Zubenelgenubi","عفوي"],["Vindemiatrix","لطيف"],["Sadachbia","نشيط"],["Sadaltager","عالم"],["Sulafat","دافئ"]];
 const VL=document.getElementById('vlist'),VT=document.getElementById('vt');
 function buildVoices(){
@@ -4484,13 +4485,79 @@ function playUri(uri){
     srcNode=ac.createBufferSource(); srcNode.buffer=buf; srcNode.connect(ac.destination); srcNode.start();
   }).catch(function(e){ st.textContent='الصوت مش راضي يشتغل: '+(e&&e.name?e.name:'خطأ'); });
 }
+function wavFrom(f32,sr){
+  var n=f32.length, buf=new ArrayBuffer(44+n*2), dv=new DataView(buf);
+  function ws(o,t){ for(var i=0;i<t.length;i++) dv.setUint8(o+i,t.charCodeAt(i)); }
+  ws(0,'RIFF'); dv.setUint32(4,36+n*2,true); ws(8,'WAVE'); ws(12,'fmt ');
+  dv.setUint32(16,16,true); dv.setUint16(20,1,true); dv.setUint16(22,1,true);
+  dv.setUint32(24,sr,true); dv.setUint32(28,sr*2,true); dv.setUint16(32,2,true); dv.setUint16(34,16,true);
+  ws(36,'data'); dv.setUint32(40,n*2,true);
+  for(var i=0;i<n;i++){ var x=Math.max(-1,Math.min(1,f32[i])); dv.setInt16(44+i*2,x<0?x*0x8000:x*0x7FFF,true); }
+  return new Blob([buf],{type:'audio/wav'});
+}
+function b64(blob){
+  return new Promise(function(res){ var fr=new FileReader(); fr.onload=function(){ res(String(fr.result).split(',')[1]); }; fr.readAsDataURL(blob); });
+}
+function barge(){
+  if(srcNode){ try{ srcNode.stop(); }catch(e){} srcNode=null; }
+  if(timer){ clearInterval(timer); timer=null; }
+  st.textContent='بسمعك…';
+}
+async function ask(audioB64){
+  answering=true;
+  try{
+    var r=await fetch('/cam/ask',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({init:(tg&&tg.initData)||'',audio:audioB64,v:voice})});
+    var j=await r.json();
+    if(j.text){ t.textContent=j.text; }
+    if(j.audio){ await playUri(j.audio); }
+    else if(j.error){ st.textContent=j.error; }
+  }catch(e){ st.textContent='النت ضعيف، جرّب تاني.'; }
+  answering=false;
+  if(on && !timer){ timer=setInterval(tick,4200); }
+}
+function finishUtterance(){
+  var chunks=rec; rec=[]; recLen=0;
+  if(!chunks.length) return;
+  var total=0,i; for(i=0;i<chunks.length;i++) total+=chunks[i].length;
+  if(total < ac.sampleRate*0.5) return;
+  var all=new Float32Array(total), o=0;
+  for(i=0;i<chunks.length;i++){ all.set(chunks[i],o); o+=chunks[i].length; }
+  b64(wavFrom(all,ac.sampleRate)).then(ask);
+}
+function startMic(){
+  return navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}}).then(function(s){
+    mic=s;
+    var ms=ac.createMediaStreamSource(s);
+    micNode=ac.createScriptProcessor(2048,1,1);
+    micSink=ac.createGain(); micSink.gain.value=0;
+    micNode.onaudioprocess=function(e){
+      if(!on) return;
+      var d=e.inputBuffer.getChannelData(0), sum=0, i;
+      for(i=0;i<d.length;i++) sum+=d[i]*d[i];
+      var rms=Math.sqrt(sum/d.length), now=ac.currentTime;
+      var thr=Math.max(0.018, floor*3.2);
+      if(rms>thr){
+        if(!speaking){ speaking=true; barge(); }
+        lastVoice=now;
+        if(recLen < ac.sampleRate*8){ rec.push(new Float32Array(d)); recLen+=d.length; }
+      }else{
+        if(speaking && (now-lastVoice)>0.9){ speaking=false; finishUtterance(); }
+        if(!speaking) floor=floor*0.97+rms*0.03;
+      }
+    };
+    ms.connect(micNode); micNode.connect(micSink); micSink.connect(ac.destination);
+  }).catch(function(e){ st.textContent='الكاميرا شغالة، بس المايك مش مفتوح: '+(e&&e.name?e.name:e); });
+}
 async function start(){
   if(on)return; on=true; st.textContent='بفتح الكاميرا…';
   try{ await ensureAC(); chimeStart(); }catch(e){}
   try{
     if(tg&&tg.requestCameraAccess){try{await tg.requestCameraAccess();}catch(e){}}
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});
-    v.srcObject=stream; await v.play(); st.textContent='الكاميرا شغالة.';
+    v.srcObject=stream; await v.play();
+    try{ await startMic(); }catch(e){}
+    st.textContent='الكاميرا شغالة. اتكلم في أي وقت وهسكت وأسمعك.';
     timer=setInterval(tick,4200);
   }catch(e){ st.textContent='مش قادر أفتح الكاميرا: '+(e&&e.name?e.name:e); on=false; }
 }
@@ -4499,6 +4566,10 @@ function stop(){
   try{ chimeEnd(); }catch(e){}
   if(srcNode){ try{ srcNode.stop(); }catch(e){} srcNode=null; }
   if(stream){stream.getTracks().forEach(function(x){x.stop();});stream=null;}
+  try{ if(mic){ mic.getTracks().forEach(function(x){x.stop();}); } }catch(e){}
+  try{ if(micNode){ micNode.disconnect(); } }catch(e){}
+  try{ if(micSink){ micSink.disconnect(); } }catch(e){}
+  mic=null; micNode=null; micSink=null; speaking=false; rec=[]; recLen=0;
   if(cur){try{cur.pause();cur.currentTime=0;}catch(e){}cur=null;}
   busy=false; v.srcObject=null;
   st.textContent='اتوقف الوصف. اضغط «ابدأ» لو عايز تبدأ من جديد.';
@@ -4542,6 +4613,49 @@ def tg_webapp_uid(init_data):
         return None
 
 _CAM_LAST = {}
+CAM_ASK_SYS = ("انت مساعد بترد على سؤال شخص كفيف جوه بوت تقنيات المستقبل. المستخدم بيسأل بصوته. "
+ "افهم كلامه ورد بالعربي المصري في جملتين أو تلاتة قصيرة ومفيدة، من غير رموز ولا ماركداون. "
+ "لو السؤال عن حاجة قدامه مش واضحة من الكلام، قول إنك محتاج يشاور عليها بالكاميرا. "
+ "لو حد سألك مين طورك أو اسمك إيه، قول: البوت اسمه تقنيات المستقبل، ومطوّره محمد عبده المشرقي.")
+
+def cam_ask(uid, wav_b64, voice=None):
+    keys = ukey(uid, 'g')
+    if not keys: return {'error': 'المحادثة محتاجة مفتاح Gemini من /keys.'}
+    try:
+        raw = base64.b64decode((wav_b64 or '').split(',', 1)[-1])
+    except Exception:
+        return {'error': 'الصوت مش مقروء.'}
+    if not raw or len(raw) > 4000000: return {'error': 'الصوت كبير أوي.'}
+    body = {"systemInstruction": {"parts": [{"text": CAM_ASK_SYS}]},
+            "contents": [{"role": "user", "parts": [
+                {"inlineData": {"mimeType": "audio/wav", "data": base64.b64encode(raw).decode()}},
+                {"text": "ده كلام المستخدم. رد عليه."}]}],
+            "generationConfig": {"maxOutputTokens": 400}}
+    txt = None
+    for k in keys:
+        for model in list(reversed(AI_MODELS)):
+            try:
+                r = urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent' % model,
+                                           json.dumps(body).encode(), {'x-goog-api-key': k, 'Content-Type': 'application/json'})
+                j = json.load(urllib.request.urlopen(r, timeout=60))
+                txt = ''.join(x.get('text', '') for x in j['candidates'][0]['content']['parts'] if not x.get('thought')).strip()
+                if txt: break
+            except urllib.error.HTTPError as e:
+                print('CAM_ASK_HTTP', model, e.code)
+                if e.code in (401, 403): break
+            except Exception as e:
+                print('CAM_ASK_ERR', model, type(e).__name__)
+        if txt: break
+    if not txt: return {'error': 'ما سمعتش كلام واضح، جرّب تاني.'}
+    out = {'text': txt}
+    try:
+        v = voice if (voice in VOICES) else ai_voice(uid)
+        _r, _m = gemini_tts(txt[:600], v, '', keys)
+        out['audio'] = 'data:audio/ogg;base64,' + base64.b64encode(to_ogg(_r, _m)).decode()
+    except Exception as e:
+        print('CAM_ASK_TTS_ERR', type(e).__name__); out['noaudio'] = str(e)[:60]
+    return out
+
 def cam_frame(uid, data_url, voice=None):
     now = time.time()
     if now - _CAM_LAST.get(uid, 0) < 3.0: return {'error': 'استنى لحظة بين كل صورة والتانية.'}
@@ -9234,6 +9348,23 @@ class H(BaseHTTPRequestHandler):
 
     def do_POST(self):
         n = int(self.headers.get("Content-Length",0)); body = self.rfile.read(n)
+        if self.path.split("?")[0] == "/cam/ask":
+            try:
+                import hashlib as _ha, urllib.parse as _ua
+                _j = json.loads(body or b"{}")
+                _uid = tg_webapp_uid(_j.get("init") or "")
+                if not _uid and (self.headers.get("X-Batch-Key", "") or "") and BATCH_KEY_SHA:
+                    if _ha.sha256((self.headers.get("X-Batch-Key", "") or "").encode()).hexdigest() == BATCH_KEY_SHA:
+                        _q = _ua.parse_qs(_ua.urlparse(self.path).query)
+                        try: _uid = int((_q.get("uid") or ["0"])[0])
+                        except Exception: _uid = 0
+                if not _uid: _out = {'error': 'الجلسة مش متأكدة.'}
+                else: _out = cam_ask(_uid, _j.get("audio") or "", (_j.get("v") or "").strip())
+            except Exception as _e:
+                print('CAM_ASK_ROUTE_ERR', type(_e).__name__); _out = {'error': 'حصلت مشكلة، جرّب تاني.'}
+            _ob = json.dumps(_out, ensure_ascii=False).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
         if self.path.split("?")[0] == "/cam/frame":
             try:
                 import hashlib as _hc, urllib.parse as _uc

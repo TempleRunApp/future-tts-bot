@@ -3893,18 +3893,21 @@ def _scream_gender(uid, nm):
         if g is not None: return "f" if g == "f" else "m"
         return "f" if is_fem(nm) else "m"
     return "f"
-JOB_LOCK = threading.Lock(); JOB_N = [0]
+JOB_SEM = threading.BoundedSemaphore(1)
 def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_force=None):
-    with JOB_LOCK:
-        _busy = JOB_N[0] > 0
-        JOB_N[0] += 1
-    if _busy:
+    # v292: really one conversion at a time - two at once pushed the free instance to its memory cap
+    _got = JOB_SEM.acquire(blocking=False)
+    if not _got:
         try: tg("sendMessage", chat_id=chat_id, text="فيه تحويل تاني شغال دلوقتي، هبدأ في تحويلك أول ما يخلص. استنى شوية.")
         except Exception: pass
+        try: _got = JOB_SEM.acquire(timeout=900)
+        except Exception: _got = False
     try:
         return _multi_speak_inner(chat_id, uid, text, mid, lines, solo, picked, eng_force)
     finally:
-        with JOB_LOCK: JOB_N[0] = max(0, JOB_N[0] - 1)
+        if _got:
+            try: JOB_SEM.release()
+            except Exception: pass
 def _multi_speak_inner(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_force=None):
     s = st(uid); lines = lines[:80]
     _pf = PROF_NOW.get(uid)

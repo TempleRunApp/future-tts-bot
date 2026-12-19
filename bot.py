@@ -2718,6 +2718,15 @@ def _v68_stems():
             for w in ws: d.setdefault(k, set()).add(_anorm(w).strip())
     for k, bad in _V68_DROP.items():
         if k in d: d[k] -= {_anorm(x) for x in bad}
+    # v276: a key with no stems of its own still answers to the names it is listed under,
+    # so a named sound like "الحشرات" is never dropped
+    for k, spec in FX.items():
+        if k in d or k in _V68_SKIP: continue
+        try: ws = spec[1] or ()
+        except Exception: continue
+        for w in ws:
+            w2 = _anorm(str(w)).strip()
+            if len(w2) >= 3: d.setdefault(k, set()).add(w2)
     return {k: v for k, v in d.items() if v}
 _PRE_B = r"(?:و|ف)?(?:ال|بال|لل|كال|بي|بت|هي|هت|حي|حت|ما|ب|ل|ك|م|ي|ت|ن|ا)?"
 _SUF_B = r"(?:ات|ان|ين|ون|ها|هم|هن|تها|ته|تان|تين|اب|نا|ني|كم|وا|ه|ك|ي|ت|ا|ن)?"
@@ -3255,6 +3264,20 @@ def auto_fx_parts(text, maxn=400, mood=None):
                 _dverb = _re.search(r"اتفتح|اتفتحت|انفتح|انفتحت|اتقفل|اتقفلت|انقفل|انقفلت|رزع|زق|صفق|(?<![يهت])فتح|(?<![يهت])قفل", _anorm(ns))
                 if (not _dverb) or (_dk & {"knock", "cardoor", "cardoorclose", "creak", "crack"}):
                     _hits = [_h for _h in _hits if _h[2] != "door"]
+        if len(_hits) > 1:
+            # v276: two keys that answer to the same word are one mention -> keep the specific one
+            _same = []
+            for _h in sorted(_hits):
+                _merged = False
+                for _q in list(_same):
+                    _ov = min(_h[1], _q[1]) - max(_h[0], _q[0])
+                    if _ov > 0 or abs(_h[0] - _q[0]) <= 2:
+                        _sp = lambda _k: 0 if _k.startswith('brd_') else (1 if _k.startswith('fm_') else 2)
+                        if _sp(_h[2]) < _sp(_q[2]):
+                            _same.remove(_q); _same.append(_h)
+                        _merged = True; break
+                if not _merged: _same.append(_h)
+            _hits = sorted(_same)
         if len(_hits) > 1:      # v248: only a same-event pair collapses (كلب/بينبح، ضفدع/بينق); مطر+رعد stay two sounds
             _h2 = []
             for _h in _hits:
@@ -7995,6 +8018,21 @@ def _ev_asset_opts(key):
             except Exception: pass
     return out
 def ev_effect_asset(key):
+    # v276: each new montage takes the next variant for this key, and a repeat inside the
+    # same montage takes a different one, so the same recording is not heard twice running
+    try: _opts=[q for q in (_ev_asset_opts(key) or []) if q]
+    except Exception: _opts=[]
+    if len(_opts)>1:
+        try: _c=int(state.get('__fxrot_'+str(key),0))
+        except Exception: _c=0
+        _pick=None
+        for _i in range(len(_opts)):
+            _q=_opts[(_c+_i)%len(_opts)]
+            if _q not in _EV_USED: _pick=_q; break
+        try: state['__fxrot_'+str(key)]=_c+1
+        except Exception: pass
+        if _pick:
+            _EV_USED.add(_pick); return _pick
     p=_ev_effect_asset_raw(key)
     if not p: return p
     if p in _EV_USED:

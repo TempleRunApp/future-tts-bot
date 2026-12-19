@@ -6644,10 +6644,14 @@ def rtf_to_text(t):
     t = _re.sub(r"\\[^a-zA-Z]", "", t)
     return t.strip()
 
-DOC_EXTS = (".txt", ".md", ".markdown", ".csv", ".srt", ".rtf", ".html", ".htm", ".log", ".text")
+DOC_EXTS = (".txt", ".md", ".markdown", ".csv", ".srt", ".rtf", ".html", ".htm", ".log", ".text",
+            ".json", ".xml", ".yml", ".yaml", ".ini", ".conf", ".py", ".js", ".css", ".tex", ".srt", ".vtt")
 def doc_kind(doc):
     name = (doc.get("file_name") or "").lower(); mime = (doc.get("mime_type") or "").lower()
     if mime == "application/pdf" or name.endswith(".pdf"): return "pdf"
+    if name.endswith(".docx") or mime == "application/vnd.openxmlformats-officedocument.wordprocessingml.document": return "docx"
+    if name.endswith(".odt") or mime == "application/vnd.oasis.opendocument.text": return "odt"
+    if name.endswith((".xlsx", ".pptx")): return "office"
     if mime == "text/html" or name.endswith((".html", ".htm")): return "html"
     if mime in ("application/rtf", "text/rtf") or name.endswith(".rtf"): return "rtf"
     if mime == "application/x-subrip" or name.endswith(".srt"): return "srt"
@@ -6655,9 +6659,36 @@ def doc_kind(doc):
     if mime.startswith("text/") or name.endswith(DOC_EXTS): return "text"
     return None
 
+def _zip_text(raw, inner):
+    """Text out of a zip-based document (docx / odt) with the standard library only."""
+    import zipfile as _zf, re as _re2
+    try:
+        with _zf.ZipFile(io.BytesIO(raw)) as z:
+            parts = [n for n in z.namelist() if n in inner]
+            if not parts: return ""
+            out = []
+            for n in parts:
+                x = z.read(n).decode("utf-8", "replace")
+                x = _re2.sub(r"</w:p>|</text:p>|<text:line-break/>", "\n", x)
+                x = _re2.sub(r"<[^>]+>", "", x)
+                out.append(x)
+            t = "\n".join(out)
+            import html as _h
+            return _h.unescape(t)
+    except Exception:
+        return ""
+
 def doc_text(doc, raw):
     kind = doc_kind(doc)
     if kind is None: return None
+    if kind == "docx":
+        t = _zip_text(raw, ("word/document.xml",))
+        return "\n".join(ln.strip() for ln in t.split("\n")).strip()
+    if kind == "odt":
+        t = _zip_text(raw, ("content.xml",))
+        return "\n".join(ln.strip() for ln in t.split("\n")).strip()
+    if kind == "office":
+        return None
     if kind == "pdf":
         if _PdfReader is None: return None
         try:
@@ -6689,6 +6720,32 @@ def doc_text(doc, raw):
     name = (doc.get("file_name") or "").lower()
     if name.endswith((".md", ".markdown")): return md_to_text(t)
     return t
+
+DOC_STORE = {}
+DOC_TTL = 3600
+
+def doc_post(chat_id, name, data, caption, reply_to, ctype="text/plain"):
+    b = uuid.uuid4().hex; parts = []
+    def f(n, v): parts.append(f'--{b}\r\nContent-Disposition: form-data; name="{n}"\r\n\r\n{v}\r\n'.encode())
+    f("chat_id", chat_id); f("caption", caption); f("reply_to_message_id", reply_to); f("allow_sending_without_reply", "true")
+    parts.append((f'--{b}\r\nContent-Disposition: form-data; name="document"; filename="{name}"\r\nContent-Type: {ctype}\r\n\r\n').encode() + data + b"\r\n")
+    parts.append(f"--{b}--\r\n".encode())
+    r = urllib.request.Request(API + "sendDocument", b"".join(parts), {"Content-Type": f"multipart/form-data; boundary={b}"})
+    try: return json.load(urllib.request.urlopen(r, timeout=120))
+    except Exception as e: return {"ok": False, "err": str(e)}
+
+def doc_deliver(chat_id, uid, text, mid):
+    """The extracted text goes back as a message, with one button that turns it into voice."""
+    t = (text or "").strip()
+    DOC_STORE[uid] = {"t": t, "ts": time.time()}
+    head = t[:3500]
+    more = len(t) > 3500
+    body = head + ("\n\n… الباقي طويل، بعتّه لك في ملف .txt تحت." if more else "")
+    kb = {"inline_keyboard": [[{"text": "تحويل لصوت", "callback_data": "dts"}]]}
+    tg("sendMessage", chat_id=chat_id, text=body, reply_to_message_id=mid, reply_markup=kb)
+    if more:
+        try: doc_post(chat_id, "النص-الكامل.txt", t.encode("utf-8"), "النص الكامل من الملف (%d حرف)." % len(t), mid)
+        except Exception as e: print("DOC_TXT_SEND", type(e).__name__)
 
 def queue_text(chat_id, uid, text, mid):
     # join consecutive messages (Telegram splits long texts at 4096 chars) into one audio
@@ -8727,10 +8784,10 @@ def on_message(m):
                 tg("sendMessage", chat_id=chat_id, text="ما قدرتش أنزل الملف من تليجرام. جرب تاني.", reply_to_message_id=mid); return
             text = doc_text(doc, raw)
             if text is None:
-                tg("sendMessage", chat_id=chat_id, text="النوع ده من الملفات مش مدعوم. ابعت ملف نصي (txt أو md أو csv أو srt أو rtf أو html) أو PDF.", reply_to_message_id=mid); return
+                tg("sendMessage", chat_id=chat_id, text="النوع ده مش مدعوم. المدعوم: txt و md و csv و srt و vtt و json و xml و yaml و html و rtf و PDF و DOCX و ODT. ملفات .doc و .xlsx و .pptx القديمة مش مدعومة.", reply_to_message_id=mid); return
             if not text.strip():
                 tg("sendMessage", chat_id=chat_id, text="ما لقيتش نص في الملف ده. لو الملف PDF متصور (صورة)، النص مش بيتقري.", reply_to_message_id=mid); return
-            queue_text(chat_id, uid, text, mid); return
+            doc_deliver(chat_id, uid, text, mid); return
         queue_text(chat_id, uid, text, mid)
 
 def on_cb(q):
@@ -8738,6 +8795,12 @@ def on_cb(q):
     note_active(uid)
     if not maint_ok(uid):
         tg("answerCallbackQuery", callback_query_id=q["id"], text="البوت تحت الصيانة دلوقتي، هيرجع قريب.", show_alert=True); return
+    if d == "dts":
+        _e = DOC_STORE.get(uid)
+        if not _e or (time.time() - _e["ts"] > DOC_TTL):
+            tg("sendMessage", chat_id=chat_id, text="النص ده قديم. ابعت الملف تاني."); return
+        if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى شوية وجرب تاني."); return
+        speak(chat_id, uid, _e["t"], q["message"]["message_id"]); return
     if d == "chk":
         ok = is_member(uid)
         if ok: tg("answerCallbackQuery", callback_query_id=q["id"], text="تم التحقق"); tg("sendMessage", chat_id=chat_id, text=HELP); tg("sendMessage", chat_id=chat_id, text=LANG_PROMPT, reply_markup=lang_kb())

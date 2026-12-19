@@ -10764,5 +10764,26 @@ try:
 except Exception:
     import traceback as _tb10; _tb10.print_exc()
 # ================= end v274 =================
+# ================= v291: corrections by the owner's ear =================
+try:
+    # his #5 (crow) and #12 (insects) recordings are someone saying the word, not the sound:
+    # drop them and keep only the library's own recording for those two keys
+    for _k291 in ('brd_ghurab', 'bug'):
+        _v291 = FX_VARIANTS.get(_k291) or []
+        if _v291:
+            FX_VARIANTS[_k291] = [_v291[0]]
+            print("V291_PURGED", _k291, "variants_now", len(FX_VARIANTS[_k291]))
+    # his #23 is a wolf, not a lion: that recording moves from أسد to ذئب
+    _a291 = [x for x in (FX_VARIANTS.get('brd_asad') or []) if 'old_wolf' not in str(x[0])]
+    if _a291: FX_VARIANTS['brd_asad'] = _a291
+    _t291 = list(FX_VARIANTS.get('brd_theeb') or [])
+    if not any('old_wolf' in str(x[0]) for x in _t291):
+        _t291.append(('emb:old_wolf.mp3', 'https://opengameart.org/content/wolf-monster-sound',
+                      'ذئب (تسجيل إضافي)', 'CaveboyTup - OpenGameArt'))
+        FX_VARIANTS['brd_theeb'] = _t291
+    print("V291_WOLF_OK", len(FX_VARIANTS.get('brd_theeb') or []), "lion", len(FX_VARIANTS.get('brd_asad') or []))
+except Exception:
+    import traceback as _tb291; _tb291.print_exc()
+# ================= end v291 =================
 
 ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("PORT","10000"))), H).serve_forever()

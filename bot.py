@@ -4422,7 +4422,6 @@ CAM_PAGE = r"""<!doctype html>
  #cam{width:100%;max-height:32vh;object-fit:cover;background:#000;display:block}
  #txt{padding:14px;font-size:22px;line-height:1.75;min-height:24vh;white-space:pre-wrap}
  #st{padding:0 14px 96px;font-size:14px;color:#9fb3d1}
- #sig{position:fixed;bottom:66px;left:0;right:0;text-align:center;font-size:12px;color:#6f86a8}
  #bar{position:fixed;bottom:0;left:0;right:0;padding:10px;background:#0f1a2e;display:flex;gap:8px}
  button{flex:1;padding:14px;border:0;border-radius:12px;font-size:18px;font-weight:700}
  #go{background:#1f8a4c;color:#fff} #stop{background:#8a1f2b;color:#fff}
@@ -4431,7 +4430,6 @@ CAM_PAGE = r"""<!doctype html>
 <video id="cam" autoplay playsinline muted></video>
 <div id="txt">اضغط «ابدأ» عشان أفتح الكاميرا وأوصفلك اللي قدامك.</div>
 <div id="st"></div>
-<div id="sig">تطوير محمد عبده المشرقي — تقنيات المستقبل</div>
 <div id="bar"><button id="go">ابدأ</button><button id="stop">إيقاف</button></div>
 <script>
 const tg=window.Telegram?window.Telegram.WebApp:null;
@@ -4516,7 +4514,7 @@ def cam_frame(uid, data_url):
     return out
 
 def ai_menu_kb():
-    return {"inline_keyboard":[[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى بالذكاء الاصطناعي","callback_data":"aim"}],[{"text":"المحرر الذكي","callback_data":"ed:on"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"الوصف المباشر بالكاميرا","web_app":{"url":CAM_URL}}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"تعديل فيديو","callback_data":"avd"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
+    return {"inline_keyboard":[[{"text":"توليد صور","callback_data":"aii"}],[{"text":"توليد موسيقى بالذكاء الاصطناعي","callback_data":"aim"}],[{"text":"المحرر الذكي","callback_data":"ed:on"}],[{"text":"وصف صورة وفيديو","callback_data":"aid"}],[{"text":"تفريغ الكلام","callback_data":"aitx"}],[{"text":"ترجمة فيديو","callback_data":"aitl"}],[{"text":"كتابة اسم على شهادة","callback_data":"aicr"}],[{"text":"تعديل فيديو","callback_data":"avd"}],[{"text":"رجوع","callback_data":"lp:0"}]]}
 def ai_stop_kb():
     return {"inline_keyboard":[[{"text":"تغيير صوت الدردشة","callback_data":"avm"}],[{"text":"إنهاء الدردشة","callback_data":"aix"}]]}
 def ai_on(uid):
@@ -4844,7 +4842,8 @@ DESC_SYS = ("انت مساعد بيوصف الصور والفيديوهات لش
             "لو الصورة لقطة شاشة لتطبيق، اقرا النصوص الظاهرة بدقة زي ما هي بالظبط، وما تألفش رسايل او اسماء او اوقات مش مكتوبة قدامك، ولو نص مش مقروء قول إنه مش مقروء. "
             "لو حاجة مش واضحة قول إنها مش واضحة بدل ما تخمن. "
             "اكتب كله بالعربي المصري. ممنوع تكتب اي كلمة إنجليزية وسط الكلام العربي غير الأسماء والمصطلحات والنص المكتوب فعلا في الصورة او اللي اتقال في الفيديو؛ وأي صفة او وصف قوله بالعربي (مثلا مموه مش blurred). "
-            "أي اسم أو كلمة أجنبية لازم تتكتب بالحروف اللاتينية زي ما هي ومتكتبهاش بحروف عربية. ما تعرفش على أشخاص بأسمائهم من وشهم.")
+            "أي اسم أو كلمة أجنبية لازم تتكتب بالحروف اللاتينية زي ما هي ومتكتبهاش بحروف عربية. ما تعرفش على أشخاص بأسمائهم من وشهم. "
+            "لو حد سألك مين طورك أو اسمك إيه، قول: البوت اسمه تقنيات المستقبل، ومطوّره محمد عبده المشرقي.")
 DESC_INTRO = ("وصف صورة وفيديو جاهز. ابعت صورة أو فيديو (أو رابط يوتيوب) وهوصفهولك بالتفصيل. تقدر تكتب في تعليق الصورة سؤال معين، وبعد الوصف تقدر تسأل عليها أسئلة تانية بنص أو برسالة صوتية.\n"
               "الفيديو لازم يكون أقل من 20 ميجا لأن تليجرام بيمنع البوتات تنزل ملفات أكبر من كده، والفيديو الطويل بياخد وقت أكتر. الوصف بيجيلك نص، وتحته زر لو عايزه صوت.\n"
               "بيشتغل بمفتاح Gemini المجاني بتاعك من /keys، والفيديو بيستهلك من الحد المجاني أكتر من الصورة.\n"
@@ -5747,10 +5746,10 @@ _AIL = threading.local()
 NEWS_RULE = ("لو فيه بلوك أخبار حديثة بالتواريخ، اعتمد عليه في أي سؤال عن حاجة حديثة أو متغيرة (مباريات، مواعيد، أسعار، إصدارات)، واذكر التاريخ في ردك. "
              "ولو السؤال عن حاجة حديثة ومفيش في البلوك حاجة ليها علاقة، قول بصراحة إنك مش متأكد ومتألفش معلومة من دماغك.")
 
-IDENT_AI_T = ("اسمك الرسمي: Technology Future | Text to Speech & AI. لو حد سألك اسمك إيه، اكتب الاسم ده بالحرف. "
-              "ولو حد سأل مين اللي طوّرك أو مين صاحب البوت، اكتب بالإنجليزي: Mohamed Abdo Al-Mashriqi من فريق تقنيات المستقبل. ")
-IDENT_AI_V = ("اسمك الرسمي: Technology Future | Text to Speech & AI. لو حد سألك اسمك إيه، قول: Technology Future — Text to Speech and AI (من غير علامة |). "
-              "ولو حد سأل مين اللي طوّرك أو مين صاحب البوت، قول بالحرف: Mohamed Abdo Al-Mashriqi من فريق تقنيات المستقبل. ")
+IDENT_AI_T = ("اسمك: تقنيات المستقبل. لو حد سألك اسمك إيه، قول: البوت اسمه تقنيات المستقبل. "
+              "ولو حد سأل مين اللي طوّرك أو مين صاحب البوت، قول: مطوّره محمد عبده المشرقي. ")
+IDENT_AI_V = ("اسمك: تقنيات المستقبل. لو حد سألك اسمك إيه، قول: البوت اسمه تقنيات المستقبل. "
+              "ولو حد سأل مين اللي طوّرك أو مين صاحب البوت، قول: مطوّره محمد عبده المشرقي. ")
 _AI_TAIL = AI_SYS[AI_SYS.index("لو في قسم"):]
 AI_SYS_D = ("انت مساعد ودود جوه بوت تقنيات المستقبل. بنفس لغة ولهجة المستخدم (لو بيتكلم مصري رد بالمصري). "
             "لو المستخدم قال موضوع أو سأل عن حاجة أو طلب شرح، جاوب بالتفصيل الكامل: مقدمة قصيرة، وبعدين الشرح كله في فقرات واضحة ومترتبة، بالأمثلة والأرقام والمعلومات المهمة، وخاتمة لو تنفع. الإجابة الطويلة والكاملة مطلوبة هنا ومش عيب. "
@@ -8463,7 +8462,8 @@ def on_cb(q):
         tg("sendMessage", chat_id=chat_id, text=AI_MENU_TEXT, reply_markup=ai_menu_kb()); return
     if d == "gm":
         kb = {"inline_keyboard": [[{"text": "الدردشة مع Gemini (نص أو رسائل صوتية)", "callback_data": "aic"}],
-                                  [{"text": "Live", "web_app": {"url": "https://future-tts-bot.onrender.com/live"}}]]}
+                                  [{"text": "Live", "web_app": {"url": "https://future-tts-bot.onrender.com/live"}}],
+                                  [{"text": "الوصف المباشر بالكاميرا", "web_app": {"url": CAM_URL}}]]}
         tg("sendMessage", chat_id=chat_id, text="Gemini: اختار الشكل اللي يناسبك.", reply_markup=kb); return
     if d == "gmv":
         tg("sendMessage", chat_id=chat_id, text="ابعت رسالة صوتية هنا وهترد عليك بنفس لهجتك، أو اكتب رسالتك عادي."); return

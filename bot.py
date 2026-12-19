@@ -2720,8 +2720,11 @@ def _v68_stems():
         if k in d: d[k] -= {_anorm(x) for x in bad}
     # v276: a key with no stems of its own still answers to the names it is listed under,
     # so a named sound like "الحشرات" is never dropped
+    _V276_NOTNAME = {'night','amb_city','amb_forest','amb_water','amb_ambient','amb_noise','cute','whoosh',
+                     'transition','riser','engage','village','horrorfx','animals','birds','islamic','error',
+                     'success','win','wow','like','click','notify','msg','typing','camera','static'}
     for k, spec in FX.items():
-        if k in d or k in _V68_SKIP: continue
+        if k in d or k in _V68_SKIP or k in _V276_NOTNAME or str(k).startswith('amb_'): continue
         try: ws = spec[1] or ()
         except Exception: continue
         for w in ws:
@@ -3202,8 +3205,13 @@ def _v68_hits(ns, mood=None):
             raw.append((m.start(), m.end(), k))
     # longest match first, drop overlaps
     raw.sort(key=lambda h: (h[0], -(h[1] - h[0])))
+    def _v277_spec(k):
+        if str(k).startswith('brd_'): return 0
+        if str(k).startswith('fxp:'): return 1
+        if str(k).startswith('fm_'): return 4
+        return 2
     acc = []
-    for h in sorted(raw, key=lambda h: -(h[1] - h[0])):
+    for h in sorted(raw, key=lambda h: (_v277_spec(h[2]), -(h[1] - h[0]))):
         if all(h[1] <= a[0] or h[0] >= a[1] for a in acc): acc.append(h)
     acc.sort()
     keys = {a[2] for a in acc}

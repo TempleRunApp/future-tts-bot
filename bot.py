@@ -10080,6 +10080,26 @@ class H(BaseHTTPRequestHandler):
             _ob = json.dumps(_out, ensure_ascii=False).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
+        if self.path.startswith("/rlytest"):
+            import hashlib as _hr
+            _kr = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hr.sha256(_kr.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            try: _jr = json.loads(body or b"{}")
+            except Exception:
+                self.send_response(400); self.end_headers(); self.wfile.write(b'{"error":"bad json"}'); return
+            try:
+                _vt = str(_jr.get("text") or "اختبار صوت")
+                _vc = str(_jr.get("voice") or "alloy")
+                _t0 = time.time()
+                _raw, _mime = rly_tts(_vt, _vc)
+                _out = {"ok": True, "bytes": len(_raw), "mime": _mime, "secs": round(time.time() - _t0, 2)}
+            except Exception as _er:
+                _out = {"ok": False, "error": type(_er).__name__ + ':' + str(_er)[:200],
+                        "breaker_until": int(max(0, rbrk.get("until", 0) - time.time()))}
+            _ob = json.dumps(_out, ensure_ascii=False).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
         if self.path.startswith("/fxplan"):
             import hashlib as _hp
             _kp = self.headers.get("X-Batch-Key", "") or ""

@@ -3383,7 +3383,7 @@ def assemble(pieces, music):
             try: _fxend = max(_fxend, _at + (min(float(FX[p[1]][4]), 5.0) if _au else float(FX[p[1]][4])))
             except Exception: pass
             if not _au: frames.append(sil(0.4)); t += 0.4
-            if _au: FXLOG.append((p[1], round(_at, 2)))
+            if _fp: FXLOG.append((str(p[1]), round(_at, 2)))
     close()
     if news: frames.append(sil(3.6)); t += 3.6  # v57: outro is the same news bed fading, not a separate theme cut
     sp = os.path.join(d, "speech.wav")
@@ -3791,7 +3791,31 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         tg("sendMessage", chat_id=chat_id, text=_em)
     print("MIX_DONE secs=%.1f bytes=%d fx_mixed=%d" % (time.time() - _t_mix, len(data), len(FXLOG)))
     _trim()
+    data = _norm_loud(data); ext, ct = "mp3", "audio/mpeg"
     tg_voice(chat_id, data, f"{BRAND} | " + ("حوار متعدد الأصوات | " + ENG_NAMES[eng] if not solo else "مؤثرات وموسيقى | " + ENG_NAMES[eng]), mid, ext, ct)
+def _norm_loud(raw, ti=-16.0, tp=-2.0):
+    """Last pass before sending: -16 LUFS integrated and true peak -2 dBTP so the file never clips."""
+    try:
+        _m = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", "pipe:0", "-af",
+                             "loudnorm=I=%.1f:TP=%.1f:LRA=11:print_format=json" % (ti, tp),
+                             "-f", "null", "-"], input=raw, capture_output=True, timeout=300)
+        _t = _m.stderr.decode("utf-8", "replace")
+        _i = _t.find('"input_i"'); _s = _t.rfind("{", 0, _i); _e = _t.find("}", _i)
+        j = json.loads(_t[_s:_e + 1])
+        af = ("loudnorm=I=%.1f:TP=%.1f:LRA=11:measured_I=%s:measured_TP=%s:measured_LRA=%s:measured_thresh=%s:offset=%s:linear=true"
+              % (ti, tp, j["input_i"], j["input_tp"], j["input_lra"], j["input_thresh"], j["target_offset"]))
+        q = subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-af", af, "-ar", "44100",
+                            "-c:a", "libmp3lame", "-b:a", "128k", "-f", "mp3", "pipe:1"],
+                           input=raw, capture_output=True, timeout=600)
+        if len(q.stdout) > 10000:
+            print("LOUDNORM ok in_i=%s in_tp=%s" % (j["input_i"], j["input_tp"]))
+            return q.stdout
+        print("LOUDNORM short", len(q.stdout))
+        return raw
+    except Exception as e:
+        print("LOUDNORM_SKIP", type(e).__name__, str(e)[:120])
+        return raw
+
 def autofx_kb(uid):
     on = bool(st(uid).get("autofx"))
     return {"inline_keyboard": [[{"text": "مؤثرات تلقائية: " + ("شغالة (اضغط للإيقاف)" if on else "مقفولة (اضغط للتشغيل)"), "callback_data": "af:t"}]]}

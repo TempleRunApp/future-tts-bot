@@ -584,13 +584,41 @@ def tg_voice(chat_id, ogg, caption, reply_to, ext="ogg", ct="audio/ogg"):
             try: _bd = e.read().decode("utf-8", "replace")[:500]
             except Exception: pass
             return {"ok":False,"err":str(e),"body":_bd}
+    if str(chat_id) in ("", "0", "None", "null"):
+        print("TGVOICE SKIP no chat_id (chat=%s)" % (chat_id,))
+        return {"ok": False, "err": "no chat_id"}
+    print("TGVOICE TRY chat=%s method=%s bytes=%d" % (chat_id, method, len(ogg)))
     _w = _NH_words()
     if method == "sendAudio" and _w:
         _res = _send("%s_%s.%s" % ("_".join(_w), time.strftime("%m%d_%H%M"), ext), " ".join(_w)[:60])
         if _res.get("ok"): return _res
         print("TGVOICE named upload failed", str(_res)[:400])
     _res2 = _send("tts." + ext, BRAND)
-    if not _res2.get("ok"): print("TGVOICE SEND FAILED", method, ct, len(ogg), str(_res2)[:500])
+    if _res2.get("ok"):
+        print("TGVOICE OK chat=%s method=%s bytes=%d" % (chat_id, method, len(ogg)))
+        return _res2
+    print("TGVOICE SEND FAILED", method, ct, len(ogg), str(_res2)[:500])
+    # v288: last resort - send the same file as a document so the audio always arrives
+    try:
+        _b3 = uuid.uuid4().hex
+        _p3 = []
+        def _f3(n, v): _p3.append(('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n%s\r\n' % (_b3, n, v)).encode())
+        _f3("chat_id", chat_id); _f3("caption", _noemoji(caption)[:900]); _f3("reply_to_message_id", reply_to); _f3("allow_sending_without_reply", "true")
+        _p3.append(('--%s\r\nContent-Disposition: form-data; name="document"; filename="tts.%s"\r\nContent-Type: %s\r\n\r\n' % (_b3, ext, ct)).encode() + ogg + b"\r\n")
+        _p3.append(("--%s--\r\n" % _b3).encode())
+        _r3 = urllib.request.Request(API + "sendDocument", b"".join(_p3), {"Content-Type": "multipart/form-data; boundary=" + _b3})
+        try:
+            _res3 = json.load(urllib.request.urlopen(_r3, timeout=180))
+        except Exception as _e3:
+            _bd3 = ""
+            try: _bd3 = _e3.read().decode("utf-8", "replace")[:300]
+            except Exception: pass
+            _res3 = {"ok": False, "err": str(_e3), "body": _bd3}
+        if _res3.get("ok"): print("TGVOICE OK chat=%s method=sendDocument bytes=%d" % (chat_id, len(ogg)))
+        else: print("TGVOICE DOC FAILED", str(_res3)[:400])
+        return _res3
+    except Exception as _ex3:
+        print("TGVOICE DOC EXC", type(_ex3).__name__, str(_ex3)[:200])
     return _res2
 
 import edge_tts
@@ -10362,6 +10390,30 @@ class H(BaseHTTPRequestHandler):
             _ob = json.dumps(_out, ensure_ascii=False).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
+        if self.path.startswith("/sendtest"):
+            import hashlib as _hst
+            _kst = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hst.sha256(_kst.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            try: _jst = json.loads(body or b"{}")
+            except Exception: _jst = {}
+            _ust = str(_jst.get("uid") or "").strip()
+            _tst = str(_jst.get("text") or "اختبار وصول الصوت من البوت. لو سمعت الرسالة دي يبقى الإرسال شغال.")
+            _ost = {"chat_id": _ust}
+            try:
+                _ci_st = int(_ust)
+            except Exception:
+                _ci_st = 0
+            try:
+                _rawst, _mimest = rly_tts(_tst, str(_jst.get("voice") or "alloy"))
+                _oggst = to_ogg(_rawst, _mimest)
+                _rst = tg_voice(_ci_st, _oggst, "اختبار وصول الصوت", 0, "ogg", "audio/ogg")
+                _ost["send_ok"] = bool(_rst.get("ok")); _ost["send"] = str(_rst)[:400]
+            except Exception as _est:
+                _ost["error"] = type(_est).__name__ + ":" + str(_est)[:200]
+            _obst = json.dumps(_ost, ensure_ascii=False).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(_obst))); self.end_headers(); self.wfile.write(_obst); return
         if self.path.startswith("/fulltest"):
             import hashlib as _hf2, threading as _th2, uuid as _uu2
             _kf2 = self.headers.get("X-Batch-Key", "") or ""

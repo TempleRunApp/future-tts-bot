@@ -4440,7 +4440,7 @@ CAM_PAGE = r"""<!doctype html>
 const tg=window.Telegram?window.Telegram.WebApp:null;
 if(tg){try{tg.ready();tg.expand();}catch(e){}}
 const v=document.getElementById('cam'),t=document.getElementById('txt'),st=document.getElementById('st');
-let stream=null,timer=null,busy=false,on=false,cur=null,voice='Kore';
+let stream=null,timer=null,busy=false,on=false,cur=null,voice='Kore',ac=null,srcNode=null;
 const VOICES=[["Zephyr","مشرق"],["Puck","حماسي"],["Charon","إخباري"],["Kore","حازم"],["Fenrir","متحمس"],["Leda","شبابي"],["Orus","حازم"],["Aoede","خفيف"],["Callirrhoe","مريح"],["Autonoe","مشرق"],["Enceladus","هامس"],["Iapetus","واضح"],["Umbriel","هادئ"],["Algieba","ناعم"],["Despina","ناعم"],["Erinome","واضح"],["Algenib","خشن"],["Rasalgethi","إخباري"],["Laomedeia","حماسي"],["Achernar","رقيق"],["Alnilam","حازم"],["Schedar","متزن"],["Gacrux","ناضج"],["Pulcherrima","مباشر"],["Achird","ودود"],["Zubenelgenubi","عفوي"],["Vindemiatrix","لطيف"],["Sadachbia","نشيط"],["Sadaltager","عالم"],["Sulafat","دافئ"]];
 const VL=document.getElementById('vlist'),VT=document.getElementById('vt');
 function buildVoices(){
@@ -4461,8 +4461,32 @@ function buildVoices(){
 }
 VT.onclick=function(){ if(VL.hasAttribute('hidden')) VL.removeAttribute('hidden'); else VL.setAttribute('hidden',''); };
 const cv=document.createElement('canvas');
+function ensureAC(){
+  if(!ac){ var AC=window.AudioContext||window.webkitAudioContext; ac=new AC(); }
+  return (ac.state==='running')?Promise.resolve(ac.state):ac.resume().then(function(){return ac.state;}).catch(function(){return ac.state;});
+}
+function tone(f,at,d,v){
+  try{ var o=ac.createOscillator(), g=ac.createGain(); o.type='sine';
+    o.frequency.setValueAtTime(f, ac.currentTime+at);
+    g.gain.setValueAtTime(0.0001, ac.currentTime+at);
+    g.gain.linearRampToValueAtTime(v, ac.currentTime+at+0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime+at+d);
+    o.connect(g); g.connect(ac.destination); o.start(ac.currentTime+at); o.stop(ac.currentTime+at+d+0.05);
+  }catch(e){}
+}
+function chimeStart(){ try{ tone(784,0,0.18,0.5); tone(1175,0.17,0.30,0.5); }catch(e){} }
+function chimeEnd(){ try{ tone(659,0,0.18,0.45); tone(440,0.17,0.34,0.45); }catch(e){} }
+function playUri(uri){
+  return fetch(uri).then(function(r){return r.arrayBuffer();}).then(function(ab){
+    return new Promise(function(res,rej){ ac.decodeAudioData(ab,res,rej); });
+  }).then(function(buf){
+    if(srcNode){ try{ srcNode.stop(); }catch(e){} }
+    srcNode=ac.createBufferSource(); srcNode.buffer=buf; srcNode.connect(ac.destination); srcNode.start();
+  }).catch(function(e){ st.textContent='الصوت مش راضي يشتغل: '+(e&&e.name?e.name:'خطأ'); });
+}
 async function start(){
   if(on)return; on=true; st.textContent='بفتح الكاميرا…';
+  try{ await ensureAC(); chimeStart(); }catch(e){}
   try{
     if(tg&&tg.requestCameraAccess){try{await tg.requestCameraAccess();}catch(e){}}
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});
@@ -4472,6 +4496,8 @@ async function start(){
 }
 function stop(){
   on=false; if(timer){clearInterval(timer);timer=null;}
+  try{ chimeEnd(); }catch(e){}
+  if(srcNode){ try{ srcNode.stop(); }catch(e){} srcNode=null; }
   if(stream){stream.getTracks().forEach(function(x){x.stop();});stream=null;}
   if(cur){try{cur.pause();cur.currentTime=0;}catch(e){}cur=null;}
   busy=false; v.srcObject=null;
@@ -4487,8 +4513,9 @@ async function tick(){
       body:JSON.stringify({init:(tg&&tg.initData)||'',img:img,v:voice})});
     const j=await r.json();
     if(j.text){ t.textContent=j.text;
-      if(j.audio){ if(cur){try{cur.pause();}catch(e){}}
-        cur=new Audio(j.audio); cur.play().catch(function(){}); } }
+      if(j.audio){ playUri(j.audio); }
+      else if(j.noaudio){ st.textContent='الوصف اتكتب، بس الصوت مش متاح دلوقتي (حصة Gemini).'; }
+    }
     else if(j.error){ st.textContent=j.error; }
   }catch(e){ st.textContent='النت ضعيف، بحاول تاني.'; }
   busy=false;
@@ -4540,7 +4567,8 @@ def cam_frame(uid, data_url, voice=None):
         _r, _m = gemini_tts(txt[:600], v, '', keys)
         out['audio'] = 'data:audio/ogg;base64,' + base64.b64encode(to_ogg(_r, _m)).decode()
     except Exception as e:
-        print('CAM_TTS_ERR', type(e).__name__)
+        print('CAM_TTS_ERR', type(e).__name__, str(e)[:80])
+        out['noaudio'] = str(e)[:60]
     return out
 
 def ai_menu_kb():

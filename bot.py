@@ -10788,5 +10788,28 @@ try:
 except Exception:
     import traceback as _tb291; _tb291.print_exc()
 # ================= end v291 =================
+# ================= v295: the eight silent recordings removed (measured: mean level under -50 dB) =================
+try:
+    _SIL295 = {
+        'phonelock': ['fxp:iu_Unlock.ogg'],
+        'steps': ['https://opengameart.org/sites/default/files/01-footstep.ogg'],
+        'ui_a11y': ['donia:phones/samsung-talkback/focus0__15.ogg'],
+        'ui_click': ['donia:phones/oxygenos/TW_Touch.ogg', 'donia:ui/digital-ui/keybord click.ogg'],
+        'ui_misc': ['donia:phones/samsung-system/Gather_Drop.ogg',
+                    'donia:phones/samsung-system/Pen_att_noti1.ogg',
+                    'donia:phones/samsung-system/Pen_det_noti1.ogg'],
+    }
+    _n295 = 0
+    for _k295, _srcs in _SIL295.items():
+        _v295 = FX_VARIANTS.get(_k295) or []
+        _keep295 = [x for x in _v295 if str(x[0]) not in _srcs]
+        if _keep295 and len(_keep295) != len(_v295):
+            FX_VARIANTS[_k295] = _keep295
+            _n295 += len(_v295) - len(_keep295)
+            print("V295_PURGED", _k295, "removed", len(_v295) - len(_keep295), "left", len(_keep295))
+    print("V295_TOTAL", _n295)
+except Exception:
+    import traceback as _tb295; _tb295.print_exc()
+# ================= end v295 =================
 
 ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("PORT","10000"))), H).serve_forever()

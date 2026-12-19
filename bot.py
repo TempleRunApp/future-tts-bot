@@ -3554,6 +3554,7 @@ def _fx_len(path):
     return float(r.stdout.decode().strip())
 def assemble(pieces, music):
     """pieces: ('s', [(raw,mime)]) / ('x', key) / ('b', scene) . Returns (ogg_bytes, notes)."""
+    _t_a = time.time()
     d = tempfile.mkdtemp(); notes = []
     frames = []; t = 0.0; fxs = []
     def sil(sec): return b"\x00\x00" * int(24000 * sec)
@@ -3639,6 +3640,7 @@ def assemble(pieces, music):
             if _fp: FXLOG.append((str(p[1]), round(_at, 2)))
     close()
     if news: frames.append(sil(3.6)); t += 3.6  # v57: outro is the same news bed fading, not a separate theme cut
+    print("MIX_T speech=%.1fs" % (time.time() - _t_a))
     sp = os.path.join(d, "speech.wav")
     with _wave.open(sp, "wb") as wf:
         wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(24000); wf.writeframes(b"".join(frames))
@@ -3687,6 +3689,7 @@ def assemble(pieces, music):
                 wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(24000); wf.writeframes(acc.astype(_np.int16).tobytes())
             _premixed = True
             print("MIX_PATH=overlay fx_overlaid=%d" % _ovl)
+            print("MIX_T overlay=%.1fs" % (time.time() - _t_a))
         except Exception:
             import traceback as _tb; _tb.print_exc(); spx = sp; _premixed = False
     inputs = ["-i", spx]; fl = []; idx = 1; fxl = []
@@ -3732,7 +3735,9 @@ def assemble(pieces, music):
     fl.append("".join(parts) + "amix=inputs=%d:duration=longest:normalize=0%s,alimiter=limit=0.95,atrim=0:%.3f[o]" % (len(parts), _nrm, tot))
     out = os.path.join(d, "o.ogg")
     _trim()
+    _t_ff = time.time()
     subprocess.run(["ffmpeg","-v","error","-y",*inputs,"-filter_complex",";".join(fl),"-map","[o]","-c:a","libopus","-b:a","48k",out], check=True, capture_output=True, timeout=300)
+    print("MIX_T final=%.1fs" % (time.time() - _t_ff))
     _outb = open(out, "rb").read()
     try:
         import shutil as _sh4; _sh4.rmtree(d, True)
@@ -3888,7 +3893,19 @@ def _scream_gender(uid, nm):
         if g is not None: return "f" if g == "f" else "m"
         return "f" if is_fem(nm) else "m"
     return "f"
+JOB_LOCK = threading.Lock(); JOB_N = [0]
 def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_force=None):
+    with JOB_LOCK:
+        _busy = JOB_N[0] > 0
+        JOB_N[0] += 1
+    if _busy:
+        try: tg("sendMessage", chat_id=chat_id, text="فيه تحويل تاني شغال دلوقتي، هبدأ في تحويلك أول ما يخلص. استنى شوية.")
+        except Exception: pass
+    try:
+        return _multi_speak_inner(chat_id, uid, text, mid, lines, solo, picked, eng_force)
+    finally:
+        with JOB_LOCK: JOB_N[0] = max(0, JOB_N[0] - 1)
+def _multi_speak_inner(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_force=None):
     s = st(uid); lines = lines[:80]
     _pf = PROF_NOW.get(uid)
     _sel = MOOD_NOW.get(uid) or s.get("music")  # v144: typed track word, or the pick from /music
@@ -4040,19 +4057,23 @@ def multi_speak(chat_id, uid, text, mid, lines, solo=False, picked=False, eng_fo
         data, notes = assemble(pieces, (("%s|%d" % (mk, mi)) + ("|n" if mk == "news" else "") + ("|s" if (_news_solo and mk == "news") else "")) if mk in MUSIC else None)
         if "music" in notes: tg("sendMessage", chat_id=chat_id, text="الموسيقى مش متاحة دلوقتي، بعتّ الصوت من غيرها.")
         if "fx" in notes: tg("sendMessage", chat_id=chat_id, text="بعض المؤثرات مش متاحة دلوقتي وتخطيتها.")
-        ext, ct = "ogg", "audio/ogg"
+        ext, ct = "ogg", "audio/ogg"; _mixed = True
     except Exception as _ex:
         import traceback as _tb; _tb.print_exc()
         ok = all("mpeg" in m for r, m in allitems)
         data = b"".join(r for r, m in allitems) if ok else merge_ogg([to_ogg(r, m) for r, m in allitems])
-        ext, ct = ("mp3", "audio/mpeg") if ok else ("ogg", "audio/ogg")
+        ext, ct = ("mp3", "audio/mpeg") if ok else ("ogg", "audio/ogg"); _mixed = False
         _em = "ما قدرتش أضبط الصوت والموسيقى، بعتّ الصوت عادي."
         if str(_ex) == "toolong": _em = "النص طويل أوي على السيرفر المجاني، بعتّه من غير موسيقى ومؤثرات. لو محتاج المكس، اقسم النص لجزئين."
         elif str(_ex) == "busy": _em = "السيرفر كان مشغول شوية، بعتّه من غير موسيقى ومؤثرات. جرّب تاني بعد دقيقة."
         tg("sendMessage", chat_id=chat_id, text=_em)
     print("MIX_DONE secs=%.1f bytes=%d fx_mixed=%d" % (time.time() - _t_mix, len(data), len(FXLOG)))
     _trim()
-    data = _norm_loud(data); ext, ct = "mp3", "audio/mpeg"
+    if _mixed:
+        # v290: the mix already ran loudnorm at -16 LUFS with a limiter; a second full pass cost minutes
+        print("NORM_SKIP already normalized in the mix")
+    else:
+        data = _norm_loud(data); ext, ct = "mp3", "audio/mpeg"
     tg_voice(chat_id, data, f"{BRAND} | " + ("حوار متعدد الأصوات | " + ENG_NAMES[eng] if not solo else "مؤثرات وموسيقى | " + ENG_NAMES[eng]), mid, ext, ct)
 def _norm_loud(raw, ti=-16.0, tp=-2.0):
     """Last pass before sending: -16 LUFS integrated and true peak -2 dBTP so the file never clips."""
@@ -10390,6 +10411,36 @@ class H(BaseHTTPRequestHandler):
             _ob = json.dumps(_out, ensure_ascii=False).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
+        if self.path.startswith("/engprobe"):
+            import hashlib as _hep
+            _kep = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hep.sha256(_kep.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            try: _jep = json.loads(body or b"{}")
+            except Exception: _jep = {}
+            _tep = str(_jep.get("text") or "اختبار صوت المحرك من البوت.")
+            _rows = []
+            _engines = [
+                ("gemini", lambda: gemini_tts(_tep, "Orus", "")),
+                ("groq", lambda: groq_tts(_tep, "ar", "abdullah")),
+                ("eleven", lambda: eleven_tts(_tep, "JBFqnCBsd6RMkjVDRZzb")),
+                ("visco", lambda: voxa_tts(_tep, "issam")),
+                ("edge", lambda: edge_tts_run(_tep, "ar-EG-ShakirNeural", "normal")),
+                ("relay", lambda: rly_tts(_tep, "alloy")),
+                ("piper", lambda: oss_tts(_tep, "kareem")),
+            ]
+            for _nm, _fn in _engines:
+                _t0 = time.time()
+                try:
+                    _r, _m = _fn()
+                    _rows.append({"engine": _nm, "ok": bool(_r) and len(_r) > 800, "bytes": len(_r or b""), "mime": _m,
+                                  "secs": round(time.time() - _t0, 2), "err": None})
+                except Exception as _ee:
+                    _rows.append({"engine": _nm, "ok": False, "bytes": 0, "mime": None,
+                                  "secs": round(time.time() - _t0, 2), "err": type(_ee).__name__ + ":" + str(_ee)[:160]})
+            _oep = json.dumps({"text": _tep, "engines": _rows}, ensure_ascii=False).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(_oep))); self.end_headers(); self.wfile.write(_oep); return
         if self.path.startswith("/sendtest"):
             import hashlib as _hst
             _kst = self.headers.get("X-Batch-Key", "") or ""

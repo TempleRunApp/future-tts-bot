@@ -2701,6 +2701,11 @@ try:
     _AFX_STEMS.append(("knock", ["خبط", "خبطه", "خبطات", "يخبط", "بيخبط", "بتخبط", "خبط على الباب"]))
 except Exception:
     import traceback as _tbm; _tbm.print_exc()
+# v254: a cup that breaks is glass; _AFX_STEMS is the list the matcher actually reads
+try:
+    _AFX_STEMS.append(("glass", ["كوبايه", "كوباية", "كبايه", "كبايه", "كوبايات", "كوبيات", "اكواب", "أكواب", "كوب", "كاس", "كاسات", "ازاز", "برطامه"]))
+except Exception:
+    import traceback as _tbc; _tbc.print_exc()
 def _v68_stems():
     d = {}
     for k, ws in _AFX_STEMS:
@@ -3091,6 +3096,12 @@ def auto_fx_parts(text, maxn=400, mood=None):
                     continue
                 _keep0.append(_h)
             _hits = _keep0
+            # v254: "الباب" alone is not a door sound; needs an open/close verb, and never doubles a knock/creak/car-door
+            if any(_h[2] == "door" for _h in _hits):
+                _dk = {_h[2] for _h in _hits}
+                _dverb = _re.search(r"اتفتح|اتفتحت|انفتح|انفتحت|اتقفل|اتقفلت|انقفل|انقفلت|رزع|زق|صفق|(?<![يهت])فتح|(?<![يهت])قفل", _anorm(ns))
+                if (not _dverb) or (_dk & {"knock", "cardoor", "cardoorclose", "creak", "crack"}):
+                    _hits = [_h for _h in _hits if _h[2] != "door"]
         if len(_hits) > 1:      # v248: only a same-event pair collapses (كلب/بينبح، ضفدع/بينق); مطر+رعد stay two sounds
             _h2 = []
             for _h in _hits:

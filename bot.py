@@ -9953,6 +9953,46 @@ class H(BaseHTTPRequestHandler):
                 _ob = json.dumps({"error": type(_ef).__name__ + ':' + str(_ef)[:200]}).encode()
                 self.send_response(404); self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
+        if self.path.startswith("/edtestaudio"):
+            import hashlib as _hd, base64 as _bde
+            _kd = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hd.sha256(_kd.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            try: _jd = json.loads(body or b"{}")
+            except Exception:
+                self.send_response(400); self.end_headers(); self.wfile.write(b'{"error":"bad json"}'); return
+            _dat = _bde.b64decode(_jd.get("b64") or "")
+            _ud = int(_jd.get("uid") or 0)
+            def _edtest(_data=_dat, _uid=_ud):
+                SELFTEST_STATE['state']='running'; SELFTEST_STATE['msgs']=[]; SELFTEST_STATE.pop('err', None)
+                def _say(t):
+                    try: SELFTEST_STATE['msgs'].append(str(t)[:300])
+                    except Exception: pass
+                try:
+                    with tempfile.TemporaryDirectory(prefix='edtest-') as d:
+                        au = os.path.join(d, 'a.mp3'); open(au, 'wb').write(_data)
+                        src = os.path.join(d, 'test.mp4')
+                        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x14304a:s=1280x720:r=24',
+                                        '-i', au, '-shortest', '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p',
+                                        '-c:a', 'aac', '-ar', '44100', '-ac', '2', '-threads', '1', src],
+                                       capture_output=True, timeout=600)
+                        if not (os.path.exists(src) and os.path.getsize(src) > 20000):
+                            _say('ما قدرتش أجهّز فيديو الاختبار.'); return
+                        if not ED_SEM.acquire(blocking=False):
+                            _say('المحرر مشغول.'); return
+                        EV_LAST.clear()
+                        ev_job(0, _uid, 0, {'file_id': 'edtest'}, 'منتجه حسب الكلام من غير موسيقى', 'edtest', False, src_path=src)
+                        _say('تم: %s مؤثر' % len(EV_LAST.get('fxitems') or []))
+                except Exception as _e:
+                    try: SELFTEST_STATE['err'] = type(_e).__name__ + ':' + str(_e)[:300]
+                    except Exception: pass
+                    _say('الاختبار ما كملش (%s).' % type(_e).__name__)
+                finally:
+                    SELFTEST_STATE['state'] = 'done'
+            threading.Thread(target=_edtest, daemon=True).start()
+            _ob = json.dumps({"started": True}).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
         if self.path.startswith("/asr"):
             import hashlib as _ha, base64 as _b64m
             _ka = self.headers.get("X-Batch-Key", "") or ""

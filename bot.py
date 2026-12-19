@@ -4409,6 +4409,115 @@ def ai_say(chat_id, uid, mid, reply):
 
 
 # ---- live camera description (Telegram Mini App) ----
+
+CAM_LIVE_PAGE = r"""<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>الوصف المباشر بالكاميرا</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0f1115;color:#f2f4f8;margin:0;padding:10px;text-align:center}
+#cam{width:100%;max-height:30vh;object-fit:cover;background:#000;border-radius:12px;display:block}
+#said{padding:10px 6px;font-size:20px;line-height:1.7;min-height:16vh;white-space:pre-wrap;text-align:start}
+#state{padding:6px;font-size:14px;color:#9fb3d1;min-height:20px}
+button{font-size:20px;padding:16px;border-radius:14px;border:0;margin:6px auto;width:96%;max-width:440px;color:#fff;display:block}
+#start{background:#2f7d32}#end{background:#8e2323}#vtoggle{background:#2b4b7d;font-size:17px;padding:12px}
+.vbtn{background:#1b2029;border:1px solid #38414f;font-size:16px;padding:12px;width:94%;color:#eaf1ff}
+.vbtn[aria-pressed="true"]{background:#2f7d32;border-color:#35d06a}
+#vlist{max-height:46vh;overflow:auto;margin:0 auto;max-width:440px;border-radius:12px}
+</style></head><body>
+<video id="cam" autoplay playsinline muted></video>
+<div id="said">اضغط «ابدأ» وأنا هشوف الكاميرا وأرد عليك بالصوت. اتكلم في أي وقت وأنا هسكت وأسمعك.</div>
+<div id="state">جاهز.</div>
+<button id="start" autofocus>ابدأ</button>
+<button id="end">إنهاء الوصف</button>
+<button id="vtoggle" aria-expanded="false">تغيير الصوت</button>
+<div id="vlist" hidden></div>
+<script>
+var VOICES=[["Zephyr","مشرق"],["Puck","حماسي"],["Charon","إخباري"],["Kore","حازم"],["Fenrir","متحمس"],["Leda","شبابي"],["Orus","حازم"],["Aoede","خفيف"],["Callirrhoe","مريح"],["Autonoe","مشرق"],["Enceladus","هامس"],["Iapetus","واضح"],["Umbriel","هادئ"],["Algieba","ناعم"],["Despina","ناعم"],["Erinome","واضح"],["Algenib","خشن"],["Rasalgethi","إخباري"],["Laomedeia","حماسي"],["Achernar","رقيق"],["Alnilam","حازم"],["Schedar","متزن"],["Gacrux","ناضج"],["Pulcherrima","مباشر"],["Achird","ودود"],["Zubenelgenubi","عفوي"],["Vindemiatrix","لطيف"],["Sadachbia","نشيط"],["Sadaltager","عالم"],["Sulafat","دافئ"]];
+var ST=document.getElementById('state'),S1=document.getElementById('start'),S2=document.getElementById('end'),
+    VL=document.getElementById('vlist'),VT=document.getElementById('vtoggle'),VD=document.getElementById('cam'),SA=document.getElementById('said');
+var ws=null,ac=null,mic=null,node=null,playQ=[],playing=false,cur='Kore',vstream=null,ftimer=null,curSrc=null;
+var tg=window.Telegram?window.Telegram.WebApp:null;
+if(tg){try{tg.ready();tg.expand();}catch(e){}}
+function say(t){ ST.textContent=t; }
+function tone(f,at,d,v){ try{ var o=ac.createOscillator(), g=ac.createGain(); o.type='sine';
+  o.frequency.setValueAtTime(f,ac.currentTime+at); g.gain.setValueAtTime(0.0001,ac.currentTime+at);
+  g.gain.linearRampToValueAtTime(v,ac.currentTime+at+0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001,ac.currentTime+at+d);
+  o.connect(g); g.connect(ac.destination); o.start(ac.currentTime+at); o.stop(ac.currentTime+at+d+0.05); }catch(e){} }
+function chimeStart(){ tone(784,0,0.18,0.5); tone(1175,0.17,0.30,0.5); }
+function chimeEnd(){ tone(659,0,0.18,0.45); tone(440,0.17,0.34,0.45); }
+function ensureAudio(){ if(!ac){ var AC=window.AudioContext||window.webkitAudioContext; ac=new AC(); }
+  return (ac.state==='running')?Promise.resolve():ac.resume().catch(function(){}); }
+function vlabel(){ var v=VOICES.filter(function(x){return x[0]===cur;})[0]; VT.textContent='تغيير الصوت — '+(v? v[0]+' — '+v[1] : cur); }
+function buildVoices(){ var saved='Kore'; try{ saved=localStorage.getItem('camvoice')||'Kore'; }catch(e){} cur=saved; VL.innerHTML='';
+  VOICES.forEach(function(v){ var b=document.createElement('button'); b.className='vbtn'; b.type='button';
+    b.textContent=v[0]+' — '+v[1]; b.setAttribute('aria-pressed', v[0]===saved?'true':'false');
+    b.onclick=function(){ cur=v[0]; try{ localStorage.setItem('camvoice',cur); }catch(e){}
+      Array.prototype.forEach.call(VL.children,function(c){c.setAttribute('aria-pressed','false');});
+      b.setAttribute('aria-pressed','true'); VL.setAttribute('hidden',''); VT.setAttribute('aria-expanded','false');
+      say('الصوت اتغير لـ'+v[0]); vlabel(); };
+    VL.appendChild(b); }); }
+VT.onclick=function(){ var open=VL.hasAttribute('hidden'); if(open){VL.removeAttribute('hidden');}else{VL.setAttribute('hidden','');} VT.setAttribute('aria-expanded', open?'true':'false'); };
+function playChunk(b64){ var bin=atob(b64), n=bin.length>>1; if(!n) return;
+  var buf=new Int16Array(n); for(var i=0;i<n;i++) buf[i]=(bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8))<<16>>16;
+  playQ.push(buf); if(!playing) pump(); }
+function pump(){ if(!playQ.length){ playing=false; say('بيسمعك'); return; }
+  playing=true; say('بيتكلم'); var d=playQ.shift(), ab=ac.createBuffer(1,d.length,24000), ch=ab.getChannelData(0), i;
+  for(i=0;i<d.length;i++) ch[i]=d[i]/32768;
+  curSrc=ac.createBufferSource(); curSrc.buffer=ab; curSrc.connect(ac.destination);
+  curSrc.onended=function(){ pump(); }; curSrc.start(); }
+function connect(){ return new Promise(function(resolve){ var tries=0;
+  (function attempt(){ tries++; say(tries===1?'بتصل بجيميني...':'بستنى الاتصال...');
+    var sock=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/live/ws?v='+encodeURIComponent(cur));
+    sock.binaryType='arraybuffer'; var opened=false;
+    sock.onopen=function(){ opened=true; say('متصل، بستنى جيميني'); };
+    sock.onmessage=function(ev){ var j; try{ j=JSON.parse(ev.data); }catch(e){ return; }
+      if(j.ready){ ws=sock; chimeStart(); say('جاهز. اتكلم أو خلي الكاميرا تشوف.'); resolve(true); return; }
+      if(j.error){ say('فيه مشكلة في الجلسة.'); return; }
+      if(j.interrupted){ playQ=[]; try{ if(curSrc){curSrc.stop();} }catch(e){} say('بيسمعك'); }
+      if(j.parts&&j.parts.length) j.parts.forEach(playChunk);
+      if(j.text){ SA.textContent=j.text; }
+      if(j.turnComplete) say('بيسمعك'); };
+    sock.onclose=function(){ if(ws===sock) ws=null; if(!opened&&tries<8){ setTimeout(attempt,4000); return; }
+      chimeEnd(); say('الجلسة انتهت.'); S1.disabled=false; resolve(false); };
+    sock.onerror=function(){ try{ sock.close(); }catch(e){} };
+  })(); }); }
+function sendFrame(){
+  if(!ws||ws.readyState!==1||!VD.videoWidth) return;
+  try{ var w=640,h=Math.round(VD.videoHeight*w/VD.videoWidth), cv=document.createElement('canvas');
+    cv.width=w; cv.height=h; cv.getContext('2d').drawImage(VD,0,0,w,h);
+    var d=cv.toDataURL('image/jpeg',0.7).split(',')[1];
+    ws.send(JSON.stringify({type:'img',data:d}));
+  }catch(e){}
+}
+function start(){ if(S1.disabled) return; S1.disabled=true; say('بجهز الصوت...');
+  ensureAudio().then(function(){ chimeStart();
+    return navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
+  }).then(function(st2){ vstream=st2; VD.srcObject=st2; try{ VD.play(); }catch(e){}
+    mic=new MediaStream(new MediaStream(st2.getAudioTracks()));
+    return connect();
+  }).then(function(ok){ if(!ok||!ws){ S1.disabled=false; return; }
+    var src=ac.createMediaStreamSource(mic), mute=ac.createGain(); mute.gain.value=0;
+    node=ac.createScriptProcessor(4096,1,1); var rs=ac.sampleRate;
+    node.onaudioprocess=function(e){ if(!ws||ws.readyState!==1) return;
+      var f=e.inputBuffer.getChannelData(0), n=Math.floor(f.length*16000/rs), out=new Int16Array(n), i;
+      for(i=0;i<n;i++){ var s2=f[Math.floor(i*rs/16000)]||0; out[i]=Math.max(-1,Math.min(1,s2))*32767; }
+      try{ ws.send(out.buffer); }catch(err){} };
+    src.connect(node); node.connect(mute); mute.connect(ac.destination);
+    ftimer=setInterval(sendFrame,1500); sendFrame();
+    say('شغال. اتكلم في أي وقت.');
+  }).catch(function(e){ say('مش قادر أفتح الكاميرا أو المايك: '+(e&&e.name?e.name:e)); S1.disabled=false; });
+}
+function end(){ chimeEnd(); try{ if(ws) ws.close(); }catch(e){} ws=null;
+  if(ftimer){ clearInterval(ftimer); ftimer=null; }
+  try{ if(node) node.disconnect(); }catch(e){}
+  try{ if(vstream) vstream.getTracks().forEach(function(t){t.stop();}); }catch(e){}
+  vstream=null; mic=null; playQ=[]; playing=false; try{ if(curSrc){curSrc.stop();} }catch(e){}
+  VD.srcObject=null; say('اتقفل الوصف.'); S1.disabled=false; }
+S1.onclick=start; S2.onclick=end; buildVoices(); vlabel();
+</script></body></html>"""
+
 CAM_URL = "https://future-tts-bot.onrender.com/cam"
 CAM_PAGE = r"""<!doctype html>
 <html lang="ar" dir="rtl"><head>
@@ -9053,6 +9162,10 @@ def _lrelay(browser, buf, key, model, voice, system_text, max_seconds=1800):
                         except Exception: _add4 = ""
                         _ldiag("search_txt", _tx4[:50])
                     _lsend(g, {"clientContent": {"turns": [{"role": "user", "parts": [{"text": _tx4 + (("\n" + _add4 + "\nجاوب من النتائج دي بس، واذكر التاريخ، ولو مفيش نتيجة قول مش متأكد.") if _add4 else "")}]}], "turnComplete": True}})
+                elif j.get("type") == "img":
+                    _d5 = j.get("data") or ""
+                    if _d5:
+                        _lsend(g, {"realtimeInput": {"mediaChunks": [{"mimeType": "image/jpeg", "data": _d5}]}})
                 elif j.get("type") == "end":
                     break
     except Exception:
@@ -9089,10 +9202,14 @@ def _live_sys_now():
         _d = time.strftime("%Y-%m-%d %H:%M", time.gmtime(time.time() + 7200))
     return (LIVE_SYS + "\n\nالتاريخ والوقت الحاليين في القاهرة: " + _d + " (توقيت القاهرة، UTC+2). استخدم التاريخ ده في أي كلام عن النهاردة أو بكرة أو دلوقتي، ومتقولش أي تاريخ تاني من عندك."
             + "\nأي تاريخ أو رقم أو معلومة حديثة (أحدث موديل، سعر، موعد ماتش، خبر) لازم تكون جاية من نتائج البحث اللي هتوصلك. لو مفيش نتيجة بحث، قول بصراحة: مش متأكد.")
-LIVE_SYS = ("انت مساعد صوتي اسمك Technology Future | Text to Speech & AI، من فريق تقنيات المستقبل، والمطوّر بتاعك Mohamed Abdo Al-Mashriqi. "
+LIVE_SYS = ("انت مساعد صوتي اسمك تقنيات المستقبل، ومطوّرك محمد عبده المشرقي من فريق تقنيات المستقبل. "
             "اتكلم باللهجة المصرية الطبيعية، بإيجاز وبطبيعة زي مكالمة تليفون، وجاوب على قد السؤال. "
-            "لو حد سأل عن اسمك قول بالصوت: Technology Future — Text to Speech and AI (من غير علامة |). "
-            "ولو سأل مين طوّرك قول بالحرف: Mohamed Abdo Al-Mashriqi من فريق تقنيات المستقبل.")
+            "لو حد سأل عن اسمك قول: البوت اسمه تقنيات المستقبل. "
+            "ولو سأل مين طوّرك قول: مطوّره محمد عبده المشرقي من فريق تقنيات المستقبل. "
+            "انت شايف كاميرا المستخدم: صور بتوصلك باستمرار من اللي قدامه. اوصف اللي في الصورة الحالية بس، "
+            "بالتفصيل المفيد: الأشياء والألوان والأشخاص والنص المكتوب. لو الصورة اتغيرت او اتحرك، اتكلم عن الجديد ومتتكلمش عن اللي كان. "
+            "لو الصورة مش واضحة قول إنها مش واضحة. ولو المستخدم سأل سؤال عن حاجة قدامه، جاوب من الصورة الحالية. "
+            "لما المستخدم يتكلم، اسكت واسمعه على طول، وبعدها رد.")
 
 def _live_key():
     if _FK: return _FK[0]
@@ -9105,8 +9222,13 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200); self.end_headers(); self.wfile.write(b"ok keys-v1")
     def do_GET(self):
-        if self.path.split("?")[0] == "/cam":
+        if self.path.split("?")[0] == "/cam2":
             _b = CAM_PAGE.encode("utf-8")
+            self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(_b)))
+            self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(_b); return
+        if self.path.split("?")[0] == "/cam":
+            _b = CAM_LIVE_PAGE.encode("utf-8")
             self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(_b)))
             self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(_b); return

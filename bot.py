@@ -3250,7 +3250,8 @@ def auto_fx_parts(text, maxn=400, mood=None):
         if out and out[-1][0] == "t": out[-1] = ("t", out[-1][1] + s)
         else: out.append(("t", s))
     for m in _re.finditer(r"[^.!?\u061F\u060C\n]+[.!?\u061F\u060C\n]*", text):
-        sent = m.group(0); ns, idx = _anorm_map(sent)
+        sent = m.group(0); sent = _re.sub(r"\[[^\]]{0,40}\]", " ", sent)  # v279: [طبيعة] is a heading, not a sound
+        ns, idx = _anorm_map(sent)
         pos = 0; used = 0
         _hits = [h for h in _v68_hits(ns, mood) if h[2] not in GENERIC_FX]   # v248: "صوت/مؤثر" is not a sound name
         if _hits:      # v248: "هيفتح" is not a door; only a real باب opens one

@@ -9990,6 +9990,55 @@ class H(BaseHTTPRequestHandler):
             _ob = json.dumps({"started": True}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
+        if self.path.startswith("/fxinfo"):
+            import hashlib as _hi
+            _ki = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hi.sha256(_ki.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            try:
+                _q = urllib.parse.urlparse(self.path).query
+                _kv = (urllib.parse.parse_qs(_q).get("k") or [""])[0]
+                _ks = [_kv] if _kv else sorted(FX.keys())
+                _out = {}
+                for _kx in _ks:
+                    if _kx not in FX: continue
+                    _e = FX[_kx]
+                    _out[_kx] = {"name": _e[0], "dur": _e[4], "primary": str(_e[2]),
+                                 "variants": [[str(v[0]), str(v[2]) if len(v) > 2 else ""] for v in (FX_VARIANTS.get(_kx) or [])]}
+            except Exception as _ei:
+                _out = {"error": type(_ei).__name__ + ':' + str(_ei)[:200]}
+            _ob = json.dumps(_out, ensure_ascii=False).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
+        if self.path.startswith("/asrmeta"):
+            import hashlib as _hm, base64 as _bm
+            _km = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hm.sha256(_km.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            try: _jm = json.loads(body or b"{}")
+            except Exception:
+                self.send_response(400); self.end_headers(); self.wfile.write(b'{"error":"bad json"}'); return
+            try:
+                _dm = _bm.b64decode(_jm.get("b64") or "")
+                _um = int(_jm.get("uid") or 0)
+                _out = {"engine": "Groq meta", "segs": [], "text": ""}
+                for _k in ukey(_um, "q"):
+                    _bd = "----ftm" + uuid.uuid4().hex
+                    def _pt(n, v, _b=_bd): return ("--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n" % (_b, n, v)).encode()
+                    _body = _pt("model", "whisper-large-v3") + _pt("response_format", "verbose_json") + _pt("temperature", "0")
+                    _body += ("--%s\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.mp3\"\r\nContent-Type: audio/mpeg\r\n\r\n" % _bd).encode() + _dm + ("\r\n--%s--\r\n" % _bd).encode()
+                    _rq = urllib.request.Request("https://api.groq.com/openai/v1/audio/transcriptions", _body, {"Authorization": "Bearer " + _k, "Content-Type": "multipart/form-data; boundary=" + _bd, "User-Agent": "futuretts/1.0"})
+                    _j = json.load(urllib.request.urlopen(_rq, timeout=180))
+                    _out["text"] = (_j.get("text") or "").strip()[:2000]
+                    _out["segs"] = [[round(float(x.get("start") or 0), 3), round(float(x.get("end") or 0), 3), str(x.get("text") or ""),
+                                     round(float(x.get("no_speech_prob") or 0), 4), round(float(x.get("avg_logprob") or 0), 4)]
+                                    for x in (_j.get("segments") or [])]
+                    break
+            except Exception as _em:
+                _out = {"error": type(_em).__name__ + ':' + str(_em)[:300]}
+            _ob = json.dumps(_out, ensure_ascii=False).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
         if self.path.startswith("/asr"):
             import hashlib as _ha, base64 as _b64m
             _ka = self.headers.get("X-Batch-Key", "") or ""

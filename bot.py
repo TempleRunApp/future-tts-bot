@@ -3081,6 +3081,10 @@ def auto_fx_parts(text, maxn=400, mood=None):
         _hits = [h for h in _v68_hits(ns, mood) if h[2] not in GENERIC_FX]   # v248: "صوت/مؤثر" is not a sound name
         if _hits:      # v248: "هيفتح" is not a door; only a real باب opens one
             _nn = _anorm(ns)
+            _ks = {h[2] for h in _hits}
+            if "explosion" in _ks: _hits = [h for h in _hits if h[2] != "bomb"]        # v249: القنبلة = انفجار واحد
+            if "fall" in _ks and "paper" in _ks: _hits = [h for h in _hits if h[2] != "paper"]  # v249: الورق وقع = وقعة واحدة
+            if ("كلاكس" in _nn or "بوق" in _nn): _hits = [h for h in _hits if h[2] != "knock"]  # v249: الكلاكس دق = كلاكس واحد
             _keep0 = []
             for _h in _hits:
                 if _h[2] in ("door", "fm_door_1") and "باب" not in _nn and _anorm(ns[_h[0]:_h[1]]) in ("هيفتح", "يفتح", "تفتح", "هتفتح", "يفتحوا", "فتح", "فتحت"):

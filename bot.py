@@ -9766,6 +9766,26 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 self.send_response(500); self.end_headers(); self.wfile.write(str(e)[:200].encode())
             return
+        if self.path.startswith("/asr"):
+            import hashlib as _ha, base64 as _b64m
+            _ka = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _ha.sha256(_ka.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            try: _ja = json.loads(body or b"{}")
+            except Exception:
+                self.send_response(400); self.end_headers(); self.wfile.write(b'{"error":"bad json"}'); return
+            try:
+                _dat = _b64m.b64decode(_ja.get("b64") or "")
+                _du = float(_ja.get("dur") or 0) or 1.0
+                _ui = int(_ja.get("uid") or 0)
+                _tx, _x, _sg, _en = ev_transcribe(_ui, _dat, _du)
+                _out = {"engine": _en, "n": len(_sg), "text": str(_tx)[:4000],
+                        "segs": [[round(float(a),3), round(float(b),3), str(t)] for a, b, t in _sg]}
+            except Exception as _ea:
+                _out = {"error": type(_ea).__name__ + ':' + str(_ea)[:300]}
+            _ob = json.dumps(_out, ensure_ascii=False).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
         if self.path.startswith("/fulltest"):
             import hashlib as _hf2, threading as _th2, uuid as _uu2
             _kf2 = self.headers.get("X-Batch-Key", "") or ""

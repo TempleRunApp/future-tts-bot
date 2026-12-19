@@ -8004,29 +8004,26 @@ def ev_effect_asset(key):
     return p
 
 def ev_montage_items(spans, mood=None):
-    """v255: the editor plans its effects with the audio montage's own planner
-    (auto_fx_parts), so every sentence gets exactly the sounds the audio path gives it,
-    in the same order, with no extra sound and no repeat."""
-    if not spans: return []
-    text=' '.join((s[2] or '').strip() for s in spans).strip()
-    if not text: return []
-    try: parts=auto_fx_parts(text, mood=mood)
-    except Exception: return []
-    items=[]; si=0
-    for kind,val in parts:
-        if kind=='t':
-            si+=len(re.findall(r"[.!?\u061f\u2026\u06d4]+", val))
-            continue
-        k=str(val)
-        mid=bool(getattr(val,'mid',False))
-        idx=max(0,min(len(spans)-1, si if mid else max(0,si-1)))
-        try: d=float(FX[k][4])
-        except Exception: d=1.0
-        try: g=float(FX[k][5])
-        except Exception: g=1.0
-        d=min(max(0.3,d),8.0)
-        items.append({'t':round(float(spans[idx][1]),3),'key':k,'word':k,
-                      'dur':round(d,3),'gain':round(min(1.6,max(0.45,g*1.4)),3),'span':idx})
+    """v271: each transcript sentence is planned on its own with the audio montage's
+    planner, so sentence N gets exactly its own sounds and nothing drifts to the end."""
+    items = []
+    if not spans: return items
+    for i, sp in enumerate(spans):
+        try: tx = (sp[2] or '').strip()
+        except Exception: tx = ''
+        if not tx: continue
+        try: parts = auto_fx_parts(tx, mood=mood)
+        except Exception: parts = []
+        for kind, val in parts:
+            if kind != 'x': continue
+            k = str(val)
+            try: d = float(FX[k][4])
+            except Exception: d = 1.0
+            try: g = float(FX[k][5])
+            except Exception: g = 1.0
+            items.append({'t': round(float(sp[1]), 3), 'key': k, 'word': k,
+                          'dur': round(min(max(0.3, d), 8.0), 3),
+                          'gain': round(min(1.6, max(0.45, g * 1.4)), 3), 'span': i})
     return items
 
 def ev_effects(timeline, mood):
@@ -10006,8 +10003,15 @@ class H(BaseHTTPRequestHandler):
                 _du = float(_ja.get("dur") or 0) or 1.0
                 _ui = int(_ja.get("uid") or 0)
                 _tx, _x, _sg, _en = ev_transcribe(_ui, _dat, _du)
-                _out = {"engine": _en, "n": len(_sg), "text": str(_tx)[:4000],
-                        "segs": [[round(float(a),3), round(float(b),3), str(t)] for a, b, t in _sg]}
+                _segs_out = []
+                for a, b, t in _sg:
+                    _ws = []
+                    try:
+                        for _w in (getattr(t, 'times', ()) or ()):
+                            _ws.append([str(_w[0]), round(float(_w[1]), 3), round(float(_w[2]), 3)])
+                    except Exception: _ws = []
+                    _segs_out.append([round(float(a),3), round(float(b),3), str(t), _ws])
+                _out = {"engine": _en, "n": len(_sg), "text": str(_tx)[:4000], "segs": _segs_out}
             except Exception as _ea:
                 _out = {"error": type(_ea).__name__ + ':' + str(_ea)[:300]}
             _ob = json.dumps(_out, ensure_ascii=False).encode()

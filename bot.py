@@ -1451,7 +1451,7 @@ FX.update({
  "dog": ["كلب", ["كلب", "نباح", "dog", "bark"], "https://files.catbox.moe/grsspn.mp3", "https://soundbible.com/2215-Labrador-Barking-Dog.html", 3.5, 1.25, "Labrador Barking Dog", "Daniel Simion - CC BY 3.0"],
  "dogs": ["كلاب", ["كلاب", "نباح كلاب", "dogs"], "https://files.catbox.moe/x57aav.mp3", "https://bigsoundbank.com/2-dogs-barking-s0868.html", 3.5, 1.25, "2 dogs barking", "Joseph SARDIN (BigSoundBank) - CC0"],
  "horse": ["حصان", ["حصان", "خيل", "horse"], "https://opengameart.org/sites/default/files/Trot.ogg", "https://opengameart.org/content/horse-trotting", 5.0, 0.5, "Horse Trotting", "EZduzziteh"],
- "glass": ["زجاج", ["زجاج", "تكسير", "glass", "اتكسر", "اتكسرت", "انكسر", "انكسرت", "تكسرت", "كسرت", "تحطم"], "https://opengameart.org/sites/default/files/glass_breaking.wav", "https://opengameart.org/content/glass-break", 1.4, 0.6, "Glass Break", "Till Behrend"],
+ "glass": ["زجاج", ["زجاج", "تكسير", "glass", "اتكسر", "اتكسرت", "انكسر", "انكسرت", "تكسرت", "كسرت", "تحطم", "كوبايه", "كوباية", "الكوبايه"], "https://opengameart.org/sites/default/files/glass_breaking.wav", "https://opengameart.org/content/glass-break", 1.4, 0.6, "Glass Break", "Till Behrend"],
  "crickets": ["صراصير", ["صراصير", "صرصور", "crickets"], "https://opengameart.org/sites/default/files/crickets_1.mp3", "https://opengameart.org/content/crickets-ambient-noise-loopable", 6.0, 0.35, "Crickets Ambient Noise - loopable", "Wolfgang_"],
  "wolf": ["ذئب", ["ذئب", "عواء", "wolf"], "emb:wolf3.mp3", "https://pixabay.com/sound-effects/nature-realistic-wolf-howling-sound-effect-echoing-wild-call-sfx-444193/", 7.7, 0.6, "Realistic Wolf Howling - Echoing Wild Call", "PWLPL - Pixabay Content License"],
  "bull": ["ثور", ["ثور", "ثيران", "بطوره", "bull"], "emb:bull2.mp3", "https://pixabay.com/sound-effects/nature-cow-moo-122255/", 2.2, 0.8, "Bull bellow (Cow Moo)", "Universfield - Pixabay Content License"],
@@ -3079,16 +3079,6 @@ def auto_fx_parts(text, maxn=400, mood=None):
         sent = m.group(0); ns, idx = _anorm_map(sent)
         pos = 0; used = 0
         _hits = [h for h in _v68_hits(ns, mood) if h[2] not in GENERIC_FX]   # v248: "صوت/مؤثر" is not a sound name
-        try:      # v252: a named everyday sound always lands, whatever the section mood or scene split did
-            _have = {h[2] for h in _hits}
-            for _uk, _urx in _AFX_RE2:
-                if _uk in FX_UNIVERSAL and _uk not in _have:
-                    _um = _urx.search(ns)
-                    if _um:
-                        _hits.append((_um.start(), _um.end(), _uk)); _have.add(_uk)
-            _hits.sort()
-        except Exception:
-            pass
         if _hits:      # v248: "هيفتح" is not a door; only a real باب opens one
             _nn = _anorm(ns)
             _ks = {h[2] for h in _hits}

@@ -3499,6 +3499,7 @@ def _news_bed(path, total):
     return o
 
 FXLOG = []
+_BED_BOOST = {'v': 1.0}   # v283: owner's A/B sample for the music level
 try:
     import numpy as _np  # v122: in-memory effect overlay (fast path); falls back to the old ffmpeg graph when missing
 except Exception:
@@ -8385,8 +8386,9 @@ def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,di
         _vchain=('[0:a:0]aformat=sample_rates=48000:channel_layouts=stereo'+(','+_vfx if _vfx else '')+',volume=%.2f,apad')%_vg+((',asplit=2[voice][sc]') if music else '[voice]')
         chains.append(_vchain)
         if music:
+            _bgv = _bed_gain(music) * float(_BED_BOOST.get('v') or 1.0)
             chains.append(('[%d:a:0]aformat=sample_rates=48000:channel_layouts=stereo,volume=%.3f,'
-                           'afade=t=in:d=0.30,afade=t=out:st=%.3f:d=0.55[bed]')%(midx,_bed_gain(music),max(.2,dur-.55)))
+                           'afade=t=in:d=0.30,afade=t=out:st=%.3f:d=0.55[bed]')%(midx,_bgv,max(.2,dur-.55)))
             chains.append('[bed][sc]sidechaincompress=threshold=0.060:ratio=3:attack=20:release=450[duck]')
         for i,e in enumerate(paths):
             ms=int(round(e['t']*1000))
@@ -8395,7 +8397,10 @@ def ev_render(work,src,dur,timeline,music,has_audio=True,fx=None,overlay=None,di
             labels.append('[fx%d]'%i)
         if len(labels)>1: chains.append(''.join(labels)+'amix=inputs=%d:duration=longest:normalize=0[fxs]'%len(labels))
         elif len(labels)==1: chains.append(labels[0]+'anull[fxs]')
-        if music and labels: mix='[voice][duck][fxs]amix=inputs=3:duration=first:normalize=0,alimiter=limit=0.99:level=0[a]'
+        if music and labels and float(_BED_BOOST.get('v') or 1.0) > 1.05:
+            chains.append('[voice][fxs]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.99:level=0[vlim]')
+            mix='[vlim][duck]amix=inputs=2:duration=first:normalize=0[a]'
+        elif music and labels: mix='[voice][duck][fxs]amix=inputs=3:duration=first:normalize=0,alimiter=limit=0.99:level=0[a]'
         elif music: mix='[voice][duck]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.99:level=0[a]'
         elif labels: mix='[voice][fxs]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.99:level=0[a]'
         else: mix='[voice][sc]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.99:level=0[a]'
@@ -10204,6 +10209,8 @@ class H(BaseHTTPRequestHandler):
             try: _jf2 = json.loads(body or b"{}")
             except Exception:
                 self.send_response(400); self.end_headers(); self.wfile.write(b'{"error":"bad json"}'); return
+            try: _BED_BOOST["v"] = float(_jf2.get("bedboost") or 1.0)
+            except Exception: _BED_BOOST["v"] = 1.0
             _txt2 = str(_jf2.get("text") or "")
             if not _txt2.strip():
                 self.send_response(400); self.end_headers(); self.wfile.write(b'{"error":"text required"}'); return

@@ -10010,6 +10010,29 @@ class H(BaseHTTPRequestHandler):
             _ob = json.dumps(_out, ensure_ascii=False).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
+        if self.path.startswith("/fxplan"):
+            import hashlib as _hp
+            _kp = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hp.sha256(_kp.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            try: _jp = json.loads(body or b"{}")
+            except Exception:
+                self.send_response(400); self.end_headers(); self.wfile.write(b'{"error":"bad json"}'); return
+            try:
+                _tp = str(_jp.get("text") or "")
+                _mood = _jp.get("mood") or ev_mood(_tp)
+                _rows = []
+                _sents = [x.strip() for x in _re.split(r"(?<=[.!?\u061F])\s+", _tp) if x.strip()]
+                for _i, _sn in enumerate(_sents):
+                    _parts = auto_fx_parts(_sn, mood=_mood)
+                    _ks = [str(_v) for _a, _v in _parts if _a == "x"]
+                    _rows.append({"i": _i + 1, "sentence": _sn, "n": len(_ks), "keys": _ks})
+                _out = {"mood": _mood, "sentences": len(_rows), "rows": _rows}
+            except Exception as _ep:
+                _out = {"error": type(_ep).__name__ + ':' + str(_ep)[:300]}
+            _ob = json.dumps(_out, ensure_ascii=False).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
         if self.path.startswith("/asrmeta"):
             import hashlib as _hm, base64 as _bm
             _km = self.headers.get("X-Batch-Key", "") or ""

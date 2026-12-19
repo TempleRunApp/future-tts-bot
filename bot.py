@@ -4424,18 +4424,42 @@ CAM_PAGE = r"""<!doctype html>
  #st{padding:0 14px 96px;font-size:14px;color:#9fb3d1}
  #bar{position:fixed;bottom:0;left:0;right:0;padding:10px;background:#0f1a2e;display:flex;gap:8px}
  button{flex:1;padding:14px;border:0;border-radius:12px;font-size:18px;font-weight:700}
+ #vt{background:#2b4b7d;color:#fff;flex:.7}
+ #vlist{position:fixed;bottom:66px;left:0;right:0;max-height:46vh;overflow:auto;background:#0f1a2e;padding:6px}
+ .vbtn{display:block;width:96%;margin:4px auto;padding:12px;border-radius:10px;border:1px solid #38414f;background:#1b2029;color:#eaf1ff;font-size:17px}
+ .vbtn[aria-pressed="true"]{background:#2f7d32;border-color:#35d06a}
  #go{background:#1f8a4c;color:#fff} #stop{background:#8a1f2b;color:#fff}
 </style></head><body>
 <header>الوصف المباشر بالكاميرا</header>
 <video id="cam" autoplay playsinline muted></video>
 <div id="txt">اضغط «ابدأ» عشان أفتح الكاميرا وأوصفلك اللي قدامك.</div>
 <div id="st"></div>
-<div id="bar"><button id="go">ابدأ</button><button id="stop">إيقاف</button></div>
+<div id="vlist" role="group" aria-label="اختيار الصوت" hidden></div>
+<div id="bar"><button id="go">ابدأ</button><button id="stop">إنهاء الوصف</button><button id="vt">الصوت</button></div>
 <script>
 const tg=window.Telegram?window.Telegram.WebApp:null;
 if(tg){try{tg.ready();tg.expand();}catch(e){}}
 const v=document.getElementById('cam'),t=document.getElementById('txt'),st=document.getElementById('st');
-let stream=null,timer=null,busy=false,on=false;
+let stream=null,timer=null,busy=false,on=false,cur=null,voice='Kore';
+const VOICES=[["Zephyr","مشرق"],["Puck","حماسي"],["Charon","إخباري"],["Kore","حازم"],["Fenrir","متحمس"],["Leda","شبابي"],["Orus","حازم"],["Aoede","خفيف"],["Callirrhoe","مريح"],["Autonoe","مشرق"],["Enceladus","هامس"],["Iapetus","واضح"],["Umbriel","هادئ"],["Algieba","ناعم"],["Despina","ناعم"],["Erinome","واضح"],["Algenib","خشن"],["Rasalgethi","إخباري"],["Laomedeia","حماسي"],["Achernar","رقيق"],["Alnilam","حازم"],["Schedar","متزن"],["Gacrux","ناضج"],["Pulcherrima","مباشر"],["Achird","ودود"],["Zubenelgenubi","عفوي"],["Vindemiatrix","لطيف"],["Sadachbia","نشيط"],["Sadaltager","عالم"],["Sulafat","دافئ"]];
+const VL=document.getElementById('vlist'),VT=document.getElementById('vt');
+function buildVoices(){
+  try{ voice=localStorage.getItem('camvoice')||'Kore'; }catch(e){ voice='Kore'; }
+  VL.innerHTML='';
+  VOICES.forEach(function(x){
+    var b=document.createElement('button'); b.className='vbtn'; b.type='button';
+    b.textContent=x[0]+' — '+x[1]; b.setAttribute('aria-pressed', x[0]===voice?'true':'false');
+    b.onclick=function(){
+      voice=x[0]; try{ localStorage.setItem('camvoice',voice); }catch(e){}
+      Array.prototype.forEach.call(VL.children,function(c){c.setAttribute('aria-pressed','false');});
+      b.setAttribute('aria-pressed','true'); VL.setAttribute('hidden','');
+      VT.textContent='الصوت: '+x[0]; st.textContent='الصوت بقى '+x[0]+' — '+x[1];
+    };
+    VL.appendChild(b);
+  });
+  VT.textContent='الصوت: '+voice;
+}
+VT.onclick=function(){ if(VL.hasAttribute('hidden')) VL.removeAttribute('hidden'); else VL.setAttribute('hidden',''); };
 const cv=document.createElement('canvas');
 async function start(){
   if(on)return; on=true; st.textContent='بفتح الكاميرا…';
@@ -4449,7 +4473,9 @@ async function start(){
 function stop(){
   on=false; if(timer){clearInterval(timer);timer=null;}
   if(stream){stream.getTracks().forEach(function(x){x.stop();});stream=null;}
-  st.textContent='اتوقف.';
+  if(cur){try{cur.pause();cur.currentTime=0;}catch(e){}cur=null;}
+  busy=false; v.srcObject=null;
+  st.textContent='اتوقف الوصف. اضغط «ابدأ» لو عايز تبدأ من جديد.';
 }
 async function tick(){
   if(!on||busy||!v.videoWidth)return; busy=true;
@@ -4458,13 +4484,16 @@ async function tick(){
     cv.width=w;cv.height=h;cv.getContext('2d').drawImage(v,0,0,w,h);
     const img=cv.toDataURL('image/jpeg',0.72);
     const r=await fetch('/cam/frame',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({init:(tg&&tg.initData)||'',img:img})});
+      body:JSON.stringify({init:(tg&&tg.initData)||'',img:img,v:voice})});
     const j=await r.json();
-    if(j.text){ t.textContent=j.text; if(j.audio){const a=new Audio(j.audio);a.play().catch(function(){});} }
+    if(j.text){ t.textContent=j.text;
+      if(j.audio){ if(cur){try{cur.pause();}catch(e){}}
+        cur=new Audio(j.audio); cur.play().catch(function(){}); } }
     else if(j.error){ st.textContent=j.error; }
   }catch(e){ st.textContent='النت ضعيف، بحاول تاني.'; }
   busy=false;
 }
+buildVoices();
 document.getElementById('go').onclick=start;
 document.getElementById('stop').onclick=stop;
 </script></body></html>"""
@@ -4486,7 +4515,7 @@ def tg_webapp_uid(init_data):
         return None
 
 _CAM_LAST = {}
-def cam_frame(uid, data_url):
+def cam_frame(uid, data_url, voice=None):
     now = time.time()
     if now - _CAM_LAST.get(uid, 0) < 3.0: return {'error': 'استنى لحظة بين كل صورة والتانية.'}
     _CAM_LAST[uid] = now
@@ -4507,7 +4536,8 @@ def cam_frame(uid, data_url):
         return {'error': 'ما قدرتش أوصف دلوقتي.'}
     out = {'text': txt}
     try:
-        v = ai_voice(uid); _r, _m = gemini_tts(txt[:600], v, '', keys)
+        v = voice if (voice in VOICES) else ai_voice(uid)
+        _r, _m = gemini_tts(txt[:600], v, '', keys)
         out['audio'] = 'data:audio/ogg;base64,' + base64.b64encode(to_ogg(_r, _m)).decode()
     except Exception as e:
         print('CAM_TTS_ERR', type(e).__name__)
@@ -9173,7 +9203,7 @@ class H(BaseHTTPRequestHandler):
                         try: _uid = int((_q.get("uid") or ["0"])[0])
                         except Exception: _uid = 0
                 if not _uid: _out = {'error': 'الجلسة مش متأكدة. اقفل الصفحة وافتحها من الزرار في البوت تاني.'}
-                else: _out = cam_frame(_uid, _j.get("img") or "")
+                else: _out = cam_frame(_uid, _j.get("img") or "", (_j.get("v") or "").strip())
             except Exception as _e:
                 print('CAM_FRAME_ERR', type(_e).__name__); _out = {'error': 'حصلت مشكلة، جرّب تاني.'}
             _ob = json.dumps(_out, ensure_ascii=False).encode()

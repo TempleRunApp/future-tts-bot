@@ -6737,14 +6737,15 @@ def doc_post(chat_id, name, data, caption, reply_to, ctype="text/plain"):
 def doc_deliver(chat_id, uid, text, mid):
     """The extracted text goes back as a message, with one button that turns it into voice."""
     t = (text or "").strip()
-    DOC_STORE[uid] = {"t": t, "ts": time.time()}
+    if len(DOC_STORE) > 40: DOC_STORE.clear()
+    DOC_STORE[uid] = {"t": t[:40000], "ts": time.time(), "cut": len(t) > 40000}
     head = t[:3500]
     more = len(t) > 3500
     body = head + ("\n\n… الباقي طويل، بعتّه لك في ملف .txt تحت." if more else "")
     kb = {"inline_keyboard": [[{"text": "تحويل لصوت", "callback_data": "dts"}]]}
     tg("sendMessage", chat_id=chat_id, text=body, reply_to_message_id=mid, reply_markup=kb)
     if more:
-        try: doc_post(chat_id, "النص-الكامل.txt", t.encode("utf-8"), "النص الكامل من الملف (%d حرف)." % len(t), mid)
+        try: doc_post(chat_id, "full-text.txt", t.encode("utf-8"), "النص الكامل من الملف (%d حرف)." % len(t), mid)
         except Exception as e: print("DOC_TXT_SEND", type(e).__name__)
 
 def queue_text(chat_id, uid, text, mid):
@@ -8800,6 +8801,7 @@ def on_cb(q):
         if not _e or (time.time() - _e["ts"] > DOC_TTL):
             tg("sendMessage", chat_id=chat_id, text="النص ده قديم. ابعت الملف تاني."); return
         if limited(uid): tg("sendMessage", chat_id=chat_id, text="استنى شوية وجرب تاني."); return
+        if _e.get("cut"): tg("sendMessage", chat_id=chat_id, text="النص طويل، هحوّل أول 40 ألف حرف بس.", reply_to_message_id=q["message"]["message_id"])
         speak(chat_id, uid, _e["t"], q["message"]["message_id"]); return
     if d == "chk":
         ok = is_member(uid)

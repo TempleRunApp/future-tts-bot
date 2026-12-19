@@ -3078,7 +3078,14 @@ def auto_fx_parts(text, maxn=400, mood=None):
     for m in _re.finditer(r"[^.!?\u061F\u060C\n]+[.!?\u061F\u060C\n]*", text):
         sent = m.group(0); ns, idx = _anorm_map(sent)
         pos = 0; used = 0
-        for s, e, k in _v68_hits(ns, mood):
+        _hits = list(_v68_hits(ns, mood))
+        if len(_hits) > 1:      # v247: "الكلب بينبح" names one event, not two - keep the first of a back-to-back pair
+            _h2 = []
+            for _h in _hits:
+                if _h2 and _h[0] - _h2[-1][1] <= 6: continue
+                _h2.append(_h)
+            _hits = _h2
+        for s, e, k in _hits:
             if used >= 12 or n >= maxn: break
             if cnt.get(k, 0) >= 12 or (k in lastpos and base + s - lastpos[k] < 40): continue
             cut = idx[e] if e < len(idx) else len(sent)  # v76: cut AFTER the named word, so the sound lands with/after the mention

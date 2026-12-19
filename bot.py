@@ -734,10 +734,16 @@ def chunks(t, MAXCH=MAXCH):
     return [c for c in out if c.strip()]
 
 def is_member(uid):
+    # v287: the owner is never gated, and an unexpected Telegram answer must never crash a handler
+    if OWNER_IDS and str(uid) in OWNER_IDS: return True
     for c in CHANNELS:
         r = tg("getChatMember", chat_id=c, user_id=uid)
         if not r.get("ok"): return None
-        if r["result"]["status"] in ("left","kicked"): return False
+        _st = (r.get("result") or {}).get("status") if isinstance(r.get("result"), dict) else None
+        if not _st:
+            print("IS_MEMBER_ODD chat=%s resp=%s" % (c, str(r)[:200]))
+            return None
+        if _st in ("left","kicked"): return False
     return True
 
 def gate_msg(chat_id):
@@ -3154,7 +3160,7 @@ try:
         ('brd:saqr.mp3', 'wikimedia', 'نورس (تسجيل ثانٍ)', 'نورس — CC BY-SA 4.0 — ويكيميديا كومنز')]
     _AFX_STEMS[:] = [(_k, ['نورس', 'نوارس', 'gull', 'seagull']) if _k == 'brd_nesr'
                      else ((_k, []) if _k == 'brd_saqr' else (_k, _w)) for _k, _w in _AFX_STEMS]
-    FX['brd_saqr'][0] = 'صقر (بانتظار صوت صقر معتمد)'
+    FX['brd_saqr'][0] = 'صقر'   # v287: the old "waiting for an approved falcon" banner is gone; the library has the recording
 except Exception:
     import traceback as _tbr2; _tbr2.print_exc()
 # ================= end v259 =================
@@ -9851,10 +9857,10 @@ class H(BaseHTTPRequestHandler):
         self.send_response(200); self.end_headers(); self.wfile.write(b"ok keys-v1")
     def do_GET(self):
         if self.path.split("?")[0] == "/cam2":
-            _b = CAM_PAGE.encode("utf-8")
-            self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(_b)))
-            self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(_b); return
+            # v287: /cam2 is the stale camera page; anyone with it bookmarked must land on the fixed one
+            self.send_response(302); self.send_header("Location", "/cam")
+            self.send_header("Cache-Control", "no-store"); self.send_header("Content-Length", "0")
+            self.end_headers(); return
         if self.path.split("?")[0] == "/cam":
             _b = CAM_LIVE_PAGE.encode("utf-8")
             self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")

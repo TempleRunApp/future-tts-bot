@@ -8176,6 +8176,8 @@ def ed_handle(m,c):
 
 def on_message(m):
     chat_id = m["chat"]["id"]; uid = m["from"]["id"]; mid = m["message_id"]
+    if (m.get("text") or "").strip().startswith("/start"):
+        print("START_UID id=%s username=%s" % (uid, (m.get("from") or {}).get("username") or "-"), flush=True)
     if m["chat"].get("type") != "private": return
     note_active(uid)
     if uid in MAINT_OK and (m.get("text") or "").strip() in ("صيانة", "/صيانة", "/maint"):

@@ -8484,7 +8484,7 @@ def selftest_run(chat,uid,mid,long_mode=False,text=None):
     def _say(t):
         try: SELFTEST_STATE['msgs'].append(str(t)[:300])
         except Exception: pass
-        try: _say(t)
+        try: ed_say(chat,mid,t)
         except Exception: pass
     try:
         keys=ukey(uid,'g')

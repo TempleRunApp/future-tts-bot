@@ -2983,6 +2983,29 @@ for _bid,_bt,_bw,_bf,_bd,_bl,_bc in _BRD_SFX:
     FX[_bid]=[_bt,_bw,'brd:'+_bf,_bl,max(0.4,min(_bd,6.0)),1.0,_bt,_bc]
 _AFX_STEMS[0:0]=[(_b[0],_b[2]) for _b in _BRD_SFX]
 FX['brd_birds_mix'][2]='https://raw.githubusercontent.com/TempleRunApp/future-tts-bot/main/brd-birds-generic.mp3'
+# ================= v265: names corrected by the owner's ear =================
+try:
+    # wolf_monster_6.mp3 is a lion roar, not a wolf: move it from ذئب to أسد
+    _wv = [x for x in (FX_VARIANTS.get('wolf') or []) if 'old_wolf' not in str(x[0])]
+    if _wv: FX_VARIANTS['wolf'] = _wv
+    _av = list(FX_VARIANTS.get('brd_asad') or [])
+    if not any('old_wolf' in str(x[0]) for x in _av):
+        _av.append(('emb:old_wolf.mp3', 'https://opengameart.org/content/wolf-monster-sound',
+                    'زئير أسد', 'CaveboyTup - OpenGameArt'))
+        FX_VARIANTS['brd_asad'] = _av
+    # the "vulture imitation" file is a crow-like bird, not an eagle: keep it under غراب
+    _cv = list(FX_VARIANTS.get('crow') or [])
+    if not any('vulture' in str(x[0]) for x in _cv):
+        _cv.append(('https://opengameart.org/sites/default/files/vulture-1_0.ogg',
+                    'https://opengameart.org/content/vulture-imitation',
+                    'طائر (كان اسمه نسر)', 'AntumDeluge - CC0'))
+        FX_VARIANTS['crow'] = _cv
+    # نسر has no confirmed recording until the owner picks one
+    _AFX_STEMS[:] = [(_k, []) if _k == 'vulture' else (_k, _w) for _k, _w in _AFX_STEMS]
+    FX['vulture'][0] = 'نسر (بانتظار تسجيل معتمد)'
+except Exception:
+    import traceback as _tb5; _tb5.print_exc()
+# ================= end v265 =================
 # ================= v263: restore every sound the Dec-1 build had and later lost =================
 try:
     # "howl" was a key of its own in the Dec-1 build; it was dropped when the wolf howls were embedded

@@ -9814,6 +9814,22 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 self.send_response(500); self.end_headers(); self.wfile.write(str(e)[:200].encode())
             return
+        if self.path.startswith("/fxasset"):
+            import hashlib as _hx, urllib.parse as _ux
+            _kx = self.headers.get("X-Batch-Key", "") or ""
+            if not BATCH_KEY_SHA or _hx.sha256(_kx.encode()).hexdigest() != BATCH_KEY_SHA:
+                self.send_response(401); self.end_headers(); self.wfile.write(b'{"error":"unauthorized"}'); return
+            _q = _ux.parse_qs(_ux.urlparse(self.path).query)
+            _fk = (_q.get("k") or [""])[0]; _fi = int((_q.get("idx") or ["0"])[0])
+            try:
+                _pa = asset("x", _fk, _fi)
+                _by = open(_pa, "rb").read()
+                self.send_response(200); self.send_header("Content-Type", "audio/mpeg")
+                self.send_header("Content-Length", str(len(_by))); self.end_headers(); self.wfile.write(_by); return
+            except Exception as _ef:
+                _ob = json.dumps({"error": type(_ef).__name__ + ':' + str(_ef)[:200]}).encode()
+                self.send_response(404); self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
         if self.path.startswith("/asr"):
             import hashlib as _ha, base64 as _b64m
             _ka = self.headers.get("X-Batch-Key", "") or ""

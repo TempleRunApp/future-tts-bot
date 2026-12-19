@@ -3375,6 +3375,13 @@ def assemble(pieces, music):
             _fp = None
             try: _fp = asset("x", p[1], _pick_fx(p[1]))
             except Exception: notes.append("fx")
+            if not _fp:      # v251: a variant that fails to load must not silence the effect
+                for _vi in range(4):
+                    try:
+                        _fp = asset("x", p[1], _vi)
+                        if _fp: break
+                    except Exception: pass
+                if _fp: print("FX_FALLBACK", str(p[1]), _vi)
             fxs.append((p[1], _at, _fp))
             if _au and _fp:  # v78: narration waits until the effect has really finished, so nothing is masked
                 try:

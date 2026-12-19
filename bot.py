@@ -8327,12 +8327,17 @@ SELFTEST_TEXT=("في أول الصبح فتحت الشباك وسمعت عصاف
 def selftest_run(chat,uid,mid,long_mode=False,text=None):
     """Owner-only: build a ~75 s test video inside the server and run it through the
     real editor path (ev_job), then report what the delivered file actually measures."""
-    SELFTEST_STATE['state']='running'
+    SELFTEST_STATE['state']='running'; SELFTEST_STATE['msgs']=[]; SELFTEST_STATE.pop('err',None)
+    def _say(t):
+        try: SELFTEST_STATE['msgs'].append(str(t)[:300])
+        except Exception: pass
+        try: _say(t)
+        except Exception: pass
     try:
         keys=ukey(uid,'g')
         if not keys:
-            ed_say(chat,mid,'اختبار البوت محتاج مفتاح Gemini مسجّل على حسابك من /keys.'); return
-        ed_say(chat,mid,'اختبار البوت بدأ: بصنع فيديو تجريبي جوّه السيرفر وبمرّره على مسار المحرر الحقيقي. هياخد دقيقة تقريبًا.')
+            _say('اختبار البوت محتاج مفتاح Gemini مسجّل على حسابك من /keys.'); return
+        _say('اختبار البوت بدأ: بصنع فيديو تجريبي جوّه السيرفر وبمرّره على مسار المحرر الحقيقي. هياخد دقيقة تقريبًا.')
         with tempfile.TemporaryDirectory(prefix='selftest-') as d:
             _SRC=(text or SELFTEST_TEXT)
             _parts=[x for x in re.split(r'(?<=[.!?])\s+',_SRC) if x.strip()]
@@ -8356,9 +8361,9 @@ def selftest_run(chat,uid,mid,long_mode=False,text=None):
                 except Exception: open(_q,'wb').write(data)
                 if os.path.exists(_q) and os.path.getsize(_q)>1000: _files.append(_q)
             if _failed:
-                ed_say(chat,mid,'تنبيه: %d من %d مقطع صوت ما اتولّدش؛ الاختبار على الباقي بس.'%(_failed,len(_chunks)))
+                _say('تنبيه: %d من %d مقطع صوت ما اتولّدش؛ الاختبار على الباقي بس.'%(_failed,len(_chunks)))
             if not _files:
-                ed_say(chat,mid,'ما قدرتش أجهّز صوت الاختبار من Gemini.'); return
+                _say('ما قدرتش أجهّز صوت الاختبار من Gemini.'); return
             vo=os.path.join(d,'voice.wav')
             if len(_files)==1:
                 subprocess.run(['ffmpeg','-v','error','-y','-i',_files[0],'-ar','44100','-ac','2',vo],capture_output=True,timeout=120)
@@ -8366,30 +8371,32 @@ def selftest_run(chat,uid,mid,long_mode=False,text=None):
                 _lst=os.path.join(d,'list.txt'); open(_lst,'w',encoding='utf-8').write(''.join("file '%s'\n"%f for f in _files))
                 subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',_lst,'-ar','44100','-ac','2',vo],capture_output=True,timeout=180)
             if not (os.path.exists(vo) and os.path.getsize(vo)>1000):
-                ed_say(chat,mid,'ما قدرتش أجمّع صوت الاختبار.'); return
+                _say('ما قدرتش أجمّع صوت الاختبار.'); return
             src=os.path.join(d,'test.mp4')
             _loop=['-stream_loop','3'] if long_mode else []
             subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','color=c=0x14304a:s=1280x720:r=24']+_loop+
                            ['-i',vo,'-shortest','-c:v','libx264','-preset','veryfast','-pix_fmt','yuv420p',
                             '-c:a','aac','-ar','44100','-ac','2','-threads','1',src],capture_output=True,timeout=300)
             if not (os.path.exists(src) and os.path.getsize(src)>20000):
-                ed_say(chat,mid,'ما قدرتش أجهّز فيديو الاختبار.'); return
+                _say('ما قدرتش أجهّز فيديو الاختبار.'); return
             if not ED_SEM.acquire(blocking=False):
-                ed_say(chat,mid,'المحرر مشغول دلوقتي. جرّب /selftest بعد شوية.'); return
+                _say('المحرر مشغول دلوقتي. جرّب /selftest بعد شوية.'); return
             EV_LAST.clear()
             ev_job(chat,uid,mid,{'file_id':'selftest'},'منتجه حسب الكلام من غير موسيقى','selftest',False,src_path=src)
         st=dict(EV_LAST)
         if not st:
-            ed_say(chat,mid,'الاختبار خلص لكن ما فيش قياسات.'); return
+            _say('الاختبار خلص لكن ما فيش قياسات.'); return
         _p=st.get('pauses') or []; _dup=st.get('dups') or []
         line='اختبار البوت: الفيديو %.1f ثانية، عدد الوقفات %d، عدد المؤثرات %d، مؤثرات مكررة %d.'%(
             float(st.get('out_dur') or 0),len(_p),int(st.get('fx') or 0),len(_dup))
         if _p: line+=' أطوال الوقفات: '+'، '.join('%.2f'%x for x in _p[:12])+('. …' if len(_p)>12 else '')+'.'
         if _dup: line+=' المؤثرات المكررة: '+'، '.join('%s (%.2f ث)'%(FX.get(e['key'],['?'])[0],float(e['t'])) for e in _dup[:6])+'.'
-        ed_say(chat,mid,line)
+        _say(line)
     except Exception as e:
         print('SELFTEST_ERR',type(e).__name__,str(e)[:120])
-        try: ed_say(chat,mid,'الاختبار ما كملش (%s).'%type(e).__name__)
+        try: SELFTEST_STATE['err']=type(e).__name__+':'+str(e)[:300]
+        except Exception: pass
+        try: _say('الاختبار ما كملش (%s).'%type(e).__name__)
         except Exception: pass
     finally:
         SELFTEST_STATE['state']='done'
@@ -9587,7 +9594,9 @@ class H(BaseHTTPRequestHandler):
                         self.wfile.write(_c)
                 return
             else:
-                _ob = json.dumps({"state": SELFTEST_STATE.get('state'), "last": EV_LAST}, ensure_ascii=False, default=str).encode()
+                _ob = json.dumps({"state": SELFTEST_STATE.get('state'), "last": EV_LAST,
+                                  "msgs": SELFTEST_STATE.get('msgs'), "err": SELFTEST_STATE.get('err')},
+                                 ensure_ascii=False, default=str).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(_ob))); self.end_headers(); self.wfile.write(_ob); return
         if self.path.startswith("/fxtest"):

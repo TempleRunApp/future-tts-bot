@@ -9063,11 +9063,12 @@ def _recv_exact(sock, n, buf):
     return out
 
 
-def _lws_read(sock, buf):
-    """Return (opcode, payload) for one frame."""
+def _lws_frame(sock, buf):
+    """One raw frame: (opcode, fin, payload)."""
     h = _recv_exact(sock, 2, buf)
     b1, b2 = h[0], h[1]
     op = b1 & 0x0F
+    fin = bool(b1 & 0x80)
     masked = b2 & 0x80
     ln = b2 & 0x7F
     if ln == 126:
@@ -9078,7 +9079,26 @@ def _lws_read(sock, buf):
     data = _recv_exact(sock, ln, buf) if ln else b""
     if masked and data:
         data = bytes(d ^ mask[i % 4] for i, d in enumerate(data))
-    return op, data
+    return op, fin, data
+
+
+def _lws_read(sock, buf):
+    """One complete message. Chrome splits a big text frame into fragments (opcode 1 then 0s),
+    so reassemble them or a 30 KB camera frame never parses."""
+    op, fin, data = _lws_frame(sock, buf)
+    if fin or op in (8, 9, 10):
+        return op, data
+    parts = [data]
+    while True:
+        op2, fin2, d2 = _lws_frame(sock, buf)
+        if op2 == 8:
+            return op2, d2
+        if op2 in (9, 10):
+            continue
+        parts.append(d2)
+        if fin2:
+            break
+    return op, b"".join(parts)
 
 
 def _lws_write(sock, payload, opcode=1, mask=True, lock=None):

@@ -11468,7 +11468,13 @@ def _nl_prepare():
             import zipfile as _zf296
             _p = os.path.join(NL_DIR, "_pack.zip")
             open(_p, "wb").write(_dl(NL_URL))
-            with _zf296.ZipFile(_p) as _z296: _z296.extractall(NL_DIR)
+            with _zf296.ZipFile(_p) as _z296:
+                # v299: write each entry to a plain ASCII name in pack order, so no locale can mangle it
+                _ents = [e for e in _z296.namelist() if e.lower().endswith((".ogg", ".mp3"))]
+                _ents.sort()
+                for _i299, _e299 in enumerate(_ents):
+                    with _z296.open(_e299) as _fh299, open(os.path.join(NL_DIR, "%03d.ogg" % (_i299 + 1)), "wb") as _out299:
+                        _out299.write(_fh299.read())
             try: os.remove(_p)
             except Exception: pass
             _nl_state[0] = 2
@@ -11511,6 +11517,19 @@ try:
     threading.Thread(target=_nl_prepare, daemon=True).start()
 except Exception:
     import traceback as _tb296; _tb296.print_exc()
+# ===== v300: put the new library's names into the name matcher =====
+try:
+    _nlnew300 = [(k, list(FX[k][1] or ())) for k in list(FX) if str(k).startswith('nl') and k in FX]
+    if _nlnew300:
+        _AFX_STEMS[0:0] = _nlnew300
+        _AFX_RE2 = _v68_build()
+        for _k300, _w300 in _nlnew300:
+            for _a300 in _w300:
+                FXALIAS[str(_a300).lower()] = _k300
+                FXALIAS[_anorm(str(_a300)).lower()] = _k300
+    print('NL_NAMES_INDEXED', len(_nlnew300))
+except Exception:
+    import traceback as _tb300; _tb300.print_exc()
 # ================= end v296 =================
 
 ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("PORT","10000"))), H).serve_forever()

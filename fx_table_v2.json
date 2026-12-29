@@ -1,0 +1,8336 @@
+{
+"brd/out/arnab.mp3": {
+"cat": "دجاجة",
+"conf": 0.43,
+"second": "ضبع",
+"margin": 0.0206,
+"fam": "حيوان",
+"fam_conf": 0.3847,
+"fam_second": "إنسان"
+},
+"brd/out/asad.mp3": {
+"cat": "بقرة",
+"conf": 0.5481,
+"second": "بومة",
+"margin": 0.0127,
+"fam": "حيوان",
+"fam_conf": 0.3354,
+"fam_second": "إنسان"
+},
+"brd/out/asfour.mp3": {
+"cat": "قرود",
+"conf": 0.3167,
+"second": "ورق",
+"margin": 0.1008,
+"fam": "حيوان",
+"fam_conf": 0.154,
+"fam_second": "حركة وانتقال"
+},
+"brd/out/baghbagha.mp3": {
+"cat": "محرك قارب",
+"conf": 0.4882,
+"second": "ماكينة",
+"margin": 0.1009,
+"fam": "آلة ومحرك",
+"fam_conf": 0.3237,
+"fam_second": "حيوان"
+},
+"brd/out/baqara.mp3": {
+"cat": "بقرة",
+"conf": 0.7235,
+"second": "فيل",
+"margin": 0.1784,
+"fam": "حيوان",
+"fam_conf": 0.2935,
+"fam_second": "إنسان"
+},
+"brd/out/batreeq.mp3": {
+"cat": "ضبع",
+"conf": 0.4477,
+"second": "مؤثر كوميدي",
+"margin": 0.0612,
+"fam": "حيوان",
+"fam_conf": 0.3937,
+"fam_second": "آلة ومحرك"
+},
+"brd/out/batta.mp3": {
+"cat": "بطة",
+"conf": 0.4966,
+"second": "دجاجة",
+"margin": 0.0449,
+"fam": "حيوان",
+"fam_conf": 0.305,
+"fam_second": "إنسان"
+},
+"brd/out/birds_generic.mp3": {
+"cat": "مطر",
+"conf": 0.5072,
+"second": "مدينة وزحمة",
+"margin": 0.1204,
+"fam": "طبيعة",
+"fam_conf": 0.2385,
+"fam_second": "حركة وانتقال"
+},
+"brd/out/booma.mp3": {
+"cat": "كلاكس",
+"conf": 0.3515,
+"second": "صفارة",
+"margin": 0.014,
+"fam": "حيوان",
+"fam_conf": 0.1973,
+"fam_second": "طبيعة"
+},
+"brd/out/bulbul.mp3": {
+"cat": "عصفور يغرد",
+"conf": 0.2909,
+"second": "مؤثر كوميدي",
+"margin": 0.0242,
+"fam": "موسيقى",
+"fam_conf": 0.2656,
+"fam_second": "حيوان"
+},
+"brd/out/debb.mp3": {
+"cat": "خطوات",
+"conf": 0.3282,
+"second": "مدينة وزحمة",
+"margin": 0.0073,
+"fam": "طبيعة",
+"fam_conf": 0.2589,
+"fam_second": "موسيقى"
+},
+"brd/out/deek.mp3": {
+"cat": "ديك",
+"conf": 0.7261,
+"second": "دجاجة",
+"margin": 0.1952,
+"fam": "حيوان",
+"fam_conf": 0.2891,
+"fam_second": "إنسان"
+},
+"brd/out/doba.mp3": {
+"cat": "بقرة",
+"conf": 0.3501,
+"second": "أسد",
+"margin": 0.0031,
+"fam": "حيوان",
+"fam_conf": 0.3317,
+"fam_second": "إنسان"
+},
+"brd/out/dofda.mp3": {
+"cat": "ضفدع",
+"conf": 0.5587,
+"second": "مكتبة هادئة",
+"margin": 0.1797,
+"fam": "حيوان",
+"fam_conf": 0.4216,
+"fam_second": "طبيعة"
+},
+"brd/out/erd.mp3": {
+"cat": "ضبع",
+"conf": 0.5327,
+"second": "قرود",
+"margin": 0.0441,
+"fam": "حيوان",
+"fam_conf": 0.4565,
+"fam_second": "موسيقى"
+},
+"brd/out/ezz_iraqi.mp3": {
+"cat": "بطة",
+"conf": 0.6048,
+"second": "دجاجة",
+"margin": 0.0147,
+"fam": "حيوان",
+"fam_conf": 0.3906,
+"fam_second": "موسيقى"
+},
+"brd/out/faar.mp3": {
+"cat": "فأر",
+"conf": 0.4565,
+"second": "قرود",
+"margin": 0.0093,
+"fam": "حيوان",
+"fam_conf": 0.5471,
+"fam_second": "طبيعة"
+},
+"brd/out/farkha.mp3": {
+"cat": "أطفال يلعبون",
+"conf": 0.5633,
+"second": "قرود",
+"margin": 0.0086,
+"fam": "حيوان",
+"fam_conf": 0.3479,
+"fam_second": "اصطدام وانفجار"
+},
+"brd/out/feel.mp3": {
+"cat": "دراجة نارية",
+"conf": 0.5215,
+"second": "بقرة",
+"margin": 0.0657,
+"fam": "حيوان",
+"fam_conf": 0.3365,
+"fam_second": "إنسان"
+},
+"brd/out/forest_generic.mp3": {
+"cat": "صفارة",
+"conf": 0.3386,
+"second": "منبه",
+"margin": 0.0852,
+"fam": "حيوان",
+"fam_conf": 0.1535,
+"fam_second": "طبيعة"
+},
+"brd/out/gamal.mp3": {
+"cat": "بقرة",
+"conf": 0.5846,
+"second": "فيل",
+"margin": 0.0175,
+"fam": "إنسان",
+"fam_conf": 0.2728,
+"fam_second": "حيوان"
+},
+"brd/out/gamous.mp3": {
+"cat": "أسد",
+"conf": 0.5264,
+"second": "دراجة نارية",
+"margin": 0.0979,
+"fam": "حيوان",
+"fam_conf": 0.4866,
+"fam_second": "طبيعة"
+},
+"brd/out/garada.mp3": {
+"cat": "رعد",
+"conf": 0.3326,
+"second": "رياح",
+"margin": 0.0006,
+"fam": "طبيعة",
+"fam_conf": 0.3125,
+"fam_second": "إنسان"
+},
+"brd/out/ghurab.mp3": {
+"cat": "حصان",
+"conf": 0.3702,
+"second": "رياح",
+"margin": 0.0113,
+"fam": "حيوان",
+"fam_conf": 0.3332,
+"fam_second": "طبيعة"
+},
+"brd/out/hagal.mp3": {
+"cat": "مؤثر كوميدي",
+"conf": 0.2879,
+"second": "ديك",
+"margin": 0.0057,
+"fam": "حيوان",
+"fam_conf": 0.1586,
+"fam_second": "موسيقى"
+},
+"brd/out/hamama.mp3": {
+"cat": "بومة",
+"conf": 0.6702,
+"second": "بقرة",
+"margin": 0.2355,
+"fam": "حيوان",
+"fam_conf": 0.2689,
+"fam_second": "إنسان"
+},
+"brd/out/homar.mp3": {
+"cat": "قطة",
+"conf": 0.5102,
+"second": "بقرة",
+"margin": 0.0282,
+"fam": "حيوان",
+"fam_conf": 0.3848,
+"fam_second": "إنسان"
+},
+"brd/out/hosan.mp3": {
+"cat": "فيل",
+"conf": 0.4364,
+"second": "أسد",
+"margin": 0.0053,
+"fam": "إنسان",
+"fam_conf": 0.2782,
+"fam_second": "حيوان"
+},
+"brd/out/hudhud.mp3": {
+"cat": "بومة",
+"conf": 0.6347,
+"second": "ذئب",
+"margin": 0.2179,
+"fam": "طبيعة",
+"fam_conf": 0.223,
+"fam_second": "موسيقى"
+},
+"brd/out/kalb.mp3": {
+"cat": "كلب",
+"conf": 0.5914,
+"second": "كحة",
+"margin": 0.2307,
+"fam": "حيوان",
+"fam_conf": 0.2845,
+"fam_second": "إنسان"
+},
+"brd/out/kanari.mp3": {
+"cat": "عصفور يغرد",
+"conf": 0.3924,
+"second": "دراجة نارية",
+"margin": 0.0276,
+"fam": "حيوان",
+"fam_conf": 0.2956,
+"fam_second": "آلة ومحرك"
+},
+"brd/out/karawan.mp3": {
+"cat": "صفارة",
+"conf": 0.5403,
+"second": "فأر",
+"margin": 0.166,
+"fam": "حيوان",
+"fam_conf": 0.3161,
+"fam_second": "آلة ومحرك"
+},
+"brd/out/kattket.mp3": {
+"cat": "ضفدع",
+"conf": 0.3124,
+"second": "كاميرا",
+"margin": 0.0033,
+"fam": "حيوان",
+"fam_conf": 0.2847,
+"fam_second": "موسيقى"
+},
+"brd/out/khanzeer.mp3": {
+"cat": "حصان",
+"conf": 0.5198,
+"second": "فيل",
+"margin": 0.0494,
+"fam": "حيوان",
+"fam_conf": 0.3222,
+"fam_second": "إنسان"
+},
+"brd/out/kharoof.mp3": {
+"cat": "خروف",
+"conf": 0.6696,
+"second": "بقرة",
+"margin": 0.0053,
+"fam": "حيوان",
+"fam_conf": 0.2646,
+"fam_second": "إنسان"
+},
+"brd/out/maez.mp3": {
+"cat": "خروف",
+"conf": 0.6882,
+"second": "بقرة",
+"margin": 0.2372,
+"fam": "حيوان",
+"fam_conf": 0.2956,
+"fam_second": "آلة ومحرك"
+},
+"brd/out/nahla.mp3": {
+"cat": "نحلة",
+"conf": 0.5603,
+"second": "قرود",
+"margin": 0.1889,
+"fam": "حيوان",
+"fam_conf": 0.1835,
+"fam_second": "طبيعة"
+},
+"brd/out/namir.mp3": {
+"cat": "فيل",
+"conf": 0.4249,
+"second": "حصان",
+"margin": 0.0108,
+"fam": "إنسان",
+"fam_conf": 0.2918,
+"fam_second": "حيوان"
+},
+"brd/out/naqqar.mp3": {
+"cat": "عصفور يغرد",
+"conf": 0.2989,
+"second": "ديك",
+"margin": 0.017,
+"fam": "حيوان",
+"fam_conf": 0.2216,
+"fam_second": "موسيقى"
+},
+"brd/out/nesr.mp3": {
+"cat": "ديك",
+"conf": 0.4278,
+"second": "بقرة",
+"margin": 0.102,
+"fam": "حيوان",
+"fam_conf": 0.2576,
+"fam_second": "إنسان"
+},
+"brd/out/noors.mp3": {
+"cat": "عصفور يغرد",
+"conf": 0.4792,
+"second": "مؤثر كوميدي",
+"margin": 0.1513,
+"fam": "حيوان",
+"fam_conf": 0.3209,
+"fam_second": "طبيعة"
+},
+"brd/out/qitta.mp3": {
+"cat": "ضفدع",
+"conf": 0.2765,
+"second": "أكل",
+"margin": 0.0222,
+"fam": "حيوان",
+"fam_conf": 0.2698,
+"fam_second": "إنسان"
+},
+"brd/out/samman.mp3": {
+"cat": "مكتبة هادئة",
+"conf": 0.3169,
+"second": "مؤثر كوميدي",
+"margin": 0.0332,
+"fam": "طبيعة",
+"fam_conf": 0.3368,
+"fam_second": "حيوان"
+},
+"brd/out/saqr.mp3": {
+"cat": "قرود",
+"conf": 0.5279,
+"second": "ضبع",
+"margin": 0.0412,
+"fam": "حيوان",
+"fam_conf": 0.3519,
+"fam_second": "إنسان"
+},
+"brd/out/sengab.mp3": {
+"cat": "قرود",
+"conf": 0.4858,
+"second": "فأر",
+"margin": 0.0546,
+"fam": "حيوان",
+"fam_conf": 0.4958,
+"fam_second": "طبيعة"
+},
+"brd/out/sonono.mp3": {
+"cat": "ذبابة",
+"conf": 0.3725,
+"second": "عصفور يغرد",
+"margin": 0.0225,
+"fam": "حيوان",
+"fam_conf": 0.2558,
+"fam_second": "طبيعة"
+},
+"brd/out/soos.mp3": {
+"cat": "عصفور يغرد",
+"conf": 0.5077,
+"second": "فأر",
+"margin": 0.1487,
+"fam": "حيوان",
+"fam_conf": 0.2682,
+"fam_second": "آلة ومحرك"
+},
+"brd/out/sorsor.mp3": {
+"cat": "كهرباء",
+"conf": 0.3683,
+"second": "صفارة",
+"margin": 0.0338,
+"fam": "إنسان",
+"fam_conf": 0.2037,
+"fam_second": "حيوان"
+},
+"brd/out/talab.mp3": {
+"cat": "بومة",
+"conf": 0.6008,
+"second": "مكتبة هادئة",
+"margin": 0.1109,
+"fam": "حيوان",
+"fam_conf": 0.3719,
+"fam_second": "طبيعة"
+},
+"brd/out/tawous.mp3": {
+"cat": "فيل",
+"conf": 0.4131,
+"second": "ديك",
+"margin": 0.0074,
+"fam": "حيوان",
+"fam_conf": 0.3331,
+"fam_second": "طبيعة"
+},
+"brd/out/theeb.mp3": {
+"cat": "ذئب",
+"conf": 0.6562,
+"second": "بومة",
+"margin": 0.2468,
+"fam": "حيوان",
+"fam_conf": 0.3213,
+"fam_second": "موسيقى"
+},
+"brd/out/thoban.mp3": {
+"cat": "صوت بشري",
+"conf": 0.3789,
+"second": "خطوات",
+"margin": 0.1077,
+"fam": "إنسان",
+"fam_conf": 0.4206,
+"fam_second": "طبيعة"
+},
+"brd/out/wazza.mp3": {
+"cat": "بومة",
+"conf": 0.5109,
+"second": "ديك",
+"margin": 0.0156,
+"fam": "حيوان",
+"fam_conf": 0.1439,
+"fam_second": "اصطدام وانفجار"
+},
+"brd/out/zurzour.mp3": {
+"cat": "خطوات",
+"conf": 0.4452,
+"second": "مدينة وزحمة",
+"margin": 0.0069,
+"fam": "حيوان",
+"fam_conf": 0.4029,
+"fam_second": "طبيعة"
+},
+"donia/telegram-donia-effects/coins/coin2.mp3": {
+"cat": "عملة معدنية",
+"conf": 0.3847,
+"second": "جرس",
+"margin": 0.0063,
+"fam": "حيوان",
+"fam_conf": 0.2767,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/coins/coins.mp3": {
+"cat": "عملة معدنية",
+"conf": 0.4978,
+"second": "سحر ولمعة",
+"margin": 0.1773,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2286,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/doors/door_bell_1.mp3": {
+"cat": "إشعار",
+"conf": 0.5741,
+"second": "نجاح وفوز",
+"margin": 0.1366,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3384,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/doors/door_close.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.2522,
+"second": "محرك سيارة",
+"margin": 0.0139,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.263,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/doors/door_generic.mp3": {
+"cat": "اصطدام",
+"conf": 0.3842,
+"second": "محرك سيارة",
+"margin": 0.1412,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3209,
+"fam_second": "آلة ومحرك"
+},
+"donia/telegram-donia-effects/doors/door_open.ogg": {
+"cat": "إشعار",
+"conf": 0.5263,
+"second": "رنة هاتف",
+"margin": 0.132,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3845,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/doors/door_open_tap.ogg": {
+"cat": "سحر ولمعة",
+"conf": 0.4964,
+"second": "إشعار",
+"margin": 0.1904,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.4315,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/doors/doorbell.mp3": {
+"cat": "إشعار",
+"conf": 0.518,
+"second": "رسالة جديدة",
+"margin": 0.1427,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3844,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/effects/coins/Coin07.mp3": {
+"cat": "عملة معدنية",
+"conf": 0.4284,
+"second": "ديك",
+"margin": 0.125,
+"fam": "إنسان",
+"fam_conf": 0.2496,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/effects/coins/Coin08.mp3": {
+"cat": "عملة معدنية",
+"conf": 0.4449,
+"second": "ديك",
+"margin": 0.1783,
+"fam": "إنسان",
+"fam_conf": 0.2266,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/effects/coins/Coin09.mp3": {
+"cat": "عملة معدنية",
+"conf": 0.5668,
+"second": "جرس",
+"margin": 0.2456,
+"fam": "حيوان",
+"fam_conf": 0.2714,
+"fam_second": "اصطدام وانفجار"
+},
+"donia/telegram-donia-effects/effects/coins/cambio de ventana.mp3": {
+"cat": "عملة معدنية",
+"conf": 0.4943,
+"second": "سحر ولمعة",
+"margin": 0.1437,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2375,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/effects/coins/cerrar ventana.mp3": {
+"cat": "عملة معدنية",
+"conf": 0.4713,
+"second": "ديك",
+"margin": 0.0915,
+"fam": "إنسان",
+"fam_conf": 0.2516,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/effects/coins/coin5.mp3": {
+"cat": "ديك",
+"conf": 0.4305,
+"second": "طفل يبكي",
+"margin": 0.0436,
+"fam": "حيوان",
+"fam_conf": 0.2909,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/effects/coins/foco seleccionable.mp3": {
+"cat": "جرس",
+"conf": 0.4717,
+"second": "عملة معدنية",
+"margin": 0.01,
+"fam": "حيوان",
+"fam_conf": 0.3615,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/effects/cute-jumping/Focus1.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.396,
+"second": "ضفدع",
+"margin": 0.0764,
+"fam": "إنسان",
+"fam_conf": 0.1943,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/effects/cute-jumping/beep.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.3718,
+"second": "رشاش ماء",
+"margin": 0.0884,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3693,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/effects/cute-jumping/click.mp3": {
+"cat": "ماكينة",
+"conf": 0.3258,
+"second": "تكتكة ساعة",
+"margin": 0.0407,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3896,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/effects/cute-jumping/dialog.mp3": {
+"cat": "دجاجة",
+"conf": 0.3287,
+"second": "تكتكة ساعة",
+"margin": 0.05,
+"fam": "إنسان",
+"fam_conf": 0.2445,
+"fam_second": "آلة ومحرك"
+},
+"donia/telegram-donia-effects/effects/cute-jumping/focus2.mp3": {
+"cat": "تكتكة ساعة",
+"conf": 0.4005,
+"second": "منبه",
+"margin": 0.0105,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4095,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/effects/cute-jumping/long click.mp3": {
+"cat": "رسالة جديدة",
+"conf": 0.4859,
+"second": "إشعار",
+"margin": 0.0956,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4127,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/effects/cute-jumping/screen lock.ogg": {
+"cat": "إشعار",
+"conf": 0.4845,
+"second": "جرس",
+"margin": 0.0198,
+"fam": "واجهة رقمية",
+"fam_conf": 0.5724,
+"fam_second": "طبيعة"
+},
+"donia/telegram-donia-effects/effects/cute-jumping/scroll.mp3": {
+"cat": "رسالة جديدة",
+"conf": 0.4341,
+"second": "واجهة ولمسات",
+"margin": 0.1662,
+"fam": "طبيعة",
+"fam_conf": 0.2555,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/effects/effects-pack-1/ScreenOff.mp3": {
+"cat": "تكتكة ساعة",
+"conf": 0.3544,
+"second": "خطوات",
+"margin": 0.0239,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2357,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/effects/effects-pack-1/ScreenOn.mp3": {
+"cat": "تكتكة ساعة",
+"conf": 0.3692,
+"second": "ماكينة",
+"margin": 0.0307,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2259,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/effects/effects-pack-1/WaterDrop_preview.mp3": {
+"cat": "رسالة جديدة",
+"conf": 0.4467,
+"second": "واجهة ولمسات",
+"margin": 0.1622,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3551,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/effects/effects-pack-1/click.ogg": {
+"cat": "منبه",
+"conf": 0.3055,
+"second": "دراجة نارية",
+"margin": 0.0845,
+"fam": "حيوان",
+"fam_conf": 0.3044,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/effects/effects-pack-1/device_unlock.ogg": {
+"cat": "إشعار",
+"conf": 0.5246,
+"second": "واجهة ولمسات",
+"margin": 0.2006,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3992,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/effects/effects-pack-1/feer foco seleccionable1 2.mp3": {
+"cat": "مؤثر كوميدي",
+"conf": 0.465,
+"second": "بطة",
+"margin": 0.0394,
+"fam": "حيوان",
+"fam_conf": 0.3242,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/effects/effects-pack-1/focus3.mp3": {
+"cat": "منبه",
+"conf": 0.3096,
+"second": "ماكينة",
+"margin": 0.0371,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2511,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/effects/effects-pack-1/window_state_changed.ogg": {
+"cat": "منبه",
+"conf": 0.3902,
+"second": "عصفور يغرد",
+"margin": 0.1603,
+"fam": "حيوان",
+"fam_conf": 0.2118,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/effects/effects-pack-1/τ¬ùσÅúµö╣σÅÿ.mp3": {
+"cat": "كلاكس",
+"conf": 0.4095,
+"second": "منبه",
+"margin": 0.0459,
+"fam": "طبيعة",
+"fam_conf": 0.3547,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/effects/effects-pack-2/1d0f85d8-f743-4fdf-b746-236e7d06b6b0.mp3": {
+"cat": "رشاش ماء",
+"conf": 0.3172,
+"second": "سحر ولمعة",
+"margin": 0.0486,
+"fam": "طبيعة",
+"fam_conf": 0.3929,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/effects/effects-pack-2/Bean_Drain.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.305,
+"second": "دراجة نارية",
+"margin": 0.0092,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2976,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/effects/effects-pack-2/CCSS_DLC_gift_drop_01.ogg": {
+"cat": "خطوات",
+"conf": 0.2225,
+"second": "إشعار",
+"margin": 0.0303,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2075,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/effects/effects-pack-2/Unlock.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.4377,
+"second": "منبه",
+"margin": 0.1327,
+"fam": "آلة ومحرك",
+"fam_conf": 0.1818,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/effects/effects-pack-2/arrow_gunempty.ogg": {
+"cat": "دجاجة",
+"conf": 0.3556,
+"second": "منبه",
+"margin": 0.0067,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2717,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/effects/effects-pack-2/cheer.mp3": {
+"cat": "انتقال ووش",
+"conf": 0.2718,
+"second": "لعبة فيديو",
+"margin": 0.0807,
+"fam": "إنسان",
+"fam_conf": 0.1995,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/effects/effects-pack-2/concrete3step3.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.362,
+"second": "نقرة زر",
+"margin": 0.0575,
+"fam": "واجهة رقمية",
+"fam_conf": 0.1894,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/effects/effects-pack-2/delete3.mp3": {
+"cat": "إشعار",
+"conf": 0.5678,
+"second": "رسالة جديدة",
+"margin": 0.1489,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4604,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/effects/effects-pack-2/enter_ios.mp3": {
+"cat": "تكتكة ساعة",
+"conf": 0.4413,
+"second": "واجهة ولمسات",
+"margin": 0.0436,
+"fam": "واجهة رقمية",
+"fam_conf": 0.312,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/effects/effects-pack-2/f382cca3-1a47-4816-aef4-90a4a5305f5c.mp3": {
+"cat": "رنة هاتف",
+"conf": 0.3197,
+"second": "ديك",
+"margin": 0.0493,
+"fam": "آلة ومحرك",
+"fam_conf": 0.237,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/effects/effects-pack-2/fx_blip_standard.mp3": {
+"cat": "رسالة جديدة",
+"conf": 0.5908,
+"second": "واجهة ولمسات",
+"margin": 0.3277,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3414,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/effects/effects-pack-2/noitem.ogg": {
+"cat": "منبه",
+"conf": 0.4175,
+"second": "رنة هاتف",
+"margin": 0.0953,
+"fam": "واجهة رقمية",
+"fam_conf": 0.5018,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/effects/effects-pack-2/r9.ogg": {
+"cat": "نار",
+"conf": 0.4062,
+"second": "رسالة جديدة",
+"margin": 0.0372,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3214,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/effects/effects-pack-2/typewriter.ogg": {
+"cat": "رشاش ماء",
+"conf": 0.2959,
+"second": "منبه",
+"margin": 0.0186,
+"fam": "حيوان",
+"fam_conf": 0.3184,
+"fam_second": "آلة ومحرك"
+},
+"donia/telegram-donia-effects/effects/effects-pack-2/vintage_keyboard.mp3": {
+"cat": "كيبورد وكتابة",
+"conf": 0.4027,
+"second": "منبه",
+"margin": 0.0429,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2703,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/effects/great-sound-effect/beep.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.3914,
+"second": "نار",
+"margin": 0.0362,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2399,
+"fam_second": "آلة ومحرك"
+},
+"donia/telegram-donia-effects/effects/great-sound-effect/click.ogg": {
+"cat": "منبه",
+"conf": 0.3228,
+"second": "تكتكة ساعة",
+"margin": 0.081,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3056,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/effects/great-sound-effect/dialog.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.3002,
+"second": "محرك قارب",
+"margin": 0.0087,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3609,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/effects/great-sound-effect/focus1.ogg": {
+"cat": "ماكينة",
+"conf": 0.4255,
+"second": "دراجة نارية",
+"margin": 0.0814,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2937,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/effects/great-sound-effect/long_clicked.ogg": {
+"cat": "منبه",
+"conf": 0.3539,
+"second": "دراجة نارية",
+"margin": 0.0425,
+"fam": "إنسان",
+"fam_conf": 0.2377,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/effects/great-sound-effect/screen_off.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.3072,
+"second": "تكتكة ساعة",
+"margin": 0.0151,
+"fam": "إنسان",
+"fam_conf": 0.2555,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/effects/great-sound-effect/screen_on.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.3539,
+"second": "انتقال ووش",
+"margin": 0.0147,
+"fam": "إنسان",
+"fam_conf": 0.3054,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/effects/great-sound-effect/scroll .ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.4057,
+"second": "منبه",
+"margin": 0.0574,
+"fam": "حركة وانتقال",
+"fam_conf": 0.2646,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/effects/great-sound-effect/window_state.ogg": {
+"cat": "إشعار",
+"conf": 0.4597,
+"second": "رسالة جديدة",
+"margin": 0.0693,
+"fam": "إنسان",
+"fam_conf": 0.2967,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/effects/hearthstone/away.ogg": {
+"cat": "مؤثر رعب",
+"conf": 0.2798,
+"second": "رشاش ماء",
+"margin": 0.0119,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3136,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/effects/hearthstone/cancel.ogg": {
+"cat": "روبوت",
+"conf": 0.2776,
+"second": "خطأ وفشل",
+"margin": 0.0075,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2873,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/effects/hearthstone/lock.ogg": {
+"cat": "اصطدام",
+"conf": 0.439,
+"second": "مؤثر كوميدي",
+"margin": 0.0544,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.419,
+"fam_second": "آلة ومحرك"
+},
+"donia/telegram-donia-effects/effects/hearthstone/long_touch.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.2787,
+"second": "كهرباء",
+"margin": 0.0267,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3622,
+"fam_second": "آلة ومحرك"
+},
+"donia/telegram-donia-effects/effects/hearthstone/menu.ogg": {
+"cat": "اصطدام",
+"conf": 0.3622,
+"second": "سحر ولمعة",
+"margin": 0.043,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3056,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/effects/hearthstone/roll.ogg": {
+"cat": "ماكينة",
+"conf": 0.3474,
+"second": "كحة",
+"margin": 0.0326,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2923,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/effects/hearthstone/title.ogg": {
+"cat": "صفارة",
+"conf": 0.35,
+"second": "انتقال ووش",
+"margin": 0.011,
+"fam": "حركة وانتقال",
+"fam_conf": 0.2824,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/effects/hearthstone/touch.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.3216,
+"second": "ماكينة",
+"margin": 0.0454,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3506,
+"fam_second": "آلة ومحرك"
+},
+"donia/telegram-donia-effects/effects/hearthstone/unlock.ogg": {
+"cat": "انتقال ووش",
+"conf": 0.4805,
+"second": "تكتكة ساعة",
+"margin": 0.1545,
+"fam": "حركة وانتقال",
+"fam_conf": 0.3732,
+"fam_second": "اصطدام وانفجار"
+},
+"donia/telegram-donia-effects/effects/hearthstone/warp.mp3collection_manager_book_latch_jiggle.ogg": {
+"cat": "اصطدام",
+"conf": 0.3163,
+"second": "كحة",
+"margin": 0.0377,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3285,
+"fam_second": "آلة ومحرك"
+},
+"donia/telegram-donia-effects/effects/hearthstone/window.ogg": {
+"cat": "انفجار",
+"conf": 0.4083,
+"second": "اصطدام",
+"margin": 0.0452,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.48,
+"fam_second": "طبيعة"
+},
+"donia/telegram-donia-effects/effects/techno-iphone-keypad/LC.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.4848,
+"second": "إشعار",
+"margin": 0.0364,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4112,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/effects/techno-iphone-keypad/delete_ios.mp3": {
+"cat": "واجهة ولمسات",
+"conf": 0.4545,
+"second": "تكتكة ساعة",
+"margin": 0.0176,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2573,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/effects/techno-iphone-keypad/mM.ogg": {
+"cat": "سارينة",
+"conf": 0.3089,
+"second": "بطة",
+"margin": 0.0085,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3652,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/effects/techno-iphone-keypad/pO.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.3977,
+"second": "رسالة جديدة",
+"margin": 0.0393,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3161,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/feedback/error_1.ogg": {
+"cat": "ماكينة",
+"conf": 0.4812,
+"second": "خطأ وفشل",
+"margin": 0.1597,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2044,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/feedback/error_2.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.4547,
+"second": "رشاش ماء",
+"margin": 0.1012,
+"fam": "إنسان",
+"fam_conf": 0.312,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/notifications/bright_notification.mp3": {
+"cat": "إشعار",
+"conf": 0.5603,
+"second": "رسالة جديدة",
+"margin": 0.0554,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4055,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/funtouch/ChargingStarted.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.5117,
+"second": "طرق على الباب",
+"margin": 0.2711,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3877,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/funtouch/LowBattery.ogg": {
+"cat": "رنة هاتف",
+"conf": 0.4391,
+"second": "رسالة جديدة",
+"margin": 0.0183,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2942,
+"fam_second": "طبيعة"
+},
+"donia/telegram-donia-effects/phones/funtouch/Unlock.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.3085,
+"second": "مطر",
+"margin": 0.0514,
+"fam": "واجهة رقمية",
+"fam_conf": 0.5423,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/funtouch/VideoRecord.ogg": {
+"cat": "منبه",
+"conf": 0.3049,
+"second": "نغمة موسيقية",
+"margin": 0.0275,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4621,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/funtouch/VideoStop.ogg": {
+"cat": "إشعار",
+"conf": 0.3931,
+"second": "منبه",
+"margin": 0.0049,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3836,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/funtouch/camera_click.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.4324,
+"second": "منبه",
+"margin": 0.0254,
+"fam": "حيوان",
+"fam_conf": 0.3361,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/funtouch/camera_focus.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.235,
+"second": "ماكينة",
+"margin": 0.0106,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2825,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/phones/funtouch/charge_full.ogg": {
+"cat": "إشعار",
+"conf": 0.5873,
+"second": "جرس",
+"margin": 0.0713,
+"fam": "واجهة رقمية",
+"fam_conf": 0.6139,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/funtouch/screen_off__Lock.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.2859,
+"second": "رسالة جديدة",
+"margin": 0.0209,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4477,
+"fam_second": "طبيعة"
+},
+"donia/telegram-donia-effects/phones/google-android11/Cam_Stop.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.5233,
+"second": "مؤثر كوميدي",
+"margin": 0.2079,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3732,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/google-android11/ChargingStarted.ogg": {
+"cat": "إشعار",
+"conf": 0.3777,
+"second": "لحن حزين",
+"margin": 0.0038,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2407,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/google-android11/ChargingStarted2.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.4494,
+"second": "إشعار",
+"margin": 0.089,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4693,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/google-android11/LowBattery.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.3247,
+"second": "إشعار",
+"margin": 0.0008,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2153,
+"fam_second": "اصطدام وانفجار"
+},
+"donia/telegram-donia-effects/phones/google-android11/LowBattery2.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.3819,
+"second": "ضفدع",
+"margin": 0.0139,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2904,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/google-android11/Shutter.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.5339,
+"second": "إشعار",
+"margin": 0.1408,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4273,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/google-android11/WirelessChargingStarted.ogg": {
+"cat": "إشعار",
+"conf": 0.4075,
+"second": "بومة",
+"margin": 0.0474,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4589,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/huawei-harmonyos/LowBattery.ogg": {
+"cat": "إشعار",
+"conf": 0.4041,
+"second": "رسالة جديدة",
+"margin": 0.0499,
+"fam": "واجهة رقمية",
+"fam_conf": 0.5317,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/huawei-harmonyos/PowerConnected.ogg": {
+"cat": "إشعار",
+"conf": 0.5483,
+"second": "رسالة جديدة",
+"margin": 0.1599,
+"fam": "واجهة رقمية",
+"fam_conf": 0.6005,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/huawei-harmonyos/Unlock.ogg": {
+"cat": "ضفدع",
+"conf": 0.3465,
+"second": "تكتكة ساعة",
+"margin": 0.0339,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3746,
+"fam_second": "طبيعة"
+},
+"donia/telegram-donia-effects/phones/huawei-harmonyos/WaterWarning.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.3542,
+"second": "ماء يتدفق",
+"margin": 0.0592,
+"fam": "طبيعة",
+"fam_conf": 0.3113,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/phones/huawei-harmonyos/focus2__Lock.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.3164,
+"second": "ضفدع",
+"margin": 0.0044,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4133,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/infinix/Cobalt.ogg": {
+"cat": "إشعار",
+"conf": 0.5347,
+"second": "رنة هاتف",
+"margin": 0.037,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4319,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/infinix/Effect_Tick.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.3963,
+"second": "تكتكة ساعة",
+"margin": 0.0845,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3018,
+"fam_second": "طبيعة"
+},
+"donia/telegram-donia-effects/phones/infinix/InCallNotification.ogg": {
+"cat": "جرس",
+"conf": 0.3957,
+"second": "رسالة جديدة",
+"margin": 0.0441,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3689,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/infinix/KeypressDelete.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.4205,
+"second": "محرك سيارة",
+"margin": 0.1226,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.1387,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/infinix/KeypressInvalid.ogg": {
+"cat": "لعبة فيديو",
+"conf": 0.3553,
+"second": "منبه",
+"margin": 0.0183,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4398,
+"fam_second": "آلة ومحرك"
+},
+"donia/telegram-donia-effects/phones/infinix/KeypressReturn.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.5165,
+"second": "محرك قارب",
+"margin": 0.1006,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.1832,
+"fam_second": "آلة ومحرك"
+},
+"donia/telegram-donia-effects/phones/infinix/KeypressSpacebar.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.377,
+"second": "ماكينة",
+"margin": 0.0964,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.1387,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/phones/infinix/KeypressStandard.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.4325,
+"second": "منبه",
+"margin": 0.1107,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.135,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/phones/infinix/LowBattery.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.2523,
+"second": "ضفدع",
+"margin": 0.0035,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2994,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/infinix/Undock.ogg": {
+"cat": "كلاكس",
+"conf": 0.327,
+"second": "منبه",
+"margin": 0.0245,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2658,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/phones/infinix/Unlock.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.4148,
+"second": "رسالة جديدة",
+"margin": 0.0846,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2736,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/infinix/VideoRecord.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.5787,
+"second": "إشعار",
+"margin": 0.1811,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4704,
+"fam_second": "طبيعة"
+},
+"donia/telegram-donia-effects/phones/infinix/VideoStop.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.5164,
+"second": "واجهة ولمسات",
+"margin": 0.1951,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4987,
+"fam_second": "طبيعة"
+},
+"donia/telegram-donia-effects/phones/infinix/WirelessChargingStarted.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.4787,
+"second": "إشعار",
+"margin": 0.1435,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3003,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/infinix/camera_click.ogg": {
+"cat": "كاميرا",
+"conf": 0.487,
+"second": "إشعار",
+"margin": 0.0921,
+"fam": "حيوان",
+"fam_conf": 0.3227,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/infinix/camera_focus.ogg": {
+"cat": "منبه",
+"conf": 0.5202,
+"second": "رنة هاتف",
+"margin": 0.2163,
+"fam": "حيوان",
+"fam_conf": 0.2725,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/phones/infinix/camera_shutter.ogg": {
+"cat": "منبه",
+"conf": 0.3282,
+"second": "نار",
+"margin": 0.0387,
+"fam": "حيوان",
+"fam_conf": 0.2521,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/infinix/delete.ogg": {
+"cat": "منبه",
+"conf": 0.3155,
+"second": "ورق",
+"margin": 0.0551,
+"fam": "إنسان",
+"fam_conf": 0.2305,
+"fam_second": "اصطدام وانفجار"
+},
+"donia/telegram-donia-effects/phones/infinix/dialog__Lock.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.3716,
+"second": "منبه",
+"margin": 0.0469,
+"fam": "حيوان",
+"fam_conf": 0.3734,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/infinix/focus0__Dock.ogg": {
+"cat": "طرق على الباب",
+"conf": 0.3566,
+"second": "تكتكة ساعة",
+"margin": 0.0461,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2486,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/phones/infinix/sent_message_success.ogg": {
+"cat": "انتقال ووش",
+"conf": 0.3974,
+"second": "خطوات",
+"margin": 0.1366,
+"fam": "حركة وانتقال",
+"fam_conf": 0.4923,
+"fam_second": "اصطدام وانفجار"
+},
+"donia/telegram-donia-effects/phones/infinix/usb_effect.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.4787,
+"second": "إشعار",
+"margin": 0.1435,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3003,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/lg/Cam_Start.ogg": {
+"cat": "سحر ولمعة",
+"conf": 0.4535,
+"second": "رسالة جديدة",
+"margin": 0.0412,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4371,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/phones/lg/Cam_Stop.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.5708,
+"second": "إشعار",
+"margin": 0.0665,
+"fam": "واجهة رقمية",
+"fam_conf": 0.5726,
+"fam_second": "طبيعة"
+},
+"donia/telegram-donia-effects/phones/lg/ChargingStarted.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.542,
+"second": "إشعار",
+"margin": 0.0917,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4336,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/lg/Lock.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.3149,
+"second": "ضبع",
+"margin": 0.0203,
+"fam": "حيوان",
+"fam_conf": 0.2836,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/phones/lg/LowBattery.ogg": {
+"cat": "إشعار",
+"conf": 0.3732,
+"second": "منبه",
+"margin": 0.0467,
+"fam": "واجهة رقمية",
+"fam_conf": 0.526,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/phones/lg/Shutter.ogg": {
+"cat": "كاميرا",
+"conf": 0.433,
+"second": "تكتكة ساعة",
+"margin": 0.1475,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2202,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/lg/Unlock.ogg": {
+"cat": "منبه",
+"conf": 0.3034,
+"second": "واجهة ولمسات",
+"margin": 0.0248,
+"fam": "حيوان",
+"fam_conf": 0.2714,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/lg/Unlock2.ogg": {
+"cat": "منبه",
+"conf": 0.4538,
+"second": "تكتكة ساعة",
+"margin": 0.0913,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3545,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/phones/lg/click__Lock2.ogg": {
+"cat": "كيبورد وكتابة",
+"conf": 0.3299,
+"second": "نقرة زر",
+"margin": 0.0287,
+"fam": "واجهة رقمية",
+"fam_conf": 0.1776,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/oxygenos/ChargingStarted.ogg": {
+"cat": "عصفور يغرد",
+"conf": 0.275,
+"second": "ماكينة",
+"margin": 0.005,
+"fam": "واجهة رقمية",
+"fam_conf": 0.5384,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/phones/oxygenos/LowBattery.ogg": {
+"cat": "محرك قارب",
+"conf": 0.2477,
+"second": "دراجة نارية",
+"margin": 0.0115,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2531,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/oxygenos/Shutter.ogg": {
+"cat": "منبه",
+"conf": 0.5402,
+"second": "تكتكة ساعة",
+"margin": 0.0888,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2968,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/phones/oxygenos/Unlock.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.3604,
+"second": "ماكينة",
+"margin": 0.0126,
+"fam": "حركة وانتقال",
+"fam_conf": 0.2278,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/phones/oxygenos/VideoRecord.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.4414,
+"second": "جرس",
+"margin": 0.0503,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4796,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/oxygenos/VideoStop.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.3331,
+"second": "جرس",
+"margin": 0.0033,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4654,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/oxygenos/camera_click.ogg": {
+"cat": "منبه",
+"conf": 0.3729,
+"second": "ماكينة",
+"margin": 0.0138,
+"fam": "حيوان",
+"fam_conf": 0.3224,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/oxygenos/scroll_up__Lock.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.3182,
+"second": "نقرة زر",
+"margin": 0.0617,
+"fam": "حركة وانتقال",
+"fam_conf": 0.2408,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/phones/samsung-system/Alert_on_call.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.4882,
+"second": "رنة هاتف",
+"margin": 0.0765,
+"fam": "واجهة رقمية",
+"fam_conf": 0.424,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/phones/samsung-system/Bixby_BOS.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.5781,
+"second": "إشعار",
+"margin": 0.1676,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4736,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/Call_Connect.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.4926,
+"second": "رنة هاتف",
+"margin": 0.1701,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4603,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/phones/samsung-system/Cam_Start.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.4303,
+"second": "نغمة موسيقية",
+"margin": 0.09,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3557,
+"fam_second": "طبيعة"
+},
+"donia/telegram-donia-effects/phones/samsung-system/Cam_Stop.ogg": {
+"cat": "إشعار",
+"conf": 0.448,
+"second": "سارينة",
+"margin": 0.0388,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3892,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/phones/samsung-system/ChargingStarted.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.518,
+"second": "إشعار",
+"margin": 0.1221,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4361,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/phones/samsung-system/ChargingStarted_Calm.ogg": {
+"cat": "إشعار",
+"conf": 0.507,
+"second": "رسالة جديدة",
+"margin": 0.094,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4631,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/ChargingStarted_Fast.ogg": {
+"cat": "إشعار",
+"conf": 0.473,
+"second": "رسالة جديدة",
+"margin": 0.0448,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4761,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/phones/samsung-system/ChargingStarted_Fast_Calm.ogg": {
+"cat": "إشعار",
+"conf": 0.5919,
+"second": "نجاح وفوز",
+"margin": 0.1082,
+"fam": "واجهة رقمية",
+"fam_conf": 0.5465,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/ChargingStarted_Fast_Fun.ogg": {
+"cat": "إشعار",
+"conf": 0.308,
+"second": "رسالة جديدة",
+"margin": 0.0404,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4753,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/ChargingStarted_Fast_Retro.ogg": {
+"cat": "إشعار",
+"conf": 0.4482,
+"second": "نجاح وفوز",
+"margin": 0.0716,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4837,
+"fam_second": "طبيعة"
+},
+"donia/telegram-donia-effects/phones/samsung-system/ChargingStarted_Fun.ogg": {
+"cat": "منبه",
+"conf": 0.329,
+"second": "إشعار",
+"margin": 0.0209,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4112,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/ChargingStarted_Retro.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.4773,
+"second": "إشعار",
+"margin": 0.0228,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4156,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/phones/samsung-system/Dial_Calm.ogg": {
+"cat": "واجهة ولمسات",
+"conf": 0.3828,
+"second": "رسالة جديدة",
+"margin": 0.0572,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4217,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/Dial_Fun.ogg": {
+"cat": "بطة",
+"conf": 0.3869,
+"second": "دجاجة",
+"margin": 0.0494,
+"fam": "حيوان",
+"fam_conf": 0.4916,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/Dial_Retro.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.2537,
+"second": "ماء يتدفق",
+"margin": 0.0564,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2695,
+"fam_second": "طبيعة"
+},
+"donia/telegram-donia-effects/phones/samsung-system/Dialer_new.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.2825,
+"second": "ماء يتدفق",
+"margin": 0.0351,
+"fam": "طبيعة",
+"fam_conf": 0.2645,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/phones/samsung-system/Gather_Drop.ogg": {
+"cat": "رشاش ماء",
+"conf": 0.2916,
+"second": "تكتكة ساعة",
+"margin": 0.0062,
+"fam": "حيوان",
+"fam_conf": 0.2293,
+"fam_second": "اصطدام وانفجار"
+},
+"donia/telegram-donia-effects/phones/samsung-system/KeypressDelete.ogg": {
+"cat": "كهرباء",
+"conf": 0.4479,
+"second": "منبه",
+"margin": 0.1246,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2375,
+"fam_second": "آلة ومحرك"
+},
+"donia/telegram-donia-effects/phones/samsung-system/KeypressInvalid_1.ogg": {
+"cat": "لعبة فيديو",
+"conf": 0.3857,
+"second": "دجاجة",
+"margin": 0.1177,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3761,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/KeypressReturn.ogg": {
+"cat": "خطوات",
+"conf": 0.3188,
+"second": "كهرباء",
+"margin": 0.0355,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3003,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/KeypressSpacebar.ogg": {
+"cat": "منبه",
+"conf": 0.2845,
+"second": "كهرباء",
+"margin": 0.0069,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2463,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/Lock.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.2894,
+"second": "منبه",
+"margin": 0.0059,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2691,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/phones/samsung-system/LowBattery.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.5223,
+"second": "إشعار",
+"margin": 0.1015,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4862,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/samsung-system/LowBattery_Calm.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.4775,
+"second": "منبه",
+"margin": 0.1083,
+"fam": "واجهة رقمية",
+"fam_conf": 0.504,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/LowBattery_Fun.ogg": {
+"cat": "طرق على الباب",
+"conf": 0.2643,
+"second": "ماكينة",
+"margin": 0.0053,
+"fam": "واجهة رقمية",
+"fam_conf": 0.5247,
+"fam_second": "آلة ومحرك"
+},
+"donia/telegram-donia-effects/phones/samsung-system/LowBattery_Retro.ogg": {
+"cat": "سارينة",
+"conf": 0.4061,
+"second": "رسالة جديدة",
+"margin": 0.0169,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4998,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/phones/samsung-system/MMS.ogg": {
+"cat": "إشعار",
+"conf": 0.5097,
+"second": "رسالة جديدة",
+"margin": 0.1092,
+"fam": "واجهة رقمية",
+"fam_conf": 0.6031,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/No_Key.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.3717,
+"second": "منبه",
+"margin": 0.0726,
+"fam": "واجهة رقمية",
+"fam_conf": 0.426,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/phones/samsung-system/Pen_att_noti1.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.4736,
+"second": "نقرة زر",
+"margin": 0.0445,
+"fam": "حيوان",
+"fam_conf": 0.3783,
+"fam_second": "آلة ومحرك"
+},
+"donia/telegram-donia-effects/phones/samsung-system/Pen_det_alert.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.4649,
+"second": "منبه",
+"margin": 0.0519,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3842,
+"fam_second": "طبيعة"
+},
+"donia/telegram-donia-effects/phones/samsung-system/Pen_det_noti1.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.3659,
+"second": "فأر",
+"margin": 0.0516,
+"fam": "حيوان",
+"fam_conf": 0.2151,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/SIP_Modifier.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.3844,
+"second": "واجهة ولمسات",
+"margin": 0.1036,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2923,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/samsung-system/SIP_Modifier_Fun.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.5048,
+"second": "واجهة ولمسات",
+"margin": 0.1746,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3557,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/samsung-system/SIP_Modifier_Retro.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.4065,
+"second": "نقرة زر",
+"margin": 0.0334,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2082,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/S_Beam_end.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.5439,
+"second": "إشعار",
+"margin": 0.0287,
+"fam": "واجهة رقمية",
+"fam_conf": 0.5725,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/S_Beam_error.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.55,
+"second": "إشعار",
+"margin": 0.1141,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4898,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/S_Beam_start.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.5599,
+"second": "إشعار",
+"margin": 0.0258,
+"fam": "واجهة رقمية",
+"fam_conf": 0.5097,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/phones/samsung-system/S_HW_Touch_Retro.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.3593,
+"second": "ماء يتدفق",
+"margin": 0.1195,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2569,
+"fam_second": "طبيعة"
+},
+"donia/telegram-donia-effects/phones/samsung-system/S_SIP_Backspace_Retro.ogg": {
+"cat": "ماكينة",
+"conf": 0.3953,
+"second": "دراجة نارية",
+"margin": 0.0228,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2391,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/Screen_Capture.ogg": {
+"cat": "ماكينة",
+"conf": 0.4523,
+"second": "نار",
+"margin": 0.0746,
+"fam": "حيوان",
+"fam_conf": 0.3122,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/Shutter.ogg": {
+"cat": "كاميرا",
+"conf": 0.4826,
+"second": "ماكينة",
+"margin": 0.1985,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2919,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/SideSync_Connected.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.5131,
+"second": "إشعار",
+"margin": 0.139,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4866,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/phones/samsung-system/TW_Battery_caution.ogg": {
+"cat": "منبه",
+"conf": 0.3987,
+"second": "تكتكة ساعة",
+"margin": 0.0001,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3847,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/TW_Battery_swelling_warning.ogg": {
+"cat": "رنة هاتف",
+"conf": 0.3756,
+"second": "رسالة جديدة",
+"margin": 0.0074,
+"fam": "طبيعة",
+"fam_conf": 0.3547,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/phones/samsung-system/TW_Call_Disconnect.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.5212,
+"second": "إشعار",
+"margin": 0.156,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4429,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/samsung-system/TW_SIP.ogg": {
+"cat": "منبه",
+"conf": 0.2868,
+"second": "تكتكة ساعة",
+"margin": 0.0416,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2577,
+"fam_second": "اصطدام وانفجار"
+},
+"donia/telegram-donia-effects/phones/samsung-system/TW_SIP_Retro.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.3958,
+"second": "ماكينة",
+"margin": 0.0114,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2382,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/TW_Silent_mode_off.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.5131,
+"second": "إشعار",
+"margin": 0.139,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4866,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/phones/samsung-system/TW_Silent_mode_off_Calm.ogg": {
+"cat": "إشعار",
+"conf": 0.4516,
+"second": "رسالة جديدة",
+"margin": 0.0598,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4833,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/TW_Silent_mode_off_Fun.ogg": {
+"cat": "منبه",
+"conf": 0.3224,
+"second": "سحر ولمعة",
+"margin": 0.007,
+"fam": "واجهة رقمية",
+"fam_conf": 0.5133,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/TW_Silent_mode_off_Retro.ogg": {
+"cat": "إشعار",
+"conf": 0.5095,
+"second": "رسالة جديدة",
+"margin": 0.0139,
+"fam": "واجهة رقمية",
+"fam_conf": 0.5182,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/samsung-system/TW_Touch_Retro.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.3593,
+"second": "ماء يتدفق",
+"margin": 0.1195,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2569,
+"fam_second": "طبيعة"
+},
+"donia/telegram-donia-effects/phones/samsung-system/TW_Volume_control.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.4422,
+"second": "منبه",
+"margin": 0.1377,
+"fam": "واجهة رقمية",
+"fam_conf": 0.42,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/phones/samsung-system/TW_Volume_control_Calm.ogg": {
+"cat": "واجهة ولمسات",
+"conf": 0.3632,
+"second": "إشعار",
+"margin": 0.0198,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4758,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/samsung-system/TW_Volume_control_Fun.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.4544,
+"second": "إشعار",
+"margin": 0.2019,
+"fam": "حيوان",
+"fam_conf": 0.3618,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/TW_Volume_control_Retro.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.4359,
+"second": "تكتكة ساعة",
+"margin": 0.1594,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3847,
+"fam_second": "طبيعة"
+},
+"donia/telegram-donia-effects/phones/samsung-system/TextSelection.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.4182,
+"second": "رسالة جديدة",
+"margin": 0.0396,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4315,
+"fam_second": "طبيعة"
+},
+"donia/telegram-donia-effects/phones/samsung-system/Unlock.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.2814,
+"second": "نار",
+"margin": 0.0153,
+"fam": "حيوان",
+"fam_conf": 0.2567,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/Unlock_VA_Mode.ogg": {
+"cat": "واجهة ولمسات",
+"conf": 0.402,
+"second": "كاميرا",
+"margin": 0.0005,
+"fam": "حيوان",
+"fam_conf": 0.218,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/samsung-system/VIB_Vibration_Call.ogg": {
+"cat": "رنة هاتف",
+"conf": 0.4076,
+"second": "خطأ وفشل",
+"margin": 0.0632,
+"fam": "إنسان",
+"fam_conf": 0.2097,
+"fam_second": "طبيعة"
+},
+"donia/telegram-donia-effects/phones/samsung-system/Water_Protection.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.578,
+"second": "إشعار",
+"margin": 0.1251,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3161,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/WirelessChargingStarted.ogg": {
+"cat": "إشعار",
+"conf": 0.4851,
+"second": "رسالة جديدة",
+"margin": 0.0914,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3811,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/samsung-system/airbutton_close.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.3236,
+"second": "واجهة ولمسات",
+"margin": 0.0131,
+"fam": "حيوان",
+"fam_conf": 0.3242,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-system/airbutton_open.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.3509,
+"second": "ضفدع",
+"margin": 0.04,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4174,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/phones/samsung-system/simple_ripple_down.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.3483,
+"second": "ماء يتدفق",
+"margin": 0.0394,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3564,
+"fam_second": "طبيعة"
+},
+"donia/telegram-donia-effects/phones/samsung-system/simple_ripple_up.ogg": {
+"cat": "ماء يتدفق",
+"conf": 0.4741,
+"second": "رشاش ماء",
+"margin": 0.0712,
+"fam": "طبيعة",
+"fam_conf": 0.5378,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/phones/samsung-talkback/PN (2).ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.5855,
+"second": "واجهة ولمسات",
+"margin": 0.0736,
+"fam": "واجهة رقمية",
+"fam_conf": 0.247,
+"fam_second": "اصطدام وانفجار"
+},
+"donia/telegram-donia-effects/phones/samsung-talkback/beep__uD.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.3229,
+"second": "تكتكة ساعة",
+"margin": 0.0088,
+"fam": "حركة وانتقال",
+"fam_conf": 0.2702,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-talkback/click__b2.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.3985,
+"second": "رسالة جديدة",
+"margin": 0.016,
+"fam": "حيوان",
+"fam_conf": 0.2981,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-talkback/dialog__wb.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.4987,
+"second": "تكتكة ساعة",
+"margin": 0.1265,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3633,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-talkback/focus0__15.ogg": {
+"cat": "ضفدع",
+"conf": 0.3774,
+"second": "واجهة ولمسات",
+"margin": 0.0141,
+"fam": "إنسان",
+"fam_conf": 0.298,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/phones/samsung-talkback/focus2__Dr.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.4064,
+"second": "دراجة نارية",
+"margin": 0.1295,
+"fam": "واجهة رقمية",
+"fam_conf": 0.1903,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-talkback/h9.ogg": {
+"cat": "واجهة ولمسات",
+"conf": 0.4257,
+"second": "نار",
+"margin": 0.0157,
+"fam": "حيوان",
+"fam_conf": 0.2858,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/phones/samsung-talkback/long_click__7u.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.4672,
+"second": "مؤثر كوميدي",
+"margin": 0.1865,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4857,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/samsung-talkback/screen_off__gS.ogg": {
+"cat": "نغمة موسيقية",
+"conf": 0.4115,
+"second": "إشعار",
+"margin": 0.017,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4247,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/samsung-talkback/scroll_down__UP.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.4983,
+"second": "إشعار",
+"margin": 0.1244,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3823,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/phones/sony-xperia/ChargerPluggedIn.ogg": {
+"cat": "إشعار",
+"conf": 0.5901,
+"second": "رسالة جديدة",
+"margin": 0.1183,
+"fam": "واجهة رقمية",
+"fam_conf": 0.5463,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/sony-xperia/KeypressReturn.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.5158,
+"second": "محرك قارب",
+"margin": 0.1001,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.1837,
+"fam_second": "آلة ومحرك"
+},
+"donia/telegram-donia-effects/phones/sony-xperia/KeypressSpacebar.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.3761,
+"second": "ماكينة",
+"margin": 0.0969,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.1407,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/phones/sony-xperia/LowBattery.ogg": {
+"cat": "إشعار",
+"conf": 0.4175,
+"second": "تكتكة ساعة",
+"margin": 0.0568,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4493,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/sony-xperia/Unlock.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.3926,
+"second": "دراجة نارية",
+"margin": 0.0364,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2253,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/phones/sony-xperia/VideoRecord.ogg": {
+"cat": "منبه",
+"conf": 0.4672,
+"second": "خطأ وفشل",
+"margin": 0.098,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4518,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/sony-xperia/WirelessChargingStarted.ogg": {
+"cat": "إشعار",
+"conf": 0.4816,
+"second": "رسالة جديدة",
+"margin": 0.0305,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3638,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/sony-xperia/camera_click.ogg": {
+"cat": "منبه",
+"conf": 0.4096,
+"second": "خطأ وفشل",
+"margin": 0.0407,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2716,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/phones/sony-xperia/camera_focus.ogg": {
+"cat": "منبه",
+"conf": 0.311,
+"second": "كلاكس",
+"margin": 0.0152,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4339,
+"fam_second": "اصطدام وانفجار"
+},
+"donia/telegram-donia-effects/phones/sony-xperia/screen_off__Lock.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.3851,
+"second": "دراجة نارية",
+"margin": 0.0713,
+"fam": "حركة وانتقال",
+"fam_conf": 0.2283,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/ui-clicks/bike_bell_1.mp3": {
+"cat": "جرس",
+"conf": 0.6038,
+"second": "منبه",
+"margin": 0.2352,
+"fam": "واجهة رقمية",
+"fam_conf": 0.1905,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/ui-clicks/button_clicked.ogg": {
+"cat": "نار",
+"conf": 0.3974,
+"second": "منبه",
+"margin": 0.0078,
+"fam": "حيوان",
+"fam_conf": 0.2865,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/ui-clicks/camera_click.ogg": {
+"cat": "كهرباء",
+"conf": 0.4373,
+"second": "كاميرا",
+"margin": 0.1498,
+"fam": "حيوان",
+"fam_conf": 0.2944,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/ui/digital-ui/Border.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.485,
+"second": "رسالة جديدة",
+"margin": 0.0107,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4039,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/ui/digital-ui/Dialogue box.ogg": {
+"cat": "إشعار",
+"conf": 0.3165,
+"second": "مؤثر كوميدي",
+"margin": 0.0261,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2859,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/ui/digital-ui/Gesture start and end.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.398,
+"second": "ماء يتدفق",
+"margin": 0.1941,
+"fam": "طبيعة",
+"fam_conf": 0.3248,
+"fam_second": "واجهة رقمية"
+},
+"donia/telegram-donia-effects/ui/digital-ui/Long press.ogg": {
+"cat": "واجهة ولمسات",
+"conf": 0.2164,
+"second": "ماكينة",
+"margin": 0.0034,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3477,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/ui/digital-ui/Scroll down 2.ogg": {
+"cat": "نغمة موسيقية",
+"conf": 0.3609,
+"second": "خطأ وفشل",
+"margin": 0.0248,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2641,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/ui/digital-ui/Scroll down.ogg": {
+"cat": "منبه",
+"conf": 0.3431,
+"second": "نغمة موسيقية",
+"margin": 0.0175,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2538,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/ui/digital-ui/Scroll up.ogg": {
+"cat": "منبه",
+"conf": 0.3026,
+"second": "تكتكة ساعة",
+"margin": 0.0029,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4264,
+"fam_second": "حركة وانتقال"
+},
+"donia/telegram-donia-effects/ui/digital-ui/anounssment.ogg": {
+"cat": "جرس",
+"conf": 0.5576,
+"second": "سحر ولمعة",
+"margin": 0.1865,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3351,
+"fam_second": "حيوان"
+},
+"donia/telegram-donia-effects/ui/digital-ui/click.ogg": {
+"cat": "منبه",
+"conf": 0.4044,
+"second": "جرس",
+"margin": 0.0216,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4344,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/ui/digital-ui/keybord click.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.4958,
+"second": "نقرة زر",
+"margin": 0.1333,
+"fam": "حيوان",
+"fam_conf": 0.3157,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/ui/digital-ui/screen off.ogg": {
+"cat": "إشعار",
+"conf": 0.3216,
+"second": "أكل",
+"margin": 0.0203,
+"fam": "واجهة رقمية",
+"fam_conf": 0.416,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/ui/digital-ui/screen on.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.5489,
+"second": "إشعار",
+"margin": 0.0275,
+"fam": "واجهة رقمية",
+"fam_conf": 0.5019,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/ui/digital-ui/stop-13692.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.2536,
+"second": "دراجة نارية",
+"margin": 0.0134,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2284,
+"fam_second": "إنسان"
+},
+"donia/telegram-donia-effects/ui/digital-ui/windo change.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.5216,
+"second": "إشعار",
+"margin": 0.1012,
+"fam": "واجهة رقمية",
+"fam_conf": 0.5501,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/water/water_drop_1.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.4646,
+"second": "واجهة ولمسات",
+"margin": 0.155,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3568,
+"fam_second": "موسيقى"
+},
+"donia/telegram-donia-effects/water/water_drop_2.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.5142,
+"second": "ماء يتدفق",
+"margin": 0.1793,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3275,
+"fam_second": "موسيقى"
+},
+"newlib/001.ogg": {
+"cat": "كلب",
+"conf": 0.6557,
+"second": "دجاجة",
+"margin": 0.3575,
+"fam": "حيوان",
+"fam_conf": 0.3456,
+"fam_second": "إنسان"
+},
+"newlib/002.ogg": {
+"cat": "قطة",
+"conf": 0.6505,
+"second": "ذئب",
+"margin": 0.334,
+"fam": "حيوان",
+"fam_conf": 0.4193,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/003.ogg": {
+"cat": "ديك",
+"conf": 0.6853,
+"second": "دجاجة",
+"margin": 0.1328,
+"fam": "حيوان",
+"fam_conf": 0.2935,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/004.ogg": {
+"cat": "رياح",
+"conf": 0.368,
+"second": "انتقال ووش",
+"margin": 0.0927,
+"fam": "إنسان",
+"fam_conf": 0.3989,
+"fam_second": "حيوان"
+},
+"newlib/005.ogg": {
+"cat": "مؤثر رعب",
+"conf": 0.3684,
+"second": "صراخ",
+"margin": 0.0348,
+"fam": "إنسان",
+"fam_conf": 0.3111,
+"fam_second": "حيوان"
+},
+"newlib/006.ogg": {
+"cat": "بقرة",
+"conf": 0.5352,
+"second": "حصان",
+"margin": 0.2714,
+"fam": "حيوان",
+"fam_conf": 0.184,
+"fam_second": "إنسان"
+},
+"newlib/007.ogg": {
+"cat": "حصان",
+"conf": 0.6851,
+"second": "بقرة",
+"margin": 0.3603,
+"fam": "حيوان",
+"fam_conf": 0.4057,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/008.ogg": {
+"cat": "ضبع",
+"conf": 0.5376,
+"second": "دجاجة",
+"margin": 0.0389,
+"fam": "حيوان",
+"fam_conf": 0.3062,
+"fam_second": "آلة ومحرك"
+},
+"newlib/009.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.4207,
+"second": "فأر",
+"margin": 0.058,
+"fam": "حيوان",
+"fam_conf": 0.3549,
+"fam_second": "موسيقى"
+},
+"newlib/010.ogg": {
+"cat": "كلب",
+"conf": 0.5268,
+"second": "ذئب",
+"margin": 0.1593,
+"fam": "حيوان",
+"fam_conf": 0.4162,
+"fam_second": "إنسان"
+},
+"newlib/011.ogg": {
+"cat": "فأر",
+"conf": 0.5349,
+"second": "صفارة",
+"margin": 0.1356,
+"fam": "حيوان",
+"fam_conf": 0.5597,
+"fam_second": "إنسان"
+},
+"newlib/012.ogg": {
+"cat": "كلب",
+"conf": 0.4976,
+"second": "قرود",
+"margin": 0.0436,
+"fam": "حيوان",
+"fam_conf": 0.6634,
+"fam_second": "آلة ومحرك"
+},
+"newlib/013.ogg": {
+"cat": "كلب",
+"conf": 0.4732,
+"second": "قرود",
+"margin": 0.0647,
+"fam": "حيوان",
+"fam_conf": 0.5359,
+"fam_second": "إنسان"
+},
+"newlib/014.ogg": {
+"cat": "صفارة",
+"conf": 0.4622,
+"second": "فيل",
+"margin": 0.0038,
+"fam": "حيوان",
+"fam_conf": 0.367,
+"fam_second": "إنسان"
+},
+"newlib/015.ogg": {
+"cat": "قطة",
+"conf": 0.5858,
+"second": "بطة",
+"margin": 0.1583,
+"fam": "حيوان",
+"fam_conf": 0.5066,
+"fam_second": "إنسان"
+},
+"newlib/016.ogg": {
+"cat": "أسد",
+"conf": 0.4829,
+"second": "دراجة نارية",
+"margin": 0.0963,
+"fam": "حيوان",
+"fam_conf": 0.4192,
+"fam_second": "حركة وانتقال"
+},
+"newlib/017.ogg": {
+"cat": "ضفدع",
+"conf": 0.3913,
+"second": "ذبابة",
+"margin": 0.0193,
+"fam": "حيوان",
+"fam_conf": 0.5633,
+"fam_second": "إنسان"
+},
+"newlib/018.ogg": {
+"cat": "بطة",
+"conf": 0.3693,
+"second": "روبوت",
+"margin": 0.0356,
+"fam": "إنسان",
+"fam_conf": 0.4755,
+"fam_second": "حيوان"
+},
+"newlib/019.ogg": {
+"cat": "حصان",
+"conf": 0.6551,
+"second": "بقرة",
+"margin": 0.2679,
+"fam": "حيوان",
+"fam_conf": 0.3277,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/020.ogg": {
+"cat": "خروف",
+"conf": 0.6699,
+"second": "بقرة",
+"margin": 0.1232,
+"fam": "حيوان",
+"fam_conf": 0.3784,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/021.ogg": {
+"cat": "بطة",
+"conf": 0.5387,
+"second": "خروف",
+"margin": 0.0237,
+"fam": "حيوان",
+"fam_conf": 0.4301,
+"fam_second": "إنسان"
+},
+"newlib/022.ogg": {
+"cat": "صراخ",
+"conf": 0.3424,
+"second": "بقرة",
+"margin": 0.0029,
+"fam": "إنسان",
+"fam_conf": 0.2676,
+"fam_second": "حيوان"
+},
+"newlib/023.ogg": {
+"cat": "ديك",
+"conf": 0.7298,
+"second": "دجاجة",
+"margin": 0.1497,
+"fam": "حيوان",
+"fam_conf": 0.3182,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/024.ogg": {
+"cat": "ضبع",
+"conf": 0.561,
+"second": "دجاجة",
+"margin": 0.0976,
+"fam": "حيوان",
+"fam_conf": 0.4213,
+"fam_second": "إنسان"
+},
+"newlib/025.ogg": {
+"cat": "صراخ",
+"conf": 0.458,
+"second": "كلاكس",
+"margin": 0.061,
+"fam": "حيوان",
+"fam_conf": 0.3575,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/026.ogg": {
+"cat": "بقرة",
+"conf": 0.6852,
+"second": "فيل",
+"margin": 0.2637,
+"fam": "حيوان",
+"fam_conf": 0.1867,
+"fam_second": "طبيعة"
+},
+"newlib/027.ogg": {
+"cat": "بقرة",
+"conf": 0.6666,
+"second": "حصان",
+"margin": 0.1348,
+"fam": "حيوان",
+"fam_conf": 0.296,
+"fam_second": "إنسان"
+},
+"newlib/028.ogg": {
+"cat": "بقرة",
+"conf": 0.6398,
+"second": "فيل",
+"margin": 0.297,
+"fam": "حيوان",
+"fam_conf": 0.2112,
+"fam_second": "إنسان"
+},
+"newlib/029.ogg": {
+"cat": "بقرة",
+"conf": 0.5812,
+"second": "دراجة نارية",
+"margin": 0.1897,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2911,
+"fam_second": "حيوان"
+},
+"newlib/030.ogg": {
+"cat": "أسد",
+"conf": 0.4342,
+"second": "رياح",
+"margin": 0.0137,
+"fam": "حيوان",
+"fam_conf": 0.3617,
+"fam_second": "حركة وانتقال"
+},
+"newlib/031.ogg": {
+"cat": "ديك",
+"conf": 0.6495,
+"second": "دجاجة",
+"margin": 0.0649,
+"fam": "حيوان",
+"fam_conf": 0.2867,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/032.ogg": {
+"cat": "ديك",
+"conf": 0.4747,
+"second": "قرود",
+"margin": 0.0014,
+"fam": "حيوان",
+"fam_conf": 0.4698,
+"fam_second": "إنسان"
+},
+"newlib/033.ogg": {
+"cat": "حصان",
+"conf": 0.5497,
+"second": "فيل",
+"margin": 0.2434,
+"fam": "حيوان",
+"fam_conf": 0.3663,
+"fam_second": "إنسان"
+},
+"newlib/034.ogg": {
+"cat": "حصان",
+"conf": 0.5303,
+"second": "دراجة نارية",
+"margin": 0.196,
+"fam": "حيوان",
+"fam_conf": 0.5062,
+"fam_second": "آلة ومحرك"
+},
+"newlib/035.ogg": {
+"cat": "حصان",
+"conf": 0.6093,
+"second": "فيل",
+"margin": 0.2422,
+"fam": "حيوان",
+"fam_conf": 0.3143,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/036.ogg": {
+"cat": "خروف",
+"conf": 0.7043,
+"second": "طفل يبكي",
+"margin": 0.1817,
+"fam": "حيوان",
+"fam_conf": 0.4851,
+"fam_second": "آلة ومحرك"
+},
+"newlib/037.ogg": {
+"cat": "خروف",
+"conf": 0.5004,
+"second": "بقرة",
+"margin": 0.0091,
+"fam": "حيوان",
+"fam_conf": 0.4313,
+"fam_second": "إنسان"
+},
+"newlib/038.ogg": {
+"cat": "خروف",
+"conf": 0.7055,
+"second": "دجاجة",
+"margin": 0.2767,
+"fam": "حيوان",
+"fam_conf": 0.5034,
+"fam_second": "إنسان"
+},
+"newlib/039.ogg": {
+"cat": "خروف",
+"conf": 0.7437,
+"second": "دجاجة",
+"margin": 0.2349,
+"fam": "حيوان",
+"fam_conf": 0.445,
+"fam_second": "إنسان"
+},
+"newlib/040.ogg": {
+"cat": "دجاجة",
+"conf": 0.5372,
+"second": "قرود",
+"margin": 0.0069,
+"fam": "حيوان",
+"fam_conf": 0.5537,
+"fam_second": "طبيعة"
+},
+"newlib/041.ogg": {
+"cat": "بومة",
+"conf": 0.4876,
+"second": "ضبع",
+"margin": 0.0516,
+"fam": "حيوان",
+"fam_conf": 0.3424,
+"fam_second": "موسيقى"
+},
+"newlib/042.ogg": {
+"cat": "بقرة",
+"conf": 0.5778,
+"second": "فيل",
+"margin": 0.0671,
+"fam": "حيوان",
+"fam_conf": 0.3199,
+"fam_second": "إنسان"
+},
+"newlib/043.ogg": {
+"cat": "حصان",
+"conf": 0.654,
+"second": "فيل",
+"margin": 0.3031,
+"fam": "حيوان",
+"fam_conf": 0.3478,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/044.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.4216,
+"second": "ضفدع",
+"margin": 0.0977,
+"fam": "حيوان",
+"fam_conf": 0.5151,
+"fam_second": "إنسان"
+},
+"newlib/045.ogg": {
+"cat": "كلب",
+"conf": 0.5481,
+"second": "بقرة",
+"margin": 0.161,
+"fam": "حيوان",
+"fam_conf": 0.3621,
+"fam_second": "إنسان"
+},
+"newlib/046.ogg": {
+"cat": "كلب",
+"conf": 0.5636,
+"second": "ضبع",
+"margin": 0.2111,
+"fam": "حيوان",
+"fam_conf": 0.4682,
+"fam_second": "إنسان"
+},
+"newlib/047.ogg": {
+"cat": "فأر",
+"conf": 0.5654,
+"second": "دجاجة",
+"margin": 0.0386,
+"fam": "حيوان",
+"fam_conf": 0.4803,
+"fam_second": "آلة ومحرك"
+},
+"newlib/048.ogg": {
+"cat": "بقرة",
+"conf": 0.7273,
+"second": "خروف",
+"margin": 0.309,
+"fam": "حيوان",
+"fam_conf": 0.2068,
+"fam_second": "إنسان"
+},
+"newlib/049.ogg": {
+"cat": "حصان",
+"conf": 0.3593,
+"second": "ضفدع",
+"margin": 0.0136,
+"fam": "حيوان",
+"fam_conf": 0.1865,
+"fam_second": "إنسان"
+},
+"newlib/050.ogg": {
+"cat": "فأر",
+"conf": 0.5862,
+"second": "قرود",
+"margin": 0.0507,
+"fam": "حيوان",
+"fam_conf": 0.4972,
+"fam_second": "آلة ومحرك"
+},
+"newlib/051.ogg": {
+"cat": "ذئب",
+"conf": 0.5985,
+"second": "بومة",
+"margin": 0.0979,
+"fam": "حيوان",
+"fam_conf": 0.3044,
+"fam_second": "إنسان"
+},
+"newlib/052.ogg": {
+"cat": "أسد",
+"conf": 0.4171,
+"second": "روبوت",
+"margin": 0.0787,
+"fam": "حيوان",
+"fam_conf": 0.3394,
+"fam_second": "إنسان"
+},
+"newlib/053.ogg": {
+"cat": "قرود",
+"conf": 0.4641,
+"second": "ضبع",
+"margin": 0.0399,
+"fam": "حيوان",
+"fam_conf": 0.3638,
+"fam_second": "إنسان"
+},
+"newlib/054.ogg": {
+"cat": "قرود",
+"conf": 0.4915,
+"second": "ضبع",
+"margin": 0.0787,
+"fam": "حيوان",
+"fam_conf": 0.4126,
+"fam_second": "إنسان"
+},
+"newlib/055.ogg": {
+"cat": "ضبع",
+"conf": 0.5873,
+"second": "ضحك",
+"margin": 0.1217,
+"fam": "إنسان",
+"fam_conf": 0.4282,
+"fam_second": "حيوان"
+},
+"newlib/056.ogg": {
+"cat": "ضبع",
+"conf": 0.511,
+"second": "روبوت",
+"margin": 0.0354,
+"fam": "حيوان",
+"fam_conf": 0.3959,
+"fam_second": "إنسان"
+},
+"newlib/057.ogg": {
+"cat": "أسد",
+"conf": 0.5084,
+"second": "بقرة",
+"margin": 0.0174,
+"fam": "حيوان",
+"fam_conf": 0.2955,
+"fam_second": "إنسان"
+},
+"newlib/058.ogg": {
+"cat": "ذئب",
+"conf": 0.6387,
+"second": "بومة",
+"margin": 0.2254,
+"fam": "طبيعة",
+"fam_conf": 0.1962,
+"fam_second": "حيوان"
+},
+"newlib/059.ogg": {
+"cat": "ذئب",
+"conf": 0.6515,
+"second": "بومة",
+"margin": 0.2166,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.1925,
+"fam_second": "طبيعة"
+},
+"newlib/060.ogg": {
+"cat": "أسد",
+"conf": 0.6003,
+"second": "بقرة",
+"margin": 0.2292,
+"fam": "حيوان",
+"fam_conf": 0.4101,
+"fam_second": "إنسان"
+},
+"newlib/061.ogg": {
+"cat": "سارينة",
+"conf": 0.5001,
+"second": "فيل",
+"margin": 0.0314,
+"fam": "حيوان",
+"fam_conf": 0.3118,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/062.ogg": {
+"cat": "موج بحر",
+"conf": 0.3664,
+"second": "كهرباء",
+"margin": 0.0221,
+"fam": "آلة ومحرك",
+"fam_conf": 0.3837,
+"fam_second": "إنسان"
+},
+"newlib/063.ogg": {
+"cat": "ضفدع",
+"conf": 0.5615,
+"second": "ضبع",
+"margin": 0.0238,
+"fam": "حيوان",
+"fam_conf": 0.3519,
+"fam_second": "إنسان"
+},
+"newlib/064.ogg": {
+"cat": "بقرة",
+"conf": 0.5218,
+"second": "ذئب",
+"margin": 0.0262,
+"fam": "حيوان",
+"fam_conf": 0.2963,
+"fam_second": "إنسان"
+},
+"newlib/065.ogg": {
+"cat": "ضبع",
+"conf": 0.5481,
+"second": "قرود",
+"margin": 0.0269,
+"fam": "حيوان",
+"fam_conf": 0.3761,
+"fam_second": "إنسان"
+},
+"newlib/066.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.4516,
+"second": "دجاجة",
+"margin": 0.0597,
+"fam": "حيوان",
+"fam_conf": 0.3335,
+"fam_second": "إنسان"
+},
+"newlib/067.ogg": {
+"cat": "مثقاب كهربائي",
+"conf": 0.3958,
+"second": "أسد",
+"margin": 0.0018,
+"fam": "إنسان",
+"fam_conf": 0.3967,
+"fam_second": "حيوان"
+},
+"newlib/068.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.4989,
+"second": "أسد",
+"margin": 0.1283,
+"fam": "حيوان",
+"fam_conf": 0.3798,
+"fam_second": "آلة ومحرك"
+},
+"newlib/069.ogg": {
+"cat": "ديك",
+"conf": 0.5048,
+"second": "قطة",
+"margin": 0.0273,
+"fam": "حيوان",
+"fam_conf": 0.4804,
+"fam_second": "إنسان"
+},
+"newlib/070.ogg": {
+"cat": "ضبع",
+"conf": 0.3951,
+"second": "دجاجة",
+"margin": 0.0222,
+"fam": "حيوان",
+"fam_conf": 0.3236,
+"fam_second": "إنسان"
+},
+"newlib/071.ogg": {
+"cat": "حصان",
+"conf": 0.4015,
+"second": "ذئب",
+"margin": 0.0038,
+"fam": "حيوان",
+"fam_conf": 0.3823,
+"fam_second": "إنسان"
+},
+"newlib/072.ogg": {
+"cat": "نحلة",
+"conf": 0.6528,
+"second": "ذبابة",
+"margin": 0.0343,
+"fam": "حيوان",
+"fam_conf": 0.2395,
+"fam_second": "إنسان"
+},
+"newlib/073.ogg": {
+"cat": "نحلة",
+"conf": 0.6034,
+"second": "ذبابة",
+"margin": 0.0708,
+"fam": "إنسان",
+"fam_conf": 0.24,
+"fam_second": "حيوان"
+},
+"newlib/074.ogg": {
+"cat": "كهرباء",
+"conf": 0.4439,
+"second": "ذبابة",
+"margin": 0.0757,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2384,
+"fam_second": "آلة ومحرك"
+},
+"newlib/075.ogg": {
+"cat": "كهرباء",
+"conf": 0.2757,
+"second": "قرود",
+"margin": 0.14,
+"fam": "حيوان",
+"fam_conf": 0.2489,
+"fam_second": "إنسان"
+},
+"newlib/076.ogg": {
+"cat": "ديك",
+"conf": 0.6386,
+"second": "دجاجة",
+"margin": 0.1254,
+"fam": "حيوان",
+"fam_conf": 0.2888,
+"fam_second": "إنسان"
+},
+"newlib/077.ogg": {
+"cat": "بومة",
+"conf": 0.4086,
+"second": "صفارة",
+"margin": 0.0143,
+"fam": "حيوان",
+"fam_conf": 0.3611,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/078.ogg": {
+"cat": "حصان",
+"conf": 0.2817,
+"second": "رياح",
+"margin": 0.0096,
+"fam": "حيوان",
+"fam_conf": 0.3815,
+"fam_second": "آلة ومحرك"
+},
+"newlib/079.ogg": {
+"cat": "ديك",
+"conf": 0.4998,
+"second": "حصان",
+"margin": 0.1058,
+"fam": "حيوان",
+"fam_conf": 0.3173,
+"fam_second": "إنسان"
+},
+"newlib/080.ogg": {
+"cat": "قرود",
+"conf": 0.3924,
+"second": "ضبع",
+"margin": 0.0487,
+"fam": "حيوان",
+"fam_conf": 0.2335,
+"fam_second": "آلة ومحرك"
+},
+"newlib/081.ogg": {
+"cat": "منبه",
+"conf": 0.3589,
+"second": "عصفور يغرد",
+"margin": 0.0274,
+"fam": "حيوان",
+"fam_conf": 0.265,
+"fam_second": "إنسان"
+},
+"newlib/082.ogg": {
+"cat": "منبه",
+"conf": 0.2536,
+"second": "عصفور يغرد",
+"margin": 0.0228,
+"fam": "حيوان",
+"fam_conf": 0.1792,
+"fam_second": "إنسان"
+},
+"newlib/083.ogg": {
+"cat": "كهرباء",
+"conf": 0.4185,
+"second": "انتقال ووش",
+"margin": 0.0987,
+"fam": "حيوان",
+"fam_conf": 0.297,
+"fam_second": "إنسان"
+},
+"newlib/084.ogg": {
+"cat": "ديك",
+"conf": 0.4695,
+"second": "دجاجة",
+"margin": 0.0183,
+"fam": "حيوان",
+"fam_conf": 0.3892,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/085.ogg": {
+"cat": "قرود",
+"conf": 0.3719,
+"second": "ضفدع",
+"margin": 0.0521,
+"fam": "حيوان",
+"fam_conf": 0.2454,
+"fam_second": "إنسان"
+},
+"newlib/086.ogg": {
+"cat": "قرود",
+"conf": 0.4339,
+"second": "فيل",
+"margin": 0.0129,
+"fam": "حيوان",
+"fam_conf": 0.5004,
+"fam_second": "إنسان"
+},
+"newlib/087.ogg": {
+"cat": "قرود",
+"conf": 0.4792,
+"second": "ديك",
+"margin": 0.0963,
+"fam": "حيوان",
+"fam_conf": 0.477,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/088.ogg": {
+"cat": "ضفدع",
+"conf": 0.5945,
+"second": "ديك",
+"margin": 0.2175,
+"fam": "حيوان",
+"fam_conf": 0.1332,
+"fam_second": "إنسان"
+},
+"newlib/089.ogg": {
+"cat": "ضفدع",
+"conf": 0.6058,
+"second": "دجاجة",
+"margin": 0.1323,
+"fam": "حيوان",
+"fam_conf": 0.2866,
+"fam_second": "إنسان"
+},
+"newlib/090.ogg": {
+"cat": "سارينة",
+"conf": 0.4734,
+"second": "خروف",
+"margin": 0.0399,
+"fam": "آلة ومحرك",
+"fam_conf": 0.1714,
+"fam_second": "إنسان"
+},
+"newlib/091.ogg": {
+"cat": "بطة",
+"conf": 0.6279,
+"second": "دجاجة",
+"margin": 0.1014,
+"fam": "حيوان",
+"fam_conf": 0.3684,
+"fam_second": "آلة ومحرك"
+},
+"newlib/092.ogg": {
+"cat": "ديك",
+"conf": 0.4891,
+"second": "بومة",
+"margin": 0.0712,
+"fam": "حيوان",
+"fam_conf": 0.3053,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/093.ogg": {
+"cat": "مؤثر رعب",
+"conf": 0.2857,
+"second": "صراخ",
+"margin": 0.0016,
+"fam": "إنسان",
+"fam_conf": 0.3167,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/094.ogg": {
+"cat": "بومة",
+"conf": 0.411,
+"second": "ضبع",
+"margin": 0.0393,
+"fam": "حيوان",
+"fam_conf": 0.2637,
+"fam_second": "موسيقى"
+},
+"newlib/095.ogg": {
+"cat": "أطفال يلعبون",
+"conf": 0.3749,
+"second": "محرك قارب",
+"margin": 0.0388,
+"fam": "موسيقى",
+"fam_conf": 0.1528,
+"fam_second": "حيوان"
+},
+"newlib/096.ogg": {
+"cat": "صفارة",
+"conf": 0.3261,
+"second": "طفل يبكي",
+"margin": 0.0056,
+"fam": "حيوان",
+"fam_conf": 0.2719,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/097.ogg": {
+"cat": "بومة",
+"conf": 0.3137,
+"second": "طفل يبكي",
+"margin": 0.0097,
+"fam": "حيوان",
+"fam_conf": 0.2777,
+"fam_second": "إنسان"
+},
+"newlib/098.ogg": {
+"cat": "بومة",
+"conf": 0.6386,
+"second": "ذبابة",
+"margin": 0.2623,
+"fam": "حيوان",
+"fam_conf": 0.3002,
+"fam_second": "طبيعة"
+},
+"newlib/099.ogg": {
+"cat": "بومة",
+"conf": 0.6871,
+"second": "ذئب",
+"margin": 0.1328,
+"fam": "حيوان",
+"fam_conf": 0.2468,
+"fam_second": "طبيعة"
+},
+"newlib/100.ogg": {
+"cat": "قرود",
+"conf": 0.3618,
+"second": "رياح",
+"margin": 0.0259,
+"fam": "حركة وانتقال",
+"fam_conf": 0.1781,
+"fam_second": "طبيعة"
+},
+"newlib/101.ogg": {
+"cat": "ضفدع",
+"conf": 0.447,
+"second": "جرس",
+"margin": 0.0871,
+"fam": "حيوان",
+"fam_conf": 0.3288,
+"fam_second": "إنسان"
+},
+"newlib/102.ogg": {
+"cat": "فأر",
+"conf": 0.5681,
+"second": "قرود",
+"margin": 0.0555,
+"fam": "حيوان",
+"fam_conf": 0.4663,
+"fam_second": "آلة ومحرك"
+},
+"newlib/103.ogg": {
+"cat": "ديك",
+"conf": 0.7005,
+"second": "دجاجة",
+"margin": 0.1305,
+"fam": "حيوان",
+"fam_conf": 0.2549,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/104.ogg": {
+"cat": "ديك",
+"conf": 0.7192,
+"second": "دجاجة",
+"margin": 0.1767,
+"fam": "حيوان",
+"fam_conf": 0.3592,
+"fam_second": "إنسان"
+},
+"newlib/105.ogg": {
+"cat": "ذبابة",
+"conf": 0.4967,
+"second": "نحلة",
+"margin": 0.0289,
+"fam": "إنسان",
+"fam_conf": 0.1892,
+"fam_second": "حيوان"
+},
+"newlib/106.ogg": {
+"cat": "ذبابة",
+"conf": 0.4465,
+"second": "نحلة",
+"margin": 0.0626,
+"fam": "إنسان",
+"fam_conf": 0.3393,
+"fam_second": "موسيقى"
+},
+"newlib/107.ogg": {
+"cat": "خروف",
+"conf": 0.3411,
+"second": "جرس",
+"margin": 0.0013,
+"fam": "حيوان",
+"fam_conf": 0.2232,
+"fam_second": "موسيقى"
+},
+"newlib/108.ogg": {
+"cat": "ضفدع",
+"conf": 0.4996,
+"second": "تكتكة ساعة",
+"margin": 0.0636,
+"fam": "حيوان",
+"fam_conf": 0.2767,
+"fam_second": "طبيعة"
+},
+"newlib/109.ogg": {
+"cat": "عصفور يغرد",
+"conf": 0.377,
+"second": "قرود",
+"margin": 0.0132,
+"fam": "حيوان",
+"fam_conf": 0.4349,
+"fam_second": "موسيقى"
+},
+"newlib/110.ogg": {
+"cat": "سحر ولمعة",
+"conf": 0.3496,
+"second": "رياح",
+"margin": 0.0564,
+"fam": "حيوان",
+"fam_conf": 0.3188,
+"fam_second": "موسيقى"
+},
+"newlib/111.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.2852,
+"second": "ماء يتدفق",
+"margin": 0.0711,
+"fam": "إنسان",
+"fam_conf": 0.2397,
+"fam_second": "طبيعة"
+},
+"newlib/112.ogg": {
+"cat": "عملة معدنية",
+"conf": 0.3331,
+"second": "منبه",
+"margin": 0.0565,
+"fam": "إنسان",
+"fam_conf": 0.3129,
+"fam_second": "حيوان"
+},
+"newlib/113.ogg": {
+"cat": "خطوات",
+"conf": 0.2735,
+"second": "نار",
+"margin": 0.0228,
+"fam": "حيوان",
+"fam_conf": 0.2915,
+"fam_second": "إنسان"
+},
+"newlib/114.ogg": {
+"cat": "رعد",
+"conf": 0.4758,
+"second": "مطر",
+"margin": 0.1159,
+"fam": "طبيعة",
+"fam_conf": 0.2752,
+"fam_second": "إنسان"
+},
+"newlib/115.ogg": {
+"cat": "انفجار",
+"conf": 0.3735,
+"second": "رياح",
+"margin": 0.032,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2969,
+"fam_second": "حركة وانتقال"
+},
+"newlib/116.ogg": {
+"cat": "ماء يتدفق",
+"conf": 0.5092,
+"second": "رشاش ماء",
+"margin": 0.1378,
+"fam": "طبيعة",
+"fam_conf": 0.2476,
+"fam_second": "حيوان"
+},
+"newlib/117.ogg": {
+"cat": "رشاش ماء",
+"conf": 0.5366,
+"second": "اصطدام",
+"margin": 0.257,
+"fam": "طبيعة",
+"fam_conf": 0.4012,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/118.ogg": {
+"cat": "إشعار",
+"conf": 0.2706,
+"second": "روبوت",
+"margin": 0.0385,
+"fam": "حيوان",
+"fam_conf": 0.3685,
+"fam_second": "إنسان"
+},
+"newlib/119.ogg": {
+"cat": "زجاج يتكسر",
+"conf": 0.3417,
+"second": "طرق على الباب",
+"margin": 0.0354,
+"fam": "حيوان",
+"fam_conf": 0.2698,
+"fam_second": "إنسان"
+},
+"newlib/120.ogg": {
+"cat": "كحة",
+"conf": 0.271,
+"second": "محرك سيارة",
+"margin": 0.008,
+"fam": "إنسان",
+"fam_conf": 0.3981,
+"fam_second": "حيوان"
+},
+"newlib/121.ogg": {
+"cat": "انتقال ووش",
+"conf": 0.3809,
+"second": "حصان",
+"margin": 0.1012,
+"fam": "حركة وانتقال",
+"fam_conf": 0.5146,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/122.ogg": {
+"cat": "رشاش ماء",
+"conf": 0.4946,
+"second": "اصطدام",
+"margin": 0.1567,
+"fam": "طبيعة",
+"fam_conf": 0.3781,
+"fam_second": "آلة ومحرك"
+},
+"newlib/123.ogg": {
+"cat": "رشاش ماء",
+"conf": 0.5084,
+"second": "اصطدام",
+"margin": 0.144,
+"fam": "طبيعة",
+"fam_conf": 0.2676,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/124.ogg": {
+"cat": "موج بحر",
+"conf": 0.3779,
+"second": "رشاش ماء",
+"margin": 0.0132,
+"fam": "طبيعة",
+"fam_conf": 0.5166,
+"fam_second": "موسيقى"
+},
+"newlib/125.ogg": {
+"cat": "محرك طائرة",
+"conf": 0.3729,
+"second": "نحلة",
+"margin": 0.0022,
+"fam": "حيوان",
+"fam_conf": 0.2637,
+"fam_second": "إنسان"
+},
+"newlib/126.ogg": {
+"cat": "رشاش ماء",
+"conf": 0.4058,
+"second": "اصطدام",
+"margin": 0.0826,
+"fam": "طبيعة",
+"fam_conf": 0.3595,
+"fam_second": "حركة وانتقال"
+},
+"newlib/127.ogg": {
+"cat": "رياح",
+"conf": 0.5295,
+"second": "انتقال ووش",
+"margin": 0.099,
+"fam": "حركة وانتقال",
+"fam_conf": 0.3829,
+"fam_second": "طبيعة"
+},
+"newlib/128.ogg": {
+"cat": "رياح",
+"conf": 0.5195,
+"second": "انتقال ووش",
+"margin": 0.0356,
+"fam": "حركة وانتقال",
+"fam_conf": 0.3983,
+"fam_second": "طبيعة"
+},
+"newlib/129.ogg": {
+"cat": "رعد",
+"conf": 0.5,
+"second": "رياح",
+"margin": 0.0551,
+"fam": "طبيعة",
+"fam_conf": 0.3046,
+"fam_second": "حيوان"
+},
+"newlib/130.ogg": {
+"cat": "انفجار",
+"conf": 0.4918,
+"second": "رعد",
+"margin": 0.1396,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3517,
+"fam_second": "طبيعة"
+},
+"newlib/131.ogg": {
+"cat": "رعد",
+"conf": 0.5607,
+"second": "مطر",
+"margin": 0.2269,
+"fam": "طبيعة",
+"fam_conf": 0.2708,
+"fam_second": "إنسان"
+},
+"newlib/132.ogg": {
+"cat": "خطوات",
+"conf": 0.3808,
+"second": "خطأ وفشل",
+"margin": 0.1149,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.431,
+"fam_second": "إنسان"
+},
+"newlib/133.ogg": {
+"cat": "رشاش ماء",
+"conf": 0.5761,
+"second": "ماء يتدفق",
+"margin": 0.1545,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2923,
+"fam_second": "طبيعة"
+},
+"newlib/134.ogg": {
+"cat": "نار",
+"conf": 0.4005,
+"second": "خطوات",
+"margin": 0.1375,
+"fam": "طبيعة",
+"fam_conf": 0.3306,
+"fam_second": "حيوان"
+},
+"newlib/135.ogg": {
+"cat": "صفارة",
+"conf": 0.5056,
+"second": "بومة",
+"margin": 0.1376,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2714,
+"fam_second": "حيوان"
+},
+"newlib/136.ogg": {
+"cat": "فأر",
+"conf": 0.4411,
+"second": "حصان",
+"margin": 0.0589,
+"fam": "حيوان",
+"fam_conf": 0.4693,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/137.ogg": {
+"cat": "خطوات",
+"conf": 0.4562,
+"second": "اصطدام",
+"margin": 0.1808,
+"fam": "حيوان",
+"fam_conf": 0.291,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/138.ogg": {
+"cat": "مطر",
+"conf": 0.6108,
+"second": "نار",
+"margin": 0.19,
+"fam": "حيوان",
+"fam_conf": 0.2898,
+"fam_second": "طبيعة"
+},
+"newlib/139.ogg": {
+"cat": "روبوت",
+"conf": 0.3004,
+"second": "رياح",
+"margin": 0.0154,
+"fam": "حيوان",
+"fam_conf": 0.2563,
+"fam_second": "حركة وانتقال"
+},
+"newlib/140.ogg": {
+"cat": "انفجار",
+"conf": 0.4902,
+"second": "اصطدام",
+"margin": 0.074,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.4058,
+"fam_second": "طبيعة"
+},
+"newlib/141.ogg": {
+"cat": "محرك قارب",
+"conf": 0.4677,
+"second": "شرب",
+"margin": 0.0406,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2887,
+"fam_second": "طبيعة"
+},
+"newlib/142.ogg": {
+"cat": "رنة هاتف",
+"conf": 0.3481,
+"second": "إشعار",
+"margin": 0.0546,
+"fam": "إنسان",
+"fam_conf": 0.2126,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/143.ogg": {
+"cat": "محرك قارب",
+"conf": 0.4277,
+"second": "رعد",
+"margin": 0.0591,
+"fam": "آلة ومحرك",
+"fam_conf": 0.3368,
+"fam_second": "حركة وانتقال"
+},
+"newlib/144.ogg": {
+"cat": "ديك",
+"conf": 0.2718,
+"second": "فيل",
+"margin": 0.0358,
+"fam": "حركة وانتقال",
+"fam_conf": 0.1756,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/145.ogg": {
+"cat": "مطر",
+"conf": 0.4919,
+"second": "محرك قارب",
+"margin": 0.1677,
+"fam": "طبيعة",
+"fam_conf": 0.4707,
+"fam_second": "آلة ومحرك"
+},
+"newlib/146.ogg": {
+"cat": "موج بحر",
+"conf": 0.5408,
+"second": "محرك قارب",
+"margin": 0.0454,
+"fam": "طبيعة",
+"fam_conf": 0.4534,
+"fam_second": "موسيقى"
+},
+"newlib/147.ogg": {
+"cat": "رعد",
+"conf": 0.4465,
+"second": "انفجار",
+"margin": 0.0347,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2287,
+"fam_second": "طبيعة"
+},
+"newlib/148.ogg": {
+"cat": "رعد",
+"conf": 0.4988,
+"second": "انفجار",
+"margin": 0.1915,
+"fam": "طبيعة",
+"fam_conf": 0.3099,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/149.ogg": {
+"cat": "رياح",
+"conf": 0.7167,
+"second": "بومة",
+"margin": 0.2846,
+"fam": "حركة وانتقال",
+"fam_conf": 0.288,
+"fam_second": "حيوان"
+},
+"newlib/150.ogg": {
+"cat": "رياح",
+"conf": 0.6738,
+"second": "محرك طائرة",
+"margin": 0.2734,
+"fam": "حركة وانتقال",
+"fam_conf": 0.3333,
+"fam_second": "حيوان"
+},
+"newlib/151.ogg": {
+"cat": "نار",
+"conf": 0.634,
+"second": "كيبورد وكتابة",
+"margin": 0.2986,
+"fam": "طبيعة",
+"fam_conf": 0.3032,
+"fam_second": "موسيقى"
+},
+"newlib/152.ogg": {
+"cat": "موج بحر",
+"conf": 0.6044,
+"second": "رشاش ماء",
+"margin": 0.195,
+"fam": "طبيعة",
+"fam_conf": 0.4343,
+"fam_second": "حركة وانتقال"
+},
+"newlib/153.ogg": {
+"cat": "مطر",
+"conf": 0.4854,
+"second": "موج بحر",
+"margin": 0.0043,
+"fam": "طبيعة",
+"fam_conf": 0.3522,
+"fam_second": "موسيقى"
+},
+"newlib/154.ogg": {
+"cat": "جرس",
+"conf": 0.3553,
+"second": "بقرة",
+"margin": 0.0535,
+"fam": "موسيقى",
+"fam_conf": 0.1463,
+"fam_second": "طبيعة"
+},
+"newlib/155.ogg": {
+"cat": "رعد",
+"conf": 0.5627,
+"second": "مطر",
+"margin": 0.0766,
+"fam": "طبيعة",
+"fam_conf": 0.4047,
+"fam_second": "إنسان"
+},
+"newlib/156.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.4305,
+"second": "مؤثر كوميدي",
+"margin": 0.0908,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3527,
+"fam_second": "موسيقى"
+},
+"newlib/157.ogg": {
+"cat": "عملة معدنية",
+"conf": 0.3891,
+"second": "منبه",
+"margin": 0.0966,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2371,
+"fam_second": "طبيعة"
+},
+"newlib/158.ogg": {
+"cat": "نحلة",
+"conf": 0.2226,
+"second": "نار",
+"margin": 0.0066,
+"fam": "طبيعة",
+"fam_conf": 0.361,
+"fam_second": "إنسان"
+},
+"newlib/159.ogg": {
+"cat": "خطوات",
+"conf": 0.327,
+"second": "حصان",
+"margin": 0.0096,
+"fam": "موسيقى",
+"fam_conf": 0.1792,
+"fam_second": "حيوان"
+},
+"newlib/160.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.4909,
+"second": "ضبع",
+"margin": 0.0716,
+"fam": "حيوان",
+"fam_conf": 0.3873,
+"fam_second": "إنسان"
+},
+"newlib/161.ogg": {
+"cat": "ضحك",
+"conf": 0.3882,
+"second": "ضبع",
+"margin": 0.0706,
+"fam": "إنسان",
+"fam_conf": 0.2616,
+"fam_second": "حيوان"
+},
+"newlib/162.ogg": {
+"cat": "ضحك",
+"conf": 0.5238,
+"second": "ضبع",
+"margin": 0.1081,
+"fam": "إنسان",
+"fam_conf": 0.4383,
+"fam_second": "حيوان"
+},
+"newlib/163.ogg": {
+"cat": "بومة",
+"conf": 0.1196,
+"second": "كحة",
+"margin": 0.0019,
+"fam": "إنسان",
+"fam_conf": 0.5923,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/164.ogg": {
+"cat": "ضبع",
+"conf": 0.5582,
+"second": "ضحك",
+"margin": 0.0945,
+"fam": "إنسان",
+"fam_conf": 0.3923,
+"fam_second": "حيوان"
+},
+"newlib/165.ogg": {
+"cat": "ضحك",
+"conf": 0.4857,
+"second": "كحة",
+"margin": 0.1655,
+"fam": "إنسان",
+"fam_conf": 0.2865,
+"fam_second": "آلة ومحرك"
+},
+"newlib/166.ogg": {
+"cat": "ضحك",
+"conf": 0.2781,
+"second": "محرك سيارة",
+"margin": 0.0388,
+"fam": "آلة ومحرك",
+"fam_conf": 0.1536,
+"fam_second": "إنسان"
+},
+"newlib/167.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.235,
+"second": "كلاكس",
+"margin": 0.0109,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2254,
+"fam_second": "إنسان"
+},
+"newlib/168.ogg": {
+"cat": "مدينة وزحمة",
+"conf": 0.3319,
+"second": "انتقال ووش",
+"margin": 0.1035,
+"fam": "حركة وانتقال",
+"fam_conf": 0.2277,
+"fam_second": "طبيعة"
+},
+"newlib/169.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.2827,
+"second": "دجاجة",
+"margin": 0.0277,
+"fam": "إنسان",
+"fam_conf": 0.1763,
+"fam_second": "آلة ومحرك"
+},
+"newlib/170.ogg": {
+"cat": "ضحك",
+"conf": 0.249,
+"second": "محرك سيارة",
+"margin": 0.037,
+"fam": "آلة ومحرك",
+"fam_conf": 0.1598,
+"fam_second": "إنسان"
+},
+"newlib/171.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.2057,
+"second": "كحة",
+"margin": 0.0151,
+"fam": "آلة ومحرك",
+"fam_conf": 0.1377,
+"fam_second": "إنسان"
+},
+"newlib/172.ogg": {
+"cat": "اصطدام",
+"conf": 0.2792,
+"second": "مدينة وزحمة",
+"margin": 0.0319,
+"fam": "آلة ومحرك",
+"fam_conf": 0.1574,
+"fam_second": "طبيعة"
+},
+"newlib/173.ogg": {
+"cat": "فيل",
+"conf": 0.3775,
+"second": "رياح",
+"margin": 0.0423,
+"fam": "حيوان",
+"fam_conf": 0.3775,
+"fam_second": "إنسان"
+},
+"newlib/174.ogg": {
+"cat": "رياح",
+"conf": 0.3076,
+"second": "طفل يبكي",
+"margin": 0.0289,
+"fam": "إنسان",
+"fam_conf": 0.4925,
+"fam_second": "حيوان"
+},
+"newlib/175.ogg": {
+"cat": "رياح",
+"conf": 0.4395,
+"second": "منبه",
+"margin": 0.1596,
+"fam": "إنسان",
+"fam_conf": 0.4209,
+"fam_second": "طبيعة"
+},
+"newlib/176.ogg": {
+"cat": "ضبع",
+"conf": 0.3522,
+"second": "طفل يبكي",
+"margin": 0.0203,
+"fam": "حيوان",
+"fam_conf": 0.2786,
+"fam_second": "إنسان"
+},
+"newlib/177.ogg": {
+"cat": "أطفال يلعبون",
+"conf": 0.3512,
+"second": "ضحك",
+"margin": 0.0586,
+"fam": "حيوان",
+"fam_conf": 0.3,
+"fam_second": "إنسان"
+},
+"newlib/178.ogg": {
+"cat": "ضبع",
+"conf": 0.4104,
+"second": "مؤثر كوميدي",
+"margin": 0.0137,
+"fam": "حيوان",
+"fam_conf": 0.3542,
+"fam_second": "إنسان"
+},
+"newlib/179.ogg": {
+"cat": "ضحك",
+"conf": 0.4263,
+"second": "قرود",
+"margin": 0.0385,
+"fam": "حيوان",
+"fam_conf": 0.1124,
+"fam_second": "إنسان"
+},
+"newlib/180.ogg": {
+"cat": "طفل يبكي",
+"conf": 0.4898,
+"second": "مؤثر كوميدي",
+"margin": 0.0996,
+"fam": "إنسان",
+"fam_conf": 0.436,
+"fam_second": "حيوان"
+},
+"newlib/181.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.5088,
+"second": "مثقاب كهربائي",
+"margin": 0.247,
+"fam": "إنسان",
+"fam_conf": 0.2457,
+"fam_second": "آلة ومحرك"
+},
+"newlib/182.ogg": {
+"cat": "أطفال يلعبون",
+"conf": 0.6082,
+"second": "كحة",
+"margin": 0.1762,
+"fam": "حيوان",
+"fam_conf": 0.1756,
+"fam_second": "إنسان"
+},
+"newlib/183.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.2308,
+"second": "نقرة زر",
+"margin": 0.0231,
+"fam": "إنسان",
+"fam_conf": 0.1889,
+"fam_second": "حركة وانتقال"
+},
+"newlib/184.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.2766,
+"second": "دجاجة",
+"margin": 0.01,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2077,
+"fam_second": "إنسان"
+},
+"newlib/185.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.4086,
+"second": "كحة",
+"margin": 0.0224,
+"fam": "إنسان",
+"fam_conf": 0.5271,
+"fam_second": "حيوان"
+},
+"newlib/186.ogg": {
+"cat": "كحة",
+"conf": 0.639,
+"second": "تكتكة ساعة",
+"margin": 0.3709,
+"fam": "إنسان",
+"fam_conf": 0.2949,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/187.ogg": {
+"cat": "كحة",
+"conf": 0.6343,
+"second": "تكتكة ساعة",
+"margin": 0.3617,
+"fam": "إنسان",
+"fam_conf": 0.3556,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/188.ogg": {
+"cat": "كحة",
+"conf": 0.5018,
+"second": "ضبع",
+"margin": 0.1777,
+"fam": "إنسان",
+"fam_conf": 0.3912,
+"fam_second": "آلة ومحرك"
+},
+"newlib/189.ogg": {
+"cat": "كحة",
+"conf": 0.5759,
+"second": "دجاجة",
+"margin": 0.1773,
+"fam": "إنسان",
+"fam_conf": 0.4075,
+"fam_second": "حيوان"
+},
+"newlib/190.ogg": {
+"cat": "كحة",
+"conf": 0.6814,
+"second": "ضحك",
+"margin": 0.3759,
+"fam": "إنسان",
+"fam_conf": 0.2841,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/191.ogg": {
+"cat": "ضحك",
+"conf": 0.4902,
+"second": "ضبع",
+"margin": 0.1226,
+"fam": "إنسان",
+"fam_conf": 0.2505,
+"fam_second": "آلة ومحرك"
+},
+"newlib/192.ogg": {
+"cat": "ضحك",
+"conf": 0.3969,
+"second": "ديك",
+"margin": 0.1073,
+"fam": "إنسان",
+"fam_conf": 0.1566,
+"fam_second": "حركة وانتقال"
+},
+"newlib/193.ogg": {
+"cat": "ضحك",
+"conf": 0.4963,
+"second": "كحة",
+"margin": 0.1376,
+"fam": "إنسان",
+"fam_conf": 0.2927,
+"fam_second": "آلة ومحرك"
+},
+"newlib/194.ogg": {
+"cat": "رياح",
+"conf": 0.382,
+"second": "مؤثر رعب",
+"margin": 0.0019,
+"fam": "حركة وانتقال",
+"fam_conf": 0.2876,
+"fam_second": "إنسان"
+},
+"newlib/195.ogg": {
+"cat": "قرود",
+"conf": 0.2445,
+"second": "ديك",
+"margin": 0.0355,
+"fam": "حركة وانتقال",
+"fam_conf": 0.1724,
+"fam_second": "آلة ومحرك"
+},
+"newlib/196.ogg": {
+"cat": "طفل يبكي",
+"conf": 0.2782,
+"second": "صراخ",
+"margin": 0.0206,
+"fam": "إنسان",
+"fam_conf": 0.3928,
+"fam_second": "حيوان"
+},
+"newlib/197.ogg": {
+"cat": "خطوات",
+"conf": 0.3941,
+"second": "مدينة وزحمة",
+"margin": 0.0699,
+"fam": "موسيقى",
+"fam_conf": 0.1891,
+"fam_second": "طبيعة"
+},
+"newlib/198.ogg": {
+"cat": "خطوات",
+"conf": 0.3771,
+"second": "رشاش ماء",
+"margin": 0.0361,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2585,
+"fam_second": "إنسان"
+},
+"newlib/199.ogg": {
+"cat": "كهرباء",
+"conf": 0.2962,
+"second": "نحلة",
+"margin": 0.023,
+"fam": "حيوان",
+"fam_conf": 0.2663,
+"fam_second": "إنسان"
+},
+"newlib/200.ogg": {
+"cat": "خطوات",
+"conf": 0.3476,
+"second": "قماش",
+"margin": 0.0287,
+"fam": "حيوان",
+"fam_conf": 0.351,
+"fam_second": "إنسان"
+},
+"newlib/201.ogg": {
+"cat": "حصان",
+"conf": 0.3768,
+"second": "رياح",
+"margin": 0.0468,
+"fam": "إنسان",
+"fam_conf": 0.4312,
+"fam_second": "حيوان"
+},
+"newlib/202.ogg": {
+"cat": "انتقال ووش",
+"conf": 0.4411,
+"second": "مؤثر رعب",
+"margin": 0.1365,
+"fam": "إنسان",
+"fam_conf": 0.3961,
+"fam_second": "حيوان"
+},
+"newlib/203.ogg": {
+"cat": "كحة",
+"conf": 0.3174,
+"second": "صراخ",
+"margin": 0.0282,
+"fam": "إنسان",
+"fam_conf": 0.4451,
+"fam_second": "حيوان"
+},
+"newlib/204.ogg": {
+"cat": "كحة",
+"conf": 0.2442,
+"second": "مطر",
+"margin": 0.0136,
+"fam": "إنسان",
+"fam_conf": 0.4725,
+"fam_second": "حيوان"
+},
+"newlib/205.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.5283,
+"second": "بومة",
+"margin": 0.0893,
+"fam": "إنسان",
+"fam_conf": 0.266,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/206.ogg": {
+"cat": "بقرة",
+"conf": 0.3921,
+"second": "دراجة نارية",
+"margin": 0.0385,
+"fam": "إنسان",
+"fam_conf": 0.4536,
+"fam_second": "حيوان"
+},
+"newlib/207.ogg": {
+"cat": "انتقال ووش",
+"conf": 0.2385,
+"second": "رياح",
+"margin": 0.0144,
+"fam": "حركة وانتقال",
+"fam_conf": 0.2156,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/208.ogg": {
+"cat": "كحة",
+"conf": 0.3705,
+"second": "بطة",
+"margin": 0.0447,
+"fam": "إنسان",
+"fam_conf": 0.3283,
+"fam_second": "حيوان"
+},
+"newlib/209.ogg": {
+"cat": "كحة",
+"conf": 0.233,
+"second": "اصطدام",
+"margin": 0.0332,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3085,
+"fam_second": "إنسان"
+},
+"newlib/210.ogg": {
+"cat": "أطفال يلعبون",
+"conf": 0.4602,
+"second": "قرود",
+"margin": 0.197,
+"fam": "إنسان",
+"fam_conf": 0.2364,
+"fam_second": "حركة وانتقال"
+},
+"newlib/211.ogg": {
+"cat": "مثقاب كهربائي",
+"conf": 0.45,
+"second": "صفارة",
+"margin": 0.0413,
+"fam": "إنسان",
+"fam_conf": 0.4073,
+"fam_second": "حيوان"
+},
+"newlib/212.ogg": {
+"cat": "كحة",
+"conf": 0.4202,
+"second": "مثقاب كهربائي",
+"margin": 0.0438,
+"fam": "إنسان",
+"fam_conf": 0.458,
+"fam_second": "حيوان"
+},
+"newlib/213.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.1406,
+"second": "شرب",
+"margin": 0.0068,
+"fam": "إنسان",
+"fam_conf": 0.4563,
+"fam_second": "حيوان"
+},
+"newlib/214.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.2205,
+"second": "صراخ",
+"margin": 0.0149,
+"fam": "إنسان",
+"fam_conf": 0.5456,
+"fam_second": "آلة ومحرك"
+},
+"newlib/215.ogg": {
+"cat": "نحلة",
+"conf": 0.1754,
+"second": "رياح",
+"margin": 0.0241,
+"fam": "إنسان",
+"fam_conf": 0.3729,
+"fam_second": "طبيعة"
+},
+"newlib/216.ogg": {
+"cat": "طفل يبكي",
+"conf": 0.2122,
+"second": "روبوت",
+"margin": 0.0028,
+"fam": "إنسان",
+"fam_conf": 0.5237,
+"fam_second": "حيوان"
+},
+"newlib/217.ogg": {
+"cat": "رياح",
+"conf": 0.2121,
+"second": "مثقاب كهربائي",
+"margin": 0.0078,
+"fam": "إنسان",
+"fam_conf": 0.5115,
+"fam_second": "حيوان"
+},
+"newlib/218.ogg": {
+"cat": "صراخ",
+"conf": 0.5557,
+"second": "مؤثر كوميدي",
+"margin": 0.1627,
+"fam": "حيوان",
+"fam_conf": 0.344,
+"fam_second": "إنسان"
+},
+"newlib/219.ogg": {
+"cat": "ديك",
+"conf": 0.2684,
+"second": "رياح",
+"margin": 0.0214,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.173,
+"fam_second": "حركة وانتقال"
+},
+"newlib/220.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.4288,
+"second": "فيل",
+"margin": 0.0794,
+"fam": "إنسان",
+"fam_conf": 0.3056,
+"fam_second": "حيوان"
+},
+"newlib/221.ogg": {
+"cat": "رياح",
+"conf": 0.2653,
+"second": "ديك",
+"margin": 0.002,
+"fam": "آلة ومحرك",
+"fam_conf": 0.1838,
+"fam_second": "حركة وانتقال"
+},
+"newlib/222.ogg": {
+"cat": "رشاش ماء",
+"conf": 0.319,
+"second": "كهرباء",
+"margin": 0.0235,
+"fam": "حيوان",
+"fam_conf": 0.2843,
+"fam_second": "إنسان"
+},
+"newlib/223.ogg": {
+"cat": "أكل",
+"conf": 0.5577,
+"second": "شرب",
+"margin": 0.314,
+"fam": "حيوان",
+"fam_conf": 0.3486,
+"fam_second": "إنسان"
+},
+"newlib/224.ogg": {
+"cat": "خطوات",
+"conf": 0.4725,
+"second": "أكل",
+"margin": 0.0327,
+"fam": "حيوان",
+"fam_conf": 0.2229,
+"fam_second": "آلة ومحرك"
+},
+"newlib/225.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.5041,
+"second": "بطة",
+"margin": 0.1256,
+"fam": "إنسان",
+"fam_conf": 0.3662,
+"fam_second": "حيوان"
+},
+"newlib/226.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.475,
+"second": "روبوت",
+"margin": 0.1697,
+"fam": "إنسان",
+"fam_conf": 0.582,
+"fam_second": "حيوان"
+},
+"newlib/227.ogg": {
+"cat": "سحر ولمعة",
+"conf": 0.3671,
+"second": "جرس",
+"margin": 0.0293,
+"fam": "طبيعة",
+"fam_conf": 0.2998,
+"fam_second": "حيوان"
+},
+"newlib/228.ogg": {
+"cat": "ضحك",
+"conf": 0.4797,
+"second": "ضبع",
+"margin": 0.0112,
+"fam": "إنسان",
+"fam_conf": 0.3478,
+"fam_second": "آلة ومحرك"
+},
+"newlib/229.ogg": {
+"cat": "ضبع",
+"conf": 0.4729,
+"second": "مؤثر كوميدي",
+"margin": 0.092,
+"fam": "حيوان",
+"fam_conf": 0.3314,
+"fam_second": "إنسان"
+},
+"newlib/230.ogg": {
+"cat": "ضحك",
+"conf": 0.5583,
+"second": "ضبع",
+"margin": 0.1412,
+"fam": "إنسان",
+"fam_conf": 0.3663,
+"fam_second": "حيوان"
+},
+"newlib/231.ogg": {
+"cat": "ضحك",
+"conf": 0.467,
+"second": "ضبع",
+"margin": 0.0037,
+"fam": "إنسان",
+"fam_conf": 0.3209,
+"fam_second": "موسيقى"
+},
+"newlib/232.ogg": {
+"cat": "ضبع",
+"conf": 0.5125,
+"second": "ضحك",
+"margin": 0.1299,
+"fam": "حيوان",
+"fam_conf": 0.3349,
+"fam_second": "إنسان"
+},
+"newlib/233.ogg": {
+"cat": "ضبع",
+"conf": 0.3902,
+"second": "ضحك",
+"margin": 0.0187,
+"fam": "حيوان",
+"fam_conf": 0.3617,
+"fam_second": "إنسان"
+},
+"newlib/234.ogg": {
+"cat": "صراخ",
+"conf": 0.4827,
+"second": "انفجار",
+"margin": 0.1836,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2953,
+"fam_second": "إنسان"
+},
+"newlib/235.ogg": {
+"cat": "صراخ",
+"conf": 0.4179,
+"second": "اصطدام",
+"margin": 0.183,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2715,
+"fam_second": "إنسان"
+},
+"newlib/236.ogg": {
+"cat": "صراخ",
+"conf": 0.3886,
+"second": "ديك",
+"margin": 0.1338,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2336,
+"fam_second": "إنسان"
+},
+"newlib/237.ogg": {
+"cat": "رياح",
+"conf": 0.4298,
+"second": "صفارة",
+"margin": 0.0619,
+"fam": "إنسان",
+"fam_conf": 0.4064,
+"fam_second": "حيوان"
+},
+"newlib/238.ogg": {
+"cat": "حصان",
+"conf": 0.3944,
+"second": "فيل",
+"margin": 0.0117,
+"fam": "حيوان",
+"fam_conf": 0.2739,
+"fam_second": "آلة ومحرك"
+},
+"newlib/239.ogg": {
+"cat": "رياح",
+"conf": 0.3397,
+"second": "تكتكة ساعة",
+"margin": 0.0311,
+"fam": "إنسان",
+"fam_conf": 0.2428,
+"fam_second": "موسيقى"
+},
+"newlib/240.ogg": {
+"cat": "خطوات",
+"conf": 0.4827,
+"second": "رنة هاتف",
+"margin": 0.1514,
+"fam": "موسيقى",
+"fam_conf": 0.155,
+"fam_second": "حيوان"
+},
+"newlib/241.ogg": {
+"cat": "خطوات",
+"conf": 0.4898,
+"second": "رنة هاتف",
+"margin": 0.2404,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.1328,
+"fam_second": "موسيقى"
+},
+"newlib/242.ogg": {
+"cat": "خطوات",
+"conf": 0.5171,
+"second": "طفل يبكي",
+"margin": 0.2317,
+"fam": "إنسان",
+"fam_conf": 0.1791,
+"fam_second": "حيوان"
+},
+"newlib/243.ogg": {
+"cat": "خطوات",
+"conf": 0.5765,
+"second": "شرب",
+"margin": 0.2579,
+"fam": "حيوان",
+"fam_conf": 0.2183,
+"fam_second": "إنسان"
+},
+"newlib/244.ogg": {
+"cat": "ضحك",
+"conf": 0.1796,
+"second": "كحة",
+"margin": 0.0008,
+"fam": "آلة ومحرك",
+"fam_conf": 0.1724,
+"fam_second": "إنسان"
+},
+"newlib/245.ogg": {
+"cat": "ديك",
+"conf": 0.2374,
+"second": "رنة هاتف",
+"margin": 0.0116,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2114,
+"fam_second": "طبيعة"
+},
+"newlib/246.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.241,
+"second": "رنة هاتف",
+"margin": 0.0058,
+"fam": "آلة ومحرك",
+"fam_conf": 0.1371,
+"fam_second": "طبيعة"
+},
+"newlib/247.ogg": {
+"cat": "ماكينة",
+"conf": 0.2675,
+"second": "محرك سيارة",
+"margin": 0.0031,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2515,
+"fam_second": "إنسان"
+},
+"newlib/248.ogg": {
+"cat": "كحة",
+"conf": 0.6367,
+"second": "خطوات",
+"margin": 0.3802,
+"fam": "إنسان",
+"fam_conf": 0.3698,
+"fam_second": "حيوان"
+},
+"newlib/249.ogg": {
+"cat": "كحة",
+"conf": 0.6397,
+"second": "تكتكة ساعة",
+"margin": 0.3637,
+"fam": "إنسان",
+"fam_conf": 0.372,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/250.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.3405,
+"second": "قرود",
+"margin": 0.0725,
+"fam": "إنسان",
+"fam_conf": 0.2949,
+"fam_second": "حيوان"
+},
+"newlib/251.ogg": {
+"cat": "كحة",
+"conf": 0.671,
+"second": "تكتكة ساعة",
+"margin": 0.3273,
+"fam": "إنسان",
+"fam_conf": 0.3935,
+"fam_second": "حيوان"
+},
+"newlib/252.ogg": {
+"cat": "طفل يبكي",
+"conf": 0.6925,
+"second": "ديك",
+"margin": 0.2942,
+"fam": "حيوان",
+"fam_conf": 0.3091,
+"fam_second": "إنسان"
+},
+"newlib/253.ogg": {
+"cat": "طفل يبكي",
+"conf": 0.6474,
+"second": "خروف",
+"margin": 0.2189,
+"fam": "حيوان",
+"fam_conf": 0.3395,
+"fam_second": "إنسان"
+},
+"newlib/254.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.2934,
+"second": "انتقال ووش",
+"margin": 0.0152,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2084,
+"fam_second": "إنسان"
+},
+"newlib/255.ogg": {
+"cat": "بقرة",
+"conf": 0.2854,
+"second": "محرك سيارة",
+"margin": 0.0074,
+"fam": "إنسان",
+"fam_conf": 0.2348,
+"fam_second": "حركة وانتقال"
+},
+"newlib/256.ogg": {
+"cat": "أكل",
+"conf": 0.5415,
+"second": "شرب",
+"margin": 0.2078,
+"fam": "حيوان",
+"fam_conf": 0.2792,
+"fam_second": "إنسان"
+},
+"newlib/257.ogg": {
+"cat": "بقرة",
+"conf": 0.3747,
+"second": "أسد",
+"margin": 0.0045,
+"fam": "إنسان",
+"fam_conf": 0.505,
+"fam_second": "حيوان"
+},
+"newlib/258.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.1866,
+"second": "صراخ",
+"margin": 0.0005,
+"fam": "إنسان",
+"fam_conf": 0.5783,
+"fam_second": "حيوان"
+},
+"newlib/259.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.2023,
+"second": "بومة",
+"margin": 0.0009,
+"fam": "إنسان",
+"fam_conf": 0.5496,
+"fam_second": "حيوان"
+},
+"newlib/260.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.3548,
+"second": "حصان",
+"margin": 0.0296,
+"fam": "حيوان",
+"fam_conf": 0.3769,
+"fam_second": "إنسان"
+},
+"newlib/261.ogg": {
+"cat": "مؤثر رعب",
+"conf": 0.3114,
+"second": "مكتبة هادئة",
+"margin": 0.0345,
+"fam": "إنسان",
+"fam_conf": 0.5449,
+"fam_second": "حيوان"
+},
+"newlib/262.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.4042,
+"second": "باب يفتح ويقفل",
+"margin": 0.1472,
+"fam": "إنسان",
+"fam_conf": 0.2436,
+"fam_second": "آلة ومحرك"
+},
+"newlib/263.ogg": {
+"cat": "طرق على الباب",
+"conf": 0.5337,
+"second": "بقرة",
+"margin": 0.1413,
+"fam": "حيوان",
+"fam_conf": 0.2618,
+"fam_second": "إنسان"
+},
+"newlib/264.ogg": {
+"cat": "باب يفتح ويقفل",
+"conf": 0.3367,
+"second": "طرق على الباب",
+"margin": 0.0895,
+"fam": "إنسان",
+"fam_conf": 0.1844,
+"fam_second": "آلة ومحرك"
+},
+"newlib/265.ogg": {
+"cat": "أسد",
+"conf": 0.4046,
+"second": "رياح",
+"margin": 0.0384,
+"fam": "حركة وانتقال",
+"fam_conf": 0.2701,
+"fam_second": "آلة ومحرك"
+},
+"newlib/266.ogg": {
+"cat": "باب يفتح ويقفل",
+"conf": 0.3524,
+"second": "ديك",
+"margin": 0.1473,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2275,
+"fam_second": "إنسان"
+},
+"newlib/267.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.4349,
+"second": "دراجة نارية",
+"margin": 0.0387,
+"fam": "حيوان",
+"fam_conf": 0.2692,
+"fam_second": "إنسان"
+},
+"newlib/268.ogg": {
+"cat": "مثقاب كهربائي",
+"conf": 0.4682,
+"second": "فيل",
+"margin": 0.1916,
+"fam": "حيوان",
+"fam_conf": 0.3436,
+"fam_second": "آلة ومحرك"
+},
+"newlib/269.ogg": {
+"cat": "باب يفتح ويقفل",
+"conf": 0.3752,
+"second": "عملة معدنية",
+"margin": 0.0041,
+"fam": "حيوان",
+"fam_conf": 0.2731,
+"fam_second": "إنسان"
+},
+"newlib/270.ogg": {
+"cat": "إشعار",
+"conf": 0.4721,
+"second": "منبه",
+"margin": 0.0417,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3104,
+"fam_second": "إنسان"
+},
+"newlib/271.ogg": {
+"cat": "باب يفتح ويقفل",
+"conf": 0.2995,
+"second": "قرود",
+"margin": 0.0253,
+"fam": "آلة ومحرك",
+"fam_conf": 0.1163,
+"fam_second": "إنسان"
+},
+"newlib/272.ogg": {
+"cat": "منبه",
+"conf": 0.4165,
+"second": "جرس",
+"margin": 0.0423,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4115,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/273.ogg": {
+"cat": "منبه",
+"conf": 0.3822,
+"second": "إشعار",
+"margin": 0.01,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4316,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/274.ogg": {
+"cat": "جرس",
+"conf": 0.4354,
+"second": "منبه",
+"margin": 0.0835,
+"fam": "حيوان",
+"fam_conf": 0.2542,
+"fam_second": "واجهة رقمية"
+},
+"newlib/275.ogg": {
+"cat": "نجاح وفوز",
+"conf": 0.4686,
+"second": "إشعار",
+"margin": 0.0644,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2777,
+"fam_second": "موسيقى"
+},
+"newlib/276.ogg": {
+"cat": "إشعار",
+"conf": 0.5292,
+"second": "نجاح وفوز",
+"margin": 0.0721,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3005,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/277.ogg": {
+"cat": "ضفدع",
+"conf": 0.3794,
+"second": "ديك",
+"margin": 0.0144,
+"fam": "حيوان",
+"fam_conf": 0.2723,
+"fam_second": "إنسان"
+},
+"newlib/278.ogg": {
+"cat": "ديك",
+"conf": 0.3787,
+"second": "رعد",
+"margin": 0.0137,
+"fam": "حيوان",
+"fam_conf": 0.2939,
+"fam_second": "إنسان"
+},
+"newlib/279.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.3632,
+"second": "ضفدع",
+"margin": 0.0121,
+"fam": "حيوان",
+"fam_conf": 0.3827,
+"fam_second": "إنسان"
+},
+"newlib/280.ogg": {
+"cat": "ضفدع",
+"conf": 0.4727,
+"second": "ماكينة",
+"margin": 0.0116,
+"fam": "حيوان",
+"fam_conf": 0.3664,
+"fam_second": "آلة ومحرك"
+},
+"newlib/281.ogg": {
+"cat": "فيل",
+"conf": 0.3293,
+"second": "بطة",
+"margin": 0.0061,
+"fam": "حيوان",
+"fam_conf": 0.3909,
+"fam_second": "إنسان"
+},
+"newlib/282.ogg": {
+"cat": "روبوت",
+"conf": 0.3284,
+"second": "رعد",
+"margin": 0.0661,
+"fam": "حيوان",
+"fam_conf": 0.3584,
+"fam_second": "آلة ومحرك"
+},
+"newlib/283.ogg": {
+"cat": "ضفدع",
+"conf": 0.394,
+"second": "ديك",
+"margin": 0.0332,
+"fam": "آلة ومحرك",
+"fam_conf": 0.175,
+"fam_second": "حيوان"
+},
+"newlib/284.ogg": {
+"cat": "روبوت",
+"conf": 0.3048,
+"second": "رعد",
+"margin": 0.0659,
+"fam": "حيوان",
+"fam_conf": 0.3824,
+"fam_second": "إنسان"
+},
+"newlib/285.ogg": {
+"cat": "زجاج يتكسر",
+"conf": 0.4757,
+"second": "اصطدام",
+"margin": 0.0296,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.4163,
+"fam_second": "حيوان"
+},
+"newlib/286.ogg": {
+"cat": "جرس",
+"conf": 0.3108,
+"second": "طرق على الباب",
+"margin": 0.0291,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2607,
+"fam_second": "إنسان"
+},
+"newlib/287.ogg": {
+"cat": "زجاج يتكسر",
+"conf": 0.4623,
+"second": "جرس",
+"margin": 0.0671,
+"fam": "حيوان",
+"fam_conf": 0.2138,
+"fam_second": "آلة ومحرك"
+},
+"newlib/288.ogg": {
+"cat": "عملة معدنية",
+"conf": 0.3121,
+"second": "اصطدام",
+"margin": 0.0579,
+"fam": "حيوان",
+"fam_conf": 0.3109,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/289.ogg": {
+"cat": "ماء يتدفق",
+"conf": 0.3651,
+"second": "موج بحر",
+"margin": 0.0962,
+"fam": "طبيعة",
+"fam_conf": 0.1862,
+"fam_second": "موسيقى"
+},
+"newlib/290.ogg": {
+"cat": "منبه",
+"conf": 0.2822,
+"second": "جرس",
+"margin": 0.017,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2797,
+"fam_second": "حيوان"
+},
+"newlib/291.ogg": {
+"cat": "ماء يتدفق",
+"conf": 0.5147,
+"second": "رشاش ماء",
+"margin": 0.178,
+"fam": "طبيعة",
+"fam_conf": 0.2078,
+"fam_second": "حيوان"
+},
+"newlib/292.ogg": {
+"cat": "منبه",
+"conf": 0.4295,
+"second": "خطأ وفشل",
+"margin": 0.0434,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4803,
+"fam_second": "حركة وانتقال"
+},
+"newlib/293.ogg": {
+"cat": "عملة معدنية",
+"conf": 0.4848,
+"second": "مثقاب كهربائي",
+"margin": 0.193,
+"fam": "حيوان",
+"fam_conf": 0.3666,
+"fam_second": "واجهة رقمية"
+},
+"newlib/294.ogg": {
+"cat": "عملة معدنية",
+"conf": 0.5595,
+"second": "جرس",
+"margin": 0.1783,
+"fam": "حيوان",
+"fam_conf": 0.3499,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/295.ogg": {
+"cat": "عملة معدنية",
+"conf": 0.3911,
+"second": "اصطدام",
+"margin": 0.1072,
+"fam": "حيوان",
+"fam_conf": 0.3795,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/296.ogg": {
+"cat": "منبه",
+"conf": 0.3247,
+"second": "تكتكة ساعة",
+"margin": 0.0088,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2688,
+"fam_second": "طبيعة"
+},
+"newlib/297.ogg": {
+"cat": "عملة معدنية",
+"conf": 0.4583,
+"second": "كيبورد وكتابة",
+"margin": 0.2092,
+"fam": "حيوان",
+"fam_conf": 0.3604,
+"fam_second": "واجهة رقمية"
+},
+"newlib/298.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.5247,
+"second": "ماكينة",
+"margin": 0.0247,
+"fam": "حيوان",
+"fam_conf": 0.2994,
+"fam_second": "آلة ومحرك"
+},
+"newlib/299.ogg": {
+"cat": "نقرة زر",
+"conf": 0.4143,
+"second": "كاميرا",
+"margin": 0.0129,
+"fam": "إنسان",
+"fam_conf": 0.2969,
+"fam_second": "آلة ومحرك"
+},
+"newlib/300.ogg": {
+"cat": "كحة",
+"conf": 0.4018,
+"second": "ماكينة",
+"margin": 0.0302,
+"fam": "حيوان",
+"fam_conf": 0.3385,
+"fam_second": "إنسان"
+},
+"newlib/301.ogg": {
+"cat": "ورق",
+"conf": 0.4285,
+"second": "خطوات",
+"margin": 0.1047,
+"fam": "حيوان",
+"fam_conf": 0.2996,
+"fam_second": "إنسان"
+},
+"newlib/302.ogg": {
+"cat": "ورق",
+"conf": 0.5812,
+"second": "رنة هاتف",
+"margin": 0.1773,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2697,
+"fam_second": "إنسان"
+},
+"newlib/303.ogg": {
+"cat": "عملة معدنية",
+"conf": 0.3193,
+"second": "خطوات",
+"margin": 0.0758,
+"fam": "حيوان",
+"fam_conf": 0.3523,
+"fam_second": "إنسان"
+},
+"newlib/304.ogg": {
+"cat": "إشعار",
+"conf": 0.613,
+"second": "نجاح وفوز",
+"margin": 0.2341,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4898,
+"fam_second": "إنسان"
+},
+"newlib/305.ogg": {
+"cat": "ورق",
+"conf": 0.5064,
+"second": "رياح",
+"margin": 0.2202,
+"fam": "إنسان",
+"fam_conf": 0.1439,
+"fam_second": "حركة وانتقال"
+},
+"newlib/306.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.2822,
+"second": "فأر",
+"margin": 0.0283,
+"fam": "حيوان",
+"fam_conf": 0.472,
+"fam_second": "إنسان"
+},
+"newlib/307.ogg": {
+"cat": "قرود",
+"conf": 0.3651,
+"second": "ضبع",
+"margin": 0.0155,
+"fam": "حيوان",
+"fam_conf": 0.3217,
+"fam_second": "إنسان"
+},
+"newlib/308.ogg": {
+"cat": "نار",
+"conf": 0.4169,
+"second": "ورق",
+"margin": 0.1376,
+"fam": "حيوان",
+"fam_conf": 0.287,
+"fam_second": "إنسان"
+},
+"newlib/309.ogg": {
+"cat": "مطر",
+"conf": 0.4006,
+"second": "اصطدام",
+"margin": 0.0643,
+"fam": "حيوان",
+"fam_conf": 0.2644,
+"fam_second": "إنسان"
+},
+"newlib/310.ogg": {
+"cat": "خطوات",
+"conf": 0.3204,
+"second": "رنة هاتف",
+"margin": 0.0704,
+"fam": "حيوان",
+"fam_conf": 0.2121,
+"fam_second": "إنسان"
+},
+"newlib/311.ogg": {
+"cat": "كحة",
+"conf": 0.3153,
+"second": "محرك سيارة",
+"margin": 0.0836,
+"fam": "حيوان",
+"fam_conf": 0.407,
+"fam_second": "إنسان"
+},
+"newlib/312.ogg": {
+"cat": "كهرباء",
+"conf": 0.4783,
+"second": "ضفدع",
+"margin": 0.2466,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2234,
+"fam_second": "حيوان"
+},
+"newlib/313.ogg": {
+"cat": "قرود",
+"conf": 0.3479,
+"second": "رعد",
+"margin": 0.0262,
+"fam": "حيوان",
+"fam_conf": 0.4074,
+"fam_second": "إنسان"
+},
+"newlib/314.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.2746,
+"second": "انتقال ووش",
+"margin": 0.0029,
+"fam": "حيوان",
+"fam_conf": 0.3303,
+"fam_second": "إنسان"
+},
+"newlib/315.ogg": {
+"cat": "ضفدع",
+"conf": 0.3992,
+"second": "قرود",
+"margin": 0.0736,
+"fam": "حيوان",
+"fam_conf": 0.3769,
+"fam_second": "إنسان"
+},
+"newlib/316.ogg": {
+"cat": "منبه",
+"conf": 0.5093,
+"second": "نار",
+"margin": 0.1091,
+"fam": "حيوان",
+"fam_conf": 0.3133,
+"fam_second": "إنسان"
+},
+"newlib/317.ogg": {
+"cat": "كحة",
+"conf": 0.3319,
+"second": "صفارة",
+"margin": 0.0313,
+"fam": "حيوان",
+"fam_conf": 0.4411,
+"fam_second": "إنسان"
+},
+"newlib/318.ogg": {
+"cat": "جرس",
+"conf": 0.5172,
+"second": "منبه",
+"margin": 0.1065,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2486,
+"fam_second": "طبيعة"
+},
+"newlib/319.ogg": {
+"cat": "سحر ولمعة",
+"conf": 0.4431,
+"second": "منبه",
+"margin": 0.0952,
+"fam": "واجهة رقمية",
+"fam_conf": 0.5253,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/320.ogg": {
+"cat": "جرس",
+"conf": 0.4583,
+"second": "سحر ولمعة",
+"margin": 0.0715,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3097,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/321.ogg": {
+"cat": "إشعار",
+"conf": 0.4826,
+"second": "لحن حزين",
+"margin": 0.0481,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3935,
+"fam_second": "موسيقى"
+},
+"newlib/322.ogg": {
+"cat": "عملة معدنية",
+"conf": 0.3165,
+"second": "زجاج يتكسر",
+"margin": 0.0039,
+"fam": "حيوان",
+"fam_conf": 0.2098,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/323.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.4463,
+"second": "منبه",
+"margin": 0.0664,
+"fam": "حيوان",
+"fam_conf": 0.3175,
+"fam_second": "إنسان"
+},
+"newlib/324.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.5515,
+"second": "منبه",
+"margin": 0.2057,
+"fam": "حيوان",
+"fam_conf": 0.204,
+"fam_second": "آلة ومحرك"
+},
+"newlib/325.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.3366,
+"second": "منبه",
+"margin": 0.0002,
+"fam": "حيوان",
+"fam_conf": 0.3091,
+"fam_second": "إنسان"
+},
+"newlib/326.ogg": {
+"cat": "كهرباء",
+"conf": 0.3649,
+"second": "دجاجة",
+"margin": 0.0672,
+"fam": "حيوان",
+"fam_conf": 0.2305,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/327.ogg": {
+"cat": "منبه",
+"conf": 0.3705,
+"second": "ديك",
+"margin": 0.0408,
+"fam": "موسيقى",
+"fam_conf": 0.1656,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/328.ogg": {
+"cat": "منبه",
+"conf": 0.4121,
+"second": "كهرباء",
+"margin": 0.0153,
+"fam": "حيوان",
+"fam_conf": 0.3062,
+"fam_second": "إنسان"
+},
+"newlib/329.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.3817,
+"second": "منبه",
+"margin": 0.0107,
+"fam": "حيوان",
+"fam_conf": 0.3931,
+"fam_second": "إنسان"
+},
+"newlib/330.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.3963,
+"second": "منبه",
+"margin": 0.0581,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4043,
+"fam_second": "إنسان"
+},
+"newlib/331.ogg": {
+"cat": "كحة",
+"conf": 0.2874,
+"second": "تكتكة ساعة",
+"margin": 0.0179,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2318,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/332.ogg": {
+"cat": "دجاجة",
+"conf": 0.3337,
+"second": "منبه",
+"margin": 0.0081,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2109,
+"fam_second": "حيوان"
+},
+"newlib/333.ogg": {
+"cat": "دجاجة",
+"conf": 0.2419,
+"second": "اصطدام",
+"margin": 0.0169,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2545,
+"fam_second": "حيوان"
+},
+"newlib/334.ogg": {
+"cat": "أكل",
+"conf": 0.3917,
+"second": "دجاجة",
+"margin": 0.0308,
+"fam": "حيوان",
+"fam_conf": 0.2255,
+"fam_second": "آلة ومحرك"
+},
+"newlib/335.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.4723,
+"second": "منبه",
+"margin": 0.0679,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.227,
+"fam_second": "إنسان"
+},
+"newlib/336.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.3447,
+"second": "دراجة نارية",
+"margin": 0.0208,
+"fam": "حيوان",
+"fam_conf": 0.2625,
+"fam_second": "إنسان"
+},
+"newlib/337.ogg": {
+"cat": "قرود",
+"conf": 0.3098,
+"second": "سحر ولمعة",
+"margin": 0.0045,
+"fam": "حيوان",
+"fam_conf": 0.2009,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/338.ogg": {
+"cat": "عملة معدنية",
+"conf": 0.3193,
+"second": "جرس",
+"margin": 0.0383,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2481,
+"fam_second": "حيوان"
+},
+"newlib/339.ogg": {
+"cat": "دجاجة",
+"conf": 0.346,
+"second": "منبه",
+"margin": 0.0332,
+"fam": "حيوان",
+"fam_conf": 0.1812,
+"fam_second": "حركة وانتقال"
+},
+"newlib/340.ogg": {
+"cat": "ماكينة",
+"conf": 0.3042,
+"second": "اصطدام",
+"margin": 0.0287,
+"fam": "إنسان",
+"fam_conf": 0.3366,
+"fam_second": "حيوان"
+},
+"newlib/341.ogg": {
+"cat": "منبه",
+"conf": 0.3905,
+"second": "دجاجة",
+"margin": 0.0861,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2529,
+"fam_second": "حيوان"
+},
+"newlib/342.ogg": {
+"cat": "حصان",
+"conf": 0.3486,
+"second": "كحة",
+"margin": 0.1252,
+"fam": "حيوان",
+"fam_conf": 0.3644,
+"fam_second": "إنسان"
+},
+"newlib/343.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.4576,
+"second": "ماكينة",
+"margin": 0.1022,
+"fam": "واجهة رقمية",
+"fam_conf": 0.1353,
+"fam_second": "آلة ومحرك"
+},
+"newlib/344.ogg": {
+"cat": "اصطدام",
+"conf": 0.3222,
+"second": "دجاجة",
+"margin": 0.0005,
+"fam": "إنسان",
+"fam_conf": 0.32,
+"fam_second": "واجهة رقمية"
+},
+"newlib/345.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.4058,
+"second": "دراجة نارية",
+"margin": 0.1113,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2077,
+"fam_second": "إنسان"
+},
+"newlib/346.ogg": {
+"cat": "مثقاب كهربائي",
+"conf": 0.68,
+"second": "كهرباء",
+"margin": 0.3251,
+"fam": "آلة ومحرك",
+"fam_conf": 0.3893,
+"fam_second": "حيوان"
+},
+"newlib/347.ogg": {
+"cat": "روبوت",
+"conf": 0.2827,
+"second": "كاميرا",
+"margin": 0.0479,
+"fam": "حيوان",
+"fam_conf": 0.3016,
+"fam_second": "إنسان"
+},
+"newlib/348.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.3288,
+"second": "دراجة نارية",
+"margin": 0.0037,
+"fam": "إنسان",
+"fam_conf": 0.1965,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/349.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.2637,
+"second": "خطوات",
+"margin": 0.0307,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2641,
+"fam_second": "آلة ومحرك"
+},
+"newlib/350.ogg": {
+"cat": "رشاش ماء",
+"conf": 0.4297,
+"second": "مثقاب كهربائي",
+"margin": 0.1033,
+"fam": "طبيعة",
+"fam_conf": 0.3043,
+"fam_second": "إنسان"
+},
+"newlib/351.ogg": {
+"cat": "كهرباء",
+"conf": 0.3361,
+"second": "رياح",
+"margin": 0.0551,
+"fam": "حيوان",
+"fam_conf": 0.3708,
+"fam_second": "إنسان"
+},
+"newlib/352.ogg": {
+"cat": "رشاش ماء",
+"conf": 0.3905,
+"second": "منبه",
+"margin": 0.0501,
+"fam": "طبيعة",
+"fam_conf": 0.32,
+"fam_second": "موسيقى"
+},
+"newlib/353.ogg": {
+"cat": "كحة",
+"conf": 0.2739,
+"second": "مؤثر كوميدي",
+"margin": 0.015,
+"fam": "إنسان",
+"fam_conf": 0.2419,
+"fam_second": "حيوان"
+},
+"newlib/354.ogg": {
+"cat": "رنة هاتف",
+"conf": 0.3892,
+"second": "رشاش ماء",
+"margin": 0.0076,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.1677,
+"fam_second": "طبيعة"
+},
+"newlib/355.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.2645,
+"second": "دجاجة",
+"margin": 0.0078,
+"fam": "إنسان",
+"fam_conf": 0.2418,
+"fam_second": "آلة ومحرك"
+},
+"newlib/356.ogg": {
+"cat": "أكل",
+"conf": 0.328,
+"second": "فأر",
+"margin": 0.0116,
+"fam": "حيوان",
+"fam_conf": 0.3764,
+"fam_second": "آلة ومحرك"
+},
+"newlib/357.ogg": {
+"cat": "نار",
+"conf": 0.3181,
+"second": "رشاش ماء",
+"margin": 0.1066,
+"fam": "حيوان",
+"fam_conf": 0.2061,
+"fam_second": "إنسان"
+},
+"newlib/358.ogg": {
+"cat": "رياح",
+"conf": 0.37,
+"second": "موج بحر",
+"margin": 0.0976,
+"fam": "حيوان",
+"fam_conf": 0.3686,
+"fam_second": "إنسان"
+},
+"newlib/359.ogg": {
+"cat": "زجاج يتكسر",
+"conf": 0.4601,
+"second": "سحر ولمعة",
+"margin": 0.0471,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2031,
+"fam_second": "واجهة رقمية"
+},
+"newlib/360.ogg": {
+"cat": "كهرباء",
+"conf": 0.3824,
+"second": "نحلة",
+"margin": 0.131,
+"fam": "إنسان",
+"fam_conf": 0.2858,
+"fam_second": "حيوان"
+},
+"newlib/361.ogg": {
+"cat": "أكل",
+"conf": 0.5812,
+"second": "حصان",
+"margin": 0.3766,
+"fam": "حيوان",
+"fam_conf": 0.3011,
+"fam_second": "إنسان"
+},
+"newlib/362.ogg": {
+"cat": "رشاش ماء",
+"conf": 0.5363,
+"second": "محرك قارب",
+"margin": 0.1296,
+"fam": "آلة ومحرك",
+"fam_conf": 0.4856,
+"fam_second": "حيوان"
+},
+"newlib/363.ogg": {
+"cat": "أكل",
+"conf": 0.3927,
+"second": "دراجة نارية",
+"margin": 0.1714,
+"fam": "إنسان",
+"fam_conf": 0.3195,
+"fam_second": "حيوان"
+},
+"newlib/364.ogg": {
+"cat": "ضبع",
+"conf": 0.2737,
+"second": "فأر",
+"margin": 0.0164,
+"fam": "إنسان",
+"fam_conf": 0.2038,
+"fam_second": "حيوان"
+},
+"newlib/365.ogg": {
+"cat": "كلاكس",
+"conf": 0.2841,
+"second": "دجاجة",
+"margin": 0.0019,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2207,
+"fam_second": "آلة ومحرك"
+},
+"newlib/366.ogg": {
+"cat": "كهرباء",
+"conf": 0.3796,
+"second": "نحلة",
+"margin": 0.0447,
+"fam": "طبيعة",
+"fam_conf": 0.3416,
+"fam_second": "آلة ومحرك"
+},
+"newlib/367.ogg": {
+"cat": "خطوات",
+"conf": 0.4025,
+"second": "رشاش ماء",
+"margin": 0.1009,
+"fam": "حركة وانتقال",
+"fam_conf": 0.3379,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/368.ogg": {
+"cat": "دجاجة",
+"conf": 0.2727,
+"second": "خطأ وفشل",
+"margin": 0.0198,
+"fam": "حركة وانتقال",
+"fam_conf": 0.2734,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/369.ogg": {
+"cat": "كيبورد وكتابة",
+"conf": 0.6001,
+"second": "طرق على الباب",
+"margin": 0.3242,
+"fam": "إنسان",
+"fam_conf": 0.189,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/370.ogg": {
+"cat": "رنة هاتف",
+"conf": 0.406,
+"second": "منبه",
+"margin": 0.007,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.1601,
+"fam_second": "طبيعة"
+},
+"newlib/371.ogg": {
+"cat": "واجهة ولمسات",
+"conf": 0.3262,
+"second": "نقرة زر",
+"margin": 0.0062,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2785,
+"fam_second": "حركة وانتقال"
+},
+"newlib/372.ogg": {
+"cat": "منبه",
+"conf": 0.5006,
+"second": "دراجة نارية",
+"margin": 0.1447,
+"fam": "إنسان",
+"fam_conf": 0.2666,
+"fam_second": "آلة ومحرك"
+},
+"newlib/373.ogg": {
+"cat": "خروف",
+"conf": 0.3489,
+"second": "طرق على الباب",
+"margin": 0.0115,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3326,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/374.ogg": {
+"cat": "كاميرا",
+"conf": 0.4184,
+"second": "ديك",
+"margin": 0.0762,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2919,
+"fam_second": "حيوان"
+},
+"newlib/375.ogg": {
+"cat": "طرق على الباب",
+"conf": 0.3645,
+"second": "تكتكة ساعة",
+"margin": 0.0165,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3238,
+"fam_second": "واجهة رقمية"
+},
+"newlib/376.ogg": {
+"cat": "منبه",
+"conf": 0.396,
+"second": "ماكينة",
+"margin": 0.1058,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2287,
+"fam_second": "حيوان"
+},
+"newlib/377.ogg": {
+"cat": "مثقاب كهربائي",
+"conf": 0.5108,
+"second": "صراخ",
+"margin": 0.1613,
+"fam": "حيوان",
+"fam_conf": 0.3846,
+"fam_second": "آلة ومحرك"
+},
+"newlib/378.ogg": {
+"cat": "رعد",
+"conf": 0.3197,
+"second": "دجاجة",
+"margin": 0.0282,
+"fam": "حيوان",
+"fam_conf": 0.237,
+"fam_second": "آلة ومحرك"
+},
+"newlib/379.ogg": {
+"cat": "مثقاب كهربائي",
+"conf": 0.484,
+"second": "قرود",
+"margin": 0.1598,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2529,
+"fam_second": "حيوان"
+},
+"newlib/380.ogg": {
+"cat": "حصان",
+"conf": 0.357,
+"second": "فيل",
+"margin": 0.043,
+"fam": "حيوان",
+"fam_conf": 0.2843,
+"fam_second": "آلة ومحرك"
+},
+"newlib/381.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.4559,
+"second": "خطوات",
+"margin": 0.0895,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3694,
+"fam_second": "واجهة رقمية"
+},
+"newlib/382.ogg": {
+"cat": "صفارة",
+"conf": 0.3542,
+"second": "تكتكة ساعة",
+"margin": 0.0259,
+"fam": "إنسان",
+"fam_conf": 0.3119,
+"fam_second": "آلة ومحرك"
+},
+"newlib/383.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.2969,
+"second": "اصطدام",
+"margin": 0.0078,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.4093,
+"fam_second": "آلة ومحرك"
+},
+"newlib/384.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.3392,
+"second": "اصطدام",
+"margin": 0.0481,
+"fam": "إنسان",
+"fam_conf": 0.3197,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/385.ogg": {
+"cat": "منبه",
+"conf": 0.3404,
+"second": "محرك سيارة",
+"margin": 0.0411,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3165,
+"fam_second": "آلة ومحرك"
+},
+"newlib/386.ogg": {
+"cat": "اصطدام",
+"conf": 0.407,
+"second": "مؤثر كوميدي",
+"margin": 0.0437,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.4378,
+"fam_second": "واجهة رقمية"
+},
+"newlib/387.ogg": {
+"cat": "إشعار",
+"conf": 0.3391,
+"second": "مؤثر رعب",
+"margin": 0.0423,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.1911,
+"fam_second": "إنسان"
+},
+"newlib/388.ogg": {
+"cat": "ديك",
+"conf": 0.305,
+"second": "رعد",
+"margin": 0.0427,
+"fam": "حيوان",
+"fam_conf": 0.1454,
+"fam_second": "إنسان"
+},
+"newlib/389.ogg": {
+"cat": "حصان",
+"conf": 0.3372,
+"second": "منبه",
+"margin": 0.048,
+"fam": "إنسان",
+"fam_conf": 0.2547,
+"fam_second": "حيوان"
+},
+"newlib/390.ogg": {
+"cat": "خطأ وفشل",
+"conf": 0.4272,
+"second": "نار",
+"margin": 0.0996,
+"fam": "إنسان",
+"fam_conf": 0.258,
+"fam_second": "حيوان"
+},
+"newlib/391.ogg": {
+"cat": "طلقة",
+"conf": 0.4547,
+"second": "تكتكة ساعة",
+"margin": 0.0313,
+"fam": "إنسان",
+"fam_conf": 0.3013,
+"fam_second": "حيوان"
+},
+"newlib/392.ogg": {
+"cat": "نار",
+"conf": 0.39,
+"second": "واجهة ولمسات",
+"margin": 0.1097,
+"fam": "إنسان",
+"fam_conf": 0.3516,
+"fam_second": "حيوان"
+},
+"newlib/393.ogg": {
+"cat": "مؤثر رعب",
+"conf": 0.3712,
+"second": "إشعار",
+"margin": 0.092,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3352,
+"fam_second": "إنسان"
+},
+"newlib/394.ogg": {
+"cat": "مؤثر رعب",
+"conf": 0.3898,
+"second": "رعد",
+"margin": 0.0429,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2866,
+"fam_second": "إنسان"
+},
+"newlib/395.ogg": {
+"cat": "انفجار",
+"conf": 0.4876,
+"second": "اصطدام",
+"margin": 0.1473,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.4586,
+"fam_second": "طبيعة"
+},
+"newlib/396.ogg": {
+"cat": "رعد",
+"conf": 0.3694,
+"second": "محرك قارب",
+"margin": 0.0117,
+"fam": "إنسان",
+"fam_conf": 0.2376,
+"fam_second": "حيوان"
+},
+"newlib/397.ogg": {
+"cat": "رياح",
+"conf": 0.3202,
+"second": "إشعار",
+"margin": 0.0447,
+"fam": "حركة وانتقال",
+"fam_conf": 0.1954,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/398.ogg": {
+"cat": "رعد",
+"conf": 0.3442,
+"second": "ضفدع",
+"margin": 0.0114,
+"fam": "إنسان",
+"fam_conf": 0.2766,
+"fam_second": "حيوان"
+},
+"newlib/399.ogg": {
+"cat": "عملة معدنية",
+"conf": 0.5356,
+"second": "سحر ولمعة",
+"margin": 0.2148,
+"fam": "واجهة رقمية",
+"fam_conf": 0.2543,
+"fam_second": "حيوان"
+},
+"newlib/400.ogg": {
+"cat": "نجاح وفوز",
+"conf": 0.4819,
+"second": "سحر ولمعة",
+"margin": 0.0183,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4919,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/401.ogg": {
+"cat": "عملة معدنية",
+"conf": 0.5633,
+"second": "جرس",
+"margin": 0.3206,
+"fam": "حيوان",
+"fam_conf": 0.2531,
+"fam_second": "إنسان"
+},
+"newlib/402.ogg": {
+"cat": "كهرباء",
+"conf": 0.2444,
+"second": "عملة معدنية",
+"margin": 0.0115,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.261,
+"fam_second": "حيوان"
+},
+"newlib/403.ogg": {
+"cat": "عملة معدنية",
+"conf": 0.477,
+"second": "سحر ولمعة",
+"margin": 0.2388,
+"fam": "حيوان",
+"fam_conf": 0.2219,
+"fam_second": "حركة وانتقال"
+},
+"newlib/404.ogg": {
+"cat": "اصطدام",
+"conf": 0.2959,
+"second": "زجاج يتكسر",
+"margin": 0.0147,
+"fam": "حيوان",
+"fam_conf": 0.2646,
+"fam_second": "طبيعة"
+},
+"newlib/405.ogg": {
+"cat": "منبه",
+"conf": 0.4839,
+"second": "ديك",
+"margin": 0.1671,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3333,
+"fam_second": "حركة وانتقال"
+},
+"newlib/406.ogg": {
+"cat": "جرس",
+"conf": 0.3232,
+"second": "دجاجة",
+"margin": 0.0315,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2091,
+"fam_second": "حيوان"
+},
+"newlib/407.ogg": {
+"cat": "كهرباء",
+"conf": 0.3299,
+"second": "منبه",
+"margin": 0.0484,
+"fam": "حيوان",
+"fam_conf": 0.2204,
+"fam_second": "إنسان"
+},
+"newlib/408.ogg": {
+"cat": "مثقاب كهربائي",
+"conf": 0.3184,
+"second": "روبوت",
+"margin": 0.0593,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.184,
+"fam_second": "إنسان"
+},
+"newlib/409.ogg": {
+"cat": "فيل",
+"conf": 0.39,
+"second": "سارينة",
+"margin": 0.0879,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2061,
+"fam_second": "إنسان"
+},
+"newlib/410.ogg": {
+"cat": "مثقاب كهربائي",
+"conf": 0.3892,
+"second": "بطة",
+"margin": 0.0289,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2487,
+"fam_second": "إنسان"
+},
+"newlib/411.ogg": {
+"cat": "طرق على الباب",
+"conf": 0.3409,
+"second": "ديك",
+"margin": 0.0297,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.323,
+"fam_second": "إنسان"
+},
+"newlib/412.ogg": {
+"cat": "باب يفتح ويقفل",
+"conf": 0.4638,
+"second": "طرق على الباب",
+"margin": 0.0887,
+"fam": "موسيقى",
+"fam_conf": 0.219,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/413.ogg": {
+"cat": "طرق على الباب",
+"conf": 0.3838,
+"second": "محرك سيارة",
+"margin": 0.0212,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3035,
+"fam_second": "حيوان"
+},
+"newlib/414.ogg": {
+"cat": "طرق على الباب",
+"conf": 0.5576,
+"second": "تكتكة ساعة",
+"margin": 0.2117,
+"fam": "حيوان",
+"fam_conf": 0.1877,
+"fam_second": "إنسان"
+},
+"newlib/415.ogg": {
+"cat": "عملة معدنية",
+"conf": 0.4716,
+"second": "محرك سيارة",
+"margin": 0.1243,
+"fam": "حيوان",
+"fam_conf": 0.2311,
+"fam_second": "موسيقى"
+},
+"newlib/416.ogg": {
+"cat": "عملة معدنية",
+"conf": 0.6001,
+"second": "جرس",
+"margin": 0.1875,
+"fam": "حيوان",
+"fam_conf": 0.2799,
+"fam_second": "آلة ومحرك"
+},
+"newlib/417.ogg": {
+"cat": "زجاج يتكسر",
+"conf": 0.6876,
+"second": "اصطدام",
+"margin": 0.2507,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3825,
+"fam_second": "حيوان"
+},
+"newlib/418.ogg": {
+"cat": "زجاج يتكسر",
+"conf": 0.5999,
+"second": "اصطدام",
+"margin": 0.0857,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.4148,
+"fam_second": "حيوان"
+},
+"newlib/419.ogg": {
+"cat": "ماء يتدفق",
+"conf": 0.5087,
+"second": "رشاش ماء",
+"margin": 0.2424,
+"fam": "طبيعة",
+"fam_conf": 0.2961,
+"fam_second": "موسيقى"
+},
+"newlib/420.ogg": {
+"cat": "ورق",
+"conf": 0.268,
+"second": "صفارة",
+"margin": 0.0042,
+"fam": "إنسان",
+"fam_conf": 0.3948,
+"fam_second": "حيوان"
+},
+"newlib/421.ogg": {
+"cat": "ورق",
+"conf": 0.4843,
+"second": "رنة هاتف",
+"margin": 0.1303,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2404,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/422.ogg": {
+"cat": "روبوت",
+"conf": 0.3258,
+"second": "ورق",
+"margin": 0.0942,
+"fam": "حركة وانتقال",
+"fam_conf": 0.2401,
+"fam_second": "إنسان"
+},
+"newlib/423.ogg": {
+"cat": "ورق",
+"conf": 0.4102,
+"second": "رياح",
+"margin": 0.161,
+"fam": "حيوان",
+"fam_conf": 0.235,
+"fam_second": "إنسان"
+},
+"newlib/424.ogg": {
+"cat": "فأر",
+"conf": 0.3303,
+"second": "كحة",
+"margin": 0.1267,
+"fam": "حيوان",
+"fam_conf": 0.2142,
+"fam_second": "آلة ومحرك"
+},
+"newlib/425.ogg": {
+"cat": "نار",
+"conf": 0.4518,
+"second": "تكتكة ساعة",
+"margin": 0.1041,
+"fam": "إنسان",
+"fam_conf": 0.215,
+"fam_second": "آلة ومحرك"
+},
+"newlib/426.ogg": {
+"cat": "عملة معدنية",
+"conf": 0.263,
+"second": "مثقاب كهربائي",
+"margin": 0.0149,
+"fam": "حيوان",
+"fam_conf": 0.4549,
+"fam_second": "آلة ومحرك"
+},
+"newlib/427.ogg": {
+"cat": "عملة معدنية",
+"conf": 0.4386,
+"second": "اصطدام",
+"margin": 0.1437,
+"fam": "حيوان",
+"fam_conf": 0.2905,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/428.ogg": {
+"cat": "عملة معدنية",
+"conf": 0.3841,
+"second": "جرس",
+"margin": 0.0471,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2352,
+"fam_second": "حيوان"
+},
+"newlib/429.ogg": {
+"cat": "ضفدع",
+"conf": 0.4204,
+"second": "بطة",
+"margin": 0.0083,
+"fam": "إنسان",
+"fam_conf": 0.4168,
+"fam_second": "حيوان"
+},
+"newlib/430.ogg": {
+"cat": "اصطدام",
+"conf": 0.4691,
+"second": "انفجار",
+"margin": 0.0716,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.465,
+"fam_second": "واجهة رقمية"
+},
+"newlib/431.ogg": {
+"cat": "طرق على الباب",
+"conf": 0.6725,
+"second": "دجاجة",
+"margin": 0.2973,
+"fam": "إنسان",
+"fam_conf": 0.2327,
+"fam_second": "حيوان"
+},
+"newlib/432.ogg": {
+"cat": "طرق على الباب",
+"conf": 0.6684,
+"second": "تكتكة ساعة",
+"margin": 0.2727,
+"fam": "حيوان",
+"fam_conf": 0.313,
+"fam_second": "إنسان"
+},
+"newlib/433.ogg": {
+"cat": "ديك",
+"conf": 0.2988,
+"second": "دجاجة",
+"margin": 0.0115,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3169,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/434.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.4818,
+"second": "دجاجة",
+"margin": 0.2135,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.1025,
+"fam_second": "موسيقى"
+},
+"newlib/435.ogg": {
+"cat": "ماء يتدفق",
+"conf": 0.3817,
+"second": "رشاش ماء",
+"margin": 0.0004,
+"fam": "طبيعة",
+"fam_conf": 0.182,
+"fam_second": "آلة ومحرك"
+},
+"newlib/436.ogg": {
+"cat": "رشاش ماء",
+"conf": 0.4821,
+"second": "ماء يتدفق",
+"margin": 0.0519,
+"fam": "طبيعة",
+"fam_conf": 0.3067,
+"fam_second": "إنسان"
+},
+"newlib/437.ogg": {
+"cat": "ماء يتدفق",
+"conf": 0.4983,
+"second": "سحر ولمعة",
+"margin": 0.276,
+"fam": "موسيقى",
+"fam_conf": 0.1753,
+"fam_second": "طبيعة"
+},
+"newlib/438.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.6322,
+"second": "منبه",
+"margin": 0.2725,
+"fam": "إنسان",
+"fam_conf": 0.192,
+"fam_second": "حيوان"
+},
+"newlib/439.ogg": {
+"cat": "منبه",
+"conf": 0.547,
+"second": "تكتكة ساعة",
+"margin": 0.0119,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2328,
+"fam_second": "حركة وانتقال"
+},
+"newlib/440.ogg": {
+"cat": "كاميرا",
+"conf": 0.5022,
+"second": "منبه",
+"margin": 0.0614,
+"fam": "آلة ومحرك",
+"fam_conf": 0.3428,
+"fam_second": "حيوان"
+},
+"newlib/441.ogg": {
+"cat": "كاميرا",
+"conf": 0.5938,
+"second": "مثقاب كهربائي",
+"margin": 0.1814,
+"fam": "حيوان",
+"fam_conf": 0.2651,
+"fam_second": "آلة ومحرك"
+},
+"newlib/442.ogg": {
+"cat": "ورق",
+"conf": 0.4113,
+"second": "روبوت",
+"margin": 0.0651,
+"fam": "حيوان",
+"fam_conf": 0.2385,
+"fam_second": "آلة ومحرك"
+},
+"newlib/443.ogg": {
+"cat": "انفجار",
+"conf": 0.4318,
+"second": "اصطدام",
+"margin": 0.1114,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.4002,
+"fam_second": "إنسان"
+},
+"newlib/444.ogg": {
+"cat": "سارينة",
+"conf": 0.447,
+"second": "بومة",
+"margin": 0.095,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3087,
+"fam_second": "إنسان"
+},
+"newlib/445.ogg": {
+"cat": "اصطدام",
+"conf": 0.3937,
+"second": "زجاج يتكسر",
+"margin": 0.0493,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.5401,
+"fam_second": "واجهة رقمية"
+},
+"newlib/446.ogg": {
+"cat": "اصطدام",
+"conf": 0.2392,
+"second": "محرك قارب",
+"margin": 0.0189,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3048,
+"fam_second": "آلة ومحرك"
+},
+"newlib/447.ogg": {
+"cat": "انفجار",
+"conf": 0.4452,
+"second": "رعد",
+"margin": 0.0131,
+"fam": "طبيعة",
+"fam_conf": 0.2918,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/448.ogg": {
+"cat": "انتقال ووش",
+"conf": 0.4195,
+"second": "خطوات",
+"margin": 0.0291,
+"fam": "حركة وانتقال",
+"fam_conf": 0.3173,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/449.ogg": {
+"cat": "اصطدام",
+"conf": 0.3448,
+"second": "تكتكة ساعة",
+"margin": 0.0068,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.4579,
+"fam_second": "حركة وانتقال"
+},
+"newlib/450.ogg": {
+"cat": "نار",
+"conf": 0.4567,
+"second": "انفجار",
+"margin": 0.0909,
+"fam": "طبيعة",
+"fam_conf": 0.2752,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/451.ogg": {
+"cat": "لعبة فيديو",
+"conf": 0.2959,
+"second": "تكتكة ساعة",
+"margin": 0.0165,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2948,
+"fam_second": "واجهة رقمية"
+},
+"newlib/452.ogg": {
+"cat": "انتقال ووش",
+"conf": 0.2566,
+"second": "حصان",
+"margin": 0.0006,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.1684,
+"fam_second": "حركة وانتقال"
+},
+"newlib/453.ogg": {
+"cat": "موج بحر",
+"conf": 0.3505,
+"second": "انفجار",
+"margin": 0.0014,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3054,
+"fam_second": "طبيعة"
+},
+"newlib/454.ogg": {
+"cat": "انفجار",
+"conf": 0.314,
+"second": "رعد",
+"margin": 0.0867,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2385,
+"fam_second": "طبيعة"
+},
+"newlib/455.ogg": {
+"cat": "طرق على الباب",
+"conf": 0.3348,
+"second": "كحة",
+"margin": 0.0079,
+"fam": "إنسان",
+"fam_conf": 0.1844,
+"fam_second": "آلة ومحرك"
+},
+"newlib/456.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.4157,
+"second": "خطوات",
+"margin": 0.0842,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.364,
+"fam_second": "إنسان"
+},
+"newlib/457.ogg": {
+"cat": "سحر ولمعة",
+"conf": 0.233,
+"second": "فأر",
+"margin": 0.0284,
+"fam": "حركة وانتقال",
+"fam_conf": 0.2733,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/458.ogg": {
+"cat": "طلقة",
+"conf": 0.3378,
+"second": "محرك سيارة",
+"margin": 0.0123,
+"fam": "إنسان",
+"fam_conf": 0.2919,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/459.ogg": {
+"cat": "رشاش ماء",
+"conf": 0.3472,
+"second": "مؤثر كوميدي",
+"margin": 0.0247,
+"fam": "إنسان",
+"fam_conf": 0.2069,
+"fam_second": "طبيعة"
+},
+"newlib/460.ogg": {
+"cat": "اصطدام",
+"conf": 0.4108,
+"second": "سحر ولمعة",
+"margin": 0.1148,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.424,
+"fam_second": "واجهة رقمية"
+},
+"newlib/461.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.3376,
+"second": "إشعار",
+"margin": 0.0711,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.333,
+"fam_second": "واجهة رقمية"
+},
+"newlib/462.ogg": {
+"cat": "ضبع",
+"conf": 0.2784,
+"second": "اصطدام",
+"margin": 0.002,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2878,
+"fam_second": "حركة وانتقال"
+},
+"newlib/463.ogg": {
+"cat": "طلقة",
+"conf": 0.2832,
+"second": "ذبابة",
+"margin": 0.0506,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3749,
+"fam_second": "حركة وانتقال"
+},
+"newlib/464.ogg": {
+"cat": "ماكينة",
+"conf": 0.3022,
+"second": "محرك سيارة",
+"margin": 0.006,
+"fam": "حركة وانتقال",
+"fam_conf": 0.3873,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/465.ogg": {
+"cat": "انتقال ووش",
+"conf": 0.5495,
+"second": "تكتكة ساعة",
+"margin": 0.1322,
+"fam": "حيوان",
+"fam_conf": 0.4248,
+"fam_second": "إنسان"
+},
+"newlib/466.ogg": {
+"cat": "خطوات",
+"conf": 0.4339,
+"second": "بقرة",
+"margin": 0.1629,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2762,
+"fam_second": "إنسان"
+},
+"newlib/467.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.3183,
+"second": "طلقة",
+"margin": 0.0324,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.347,
+"fam_second": "إنسان"
+},
+"newlib/468.ogg": {
+"cat": "خطوات",
+"conf": 0.3762,
+"second": "اصطدام",
+"margin": 0.1012,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3245,
+"fam_second": "إنسان"
+},
+"newlib/469.ogg": {
+"cat": "خطوات",
+"conf": 0.4763,
+"second": "رنة هاتف",
+"margin": 0.2055,
+"fam": "إنسان",
+"fam_conf": 0.1801,
+"fam_second": "حيوان"
+},
+"newlib/470.ogg": {
+"cat": "خطوات",
+"conf": 0.3287,
+"second": "دراجة نارية",
+"margin": 0.0801,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2448,
+"fam_second": "حيوان"
+},
+"newlib/471.ogg": {
+"cat": "صراخ",
+"conf": 0.2959,
+"second": "خروف",
+"margin": 0.0128,
+"fam": "إنسان",
+"fam_conf": 0.4916,
+"fam_second": "حيوان"
+},
+"newlib/472.ogg": {
+"cat": "صراخ",
+"conf": 0.2376,
+"second": "كحة",
+"margin": 0.0843,
+"fam": "إنسان",
+"fam_conf": 0.2419,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/473.ogg": {
+"cat": "كحة",
+"conf": 0.4498,
+"second": "دجاجة",
+"margin": 0.1478,
+"fam": "إنسان",
+"fam_conf": 0.3868,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/474.ogg": {
+"cat": "طلقة",
+"conf": 0.3443,
+"second": "اصطدام",
+"margin": 0.0032,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3154,
+"fam_second": "إنسان"
+},
+"newlib/475.ogg": {
+"cat": "صراخ",
+"conf": 0.2871,
+"second": "دراجة نارية",
+"margin": 0.0088,
+"fam": "إنسان",
+"fam_conf": 0.4644,
+"fam_second": "حيوان"
+},
+"newlib/476.ogg": {
+"cat": "مؤثر رعب",
+"conf": 0.417,
+"second": "عملة معدنية",
+"margin": 0.1291,
+"fam": "إنسان",
+"fam_conf": 0.1759,
+"fam_second": "موسيقى"
+},
+"newlib/477.ogg": {
+"cat": "انفجار",
+"conf": 0.4619,
+"second": "بومة",
+"margin": 0.0757,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3051,
+"fam_second": "إنسان"
+},
+"newlib/478.ogg": {
+"cat": "رعد",
+"conf": 0.568,
+"second": "انفجار",
+"margin": 0.1785,
+"fam": "إنسان",
+"fam_conf": 0.2875,
+"fam_second": "طبيعة"
+},
+"newlib/479.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.3629,
+"second": "ماكينة",
+"margin": 0.0199,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3037,
+"fam_second": "إنسان"
+},
+"newlib/480.ogg": {
+"cat": "روبوت",
+"conf": 0.4702,
+"second": "اصطدام",
+"margin": 0.1939,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2519,
+"fam_second": "واجهة رقمية"
+},
+"newlib/481.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.4695,
+"second": "خطوات",
+"margin": 0.114,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3403,
+"fam_second": "إنسان"
+},
+"newlib/482.ogg": {
+"cat": "مؤثر رعب",
+"conf": 0.3739,
+"second": "تكتكة ساعة",
+"margin": 0.0007,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3453,
+"fam_second": "إنسان"
+},
+"newlib/483.ogg": {
+"cat": "سارينة",
+"conf": 0.4634,
+"second": "إشعار",
+"margin": 0.1934,
+"fam": "حركة وانتقال",
+"fam_conf": 0.1924,
+"fam_second": "واجهة رقمية"
+},
+"newlib/484.ogg": {
+"cat": "مؤثر رعب",
+"conf": 0.4664,
+"second": "تكتكة ساعة",
+"margin": 0.0588,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.1729,
+"fam_second": "إنسان"
+},
+"newlib/485.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.3505,
+"second": "محرك طائرة",
+"margin": 0.0126,
+"fam": "موسيقى",
+"fam_conf": 0.2314,
+"fam_second": "حركة وانتقال"
+},
+"newlib/486.ogg": {
+"cat": "انتقال ووش",
+"conf": 0.3369,
+"second": "منبه",
+"margin": 0.109,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.303,
+"fam_second": "آلة ومحرك"
+},
+"newlib/487.ogg": {
+"cat": "سارينة",
+"conf": 0.5616,
+"second": "كلاكس",
+"margin": 0.1753,
+"fam": "موسيقى",
+"fam_conf": 0.2901,
+"fam_second": "طبيعة"
+},
+"newlib/488.ogg": {
+"cat": "طلقة",
+"conf": 0.3194,
+"second": "ماكينة",
+"margin": 0.0275,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.4518,
+"fam_second": "آلة ومحرك"
+},
+"newlib/489.ogg": {
+"cat": "طلقة",
+"conf": 0.4855,
+"second": "انفجار",
+"margin": 0.1372,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3398,
+"fam_second": "آلة ومحرك"
+},
+"newlib/490.ogg": {
+"cat": "طلقة",
+"conf": 0.3751,
+"second": "انفجار",
+"margin": 0.0696,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3561,
+"fam_second": "إنسان"
+},
+"newlib/491.ogg": {
+"cat": "طلقة",
+"conf": 0.4402,
+"second": "كلب",
+"margin": 0.1112,
+"fam": "إنسان",
+"fam_conf": 0.1895,
+"fam_second": "حيوان"
+},
+"newlib/492.ogg": {
+"cat": "طلقة",
+"conf": 0.2933,
+"second": "دراجة نارية",
+"margin": 0.0543,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.4238,
+"fam_second": "حركة وانتقال"
+},
+"newlib/493.ogg": {
+"cat": "طلقة",
+"conf": 0.406,
+"second": "اصطدام",
+"margin": 0.0697,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3645,
+"fam_second": "آلة ومحرك"
+},
+"newlib/494.ogg": {
+"cat": "طلقة",
+"conf": 0.3948,
+"second": "إشعار",
+"margin": 0.0813,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3098,
+"fam_second": "موسيقى"
+},
+"newlib/495.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.3679,
+"second": "ديك",
+"margin": 0.057,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3121,
+"fam_second": "آلة ومحرك"
+},
+"newlib/496.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.3109,
+"second": "كهرباء",
+"margin": 0.0212,
+"fam": "آلة ومحرك",
+"fam_conf": 0.3753,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/497.ogg": {
+"cat": "كاميرا",
+"conf": 0.2801,
+"second": "ديك",
+"margin": 0.0407,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3211,
+"fam_second": "آلة ومحرك"
+},
+"newlib/498.ogg": {
+"cat": "عملة معدنية",
+"conf": 0.4274,
+"second": "جرس",
+"margin": 0.0767,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2454,
+"fam_second": "آلة ومحرك"
+},
+"newlib/499.ogg": {
+"cat": "انفجار",
+"conf": 0.4522,
+"second": "اصطدام",
+"margin": 0.1979,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.4146,
+"fam_second": "طبيعة"
+},
+"newlib/500.ogg": {
+"cat": "انفجار",
+"conf": 0.4481,
+"second": "رعد",
+"margin": 0.1022,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3487,
+"fam_second": "طبيعة"
+},
+"newlib/501.ogg": {
+"cat": "انفجار",
+"conf": 0.488,
+"second": "رعد",
+"margin": 0.0425,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.4803,
+"fam_second": "طبيعة"
+},
+"newlib/502.ogg": {
+"cat": "انفجار",
+"conf": 0.2887,
+"second": "اصطدام",
+"margin": 0.0101,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3489,
+"fam_second": "إنسان"
+},
+"newlib/503.ogg": {
+"cat": "اصطدام",
+"conf": 0.4493,
+"second": "مؤثر رعب",
+"margin": 0.0627,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.5477,
+"fam_second": "واجهة رقمية"
+},
+"newlib/504.ogg": {
+"cat": "جرس",
+"conf": 0.3454,
+"second": "تكتكة ساعة",
+"margin": 0.0119,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3779,
+"fam_second": "واجهة رقمية"
+},
+"newlib/505.ogg": {
+"cat": "سحر ولمعة",
+"conf": 0.4088,
+"second": "زجاج يتكسر",
+"margin": 0.1182,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3398,
+"fam_second": "واجهة رقمية"
+},
+"newlib/506.ogg": {
+"cat": "اصطدام",
+"conf": 0.3555,
+"second": "انتقال ووش",
+"margin": 0.0327,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.361,
+"fam_second": "حركة وانتقال"
+},
+"newlib/507.ogg": {
+"cat": "اصطدام",
+"conf": 0.3011,
+"second": "مؤثر كوميدي",
+"margin": 0.0159,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.4072,
+"fam_second": "حركة وانتقال"
+},
+"newlib/508.ogg": {
+"cat": "خطوات",
+"conf": 0.3591,
+"second": "اصطدام",
+"margin": 0.0803,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3686,
+"fam_second": "واجهة رقمية"
+},
+"newlib/509.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.3138,
+"second": "خطوات",
+"margin": 0.0154,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2545,
+"fam_second": "واجهة رقمية"
+},
+"newlib/510.ogg": {
+"cat": "انفجار",
+"conf": 0.3139,
+"second": "اصطدام",
+"margin": 0.0161,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3885,
+"fam_second": "طبيعة"
+},
+"newlib/511.ogg": {
+"cat": "قماش",
+"conf": 0.4164,
+"second": "أسد",
+"margin": 0.0238,
+"fam": "حيوان",
+"fam_conf": 0.3068,
+"fam_second": "إنسان"
+},
+"newlib/512.ogg": {
+"cat": "اصطدام",
+"conf": 0.4733,
+"second": "انفجار",
+"margin": 0.1422,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.4623,
+"fam_second": "طبيعة"
+},
+"newlib/513.ogg": {
+"cat": "فيل",
+"conf": 0.3496,
+"second": "حصان",
+"margin": 0.0064,
+"fam": "حيوان",
+"fam_conf": 0.3074,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/514.ogg": {
+"cat": "رياح",
+"conf": 0.4337,
+"second": "محرك طائرة",
+"margin": 0.0108,
+"fam": "حركة وانتقال",
+"fam_conf": 0.4722,
+"fam_second": "حيوان"
+},
+"newlib/515.ogg": {
+"cat": "كلاكس",
+"conf": 0.5496,
+"second": "محرك سيارة",
+"margin": 0.0962,
+"fam": "حيوان",
+"fam_conf": 0.1377,
+"fam_second": "حركة وانتقال"
+},
+"newlib/516.ogg": {
+"cat": "طرق على الباب",
+"conf": 0.279,
+"second": "محرك سيارة",
+"margin": 0.0467,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.1535,
+"fam_second": "حيوان"
+},
+"newlib/517.ogg": {
+"cat": "كلاكس",
+"conf": 0.4908,
+"second": "محرك سيارة",
+"margin": 0.0736,
+"fam": "آلة ومحرك",
+"fam_conf": 0.1431,
+"fam_second": "حركة وانتقال"
+},
+"newlib/518.ogg": {
+"cat": "كلاكس",
+"conf": 0.4643,
+"second": "محرك سيارة",
+"margin": 0.0768,
+"fam": "آلة ومحرك",
+"fam_conf": 0.1933,
+"fam_second": "حيوان"
+},
+"newlib/519.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.4385,
+"second": "حصان",
+"margin": 0.0668,
+"fam": "حيوان",
+"fam_conf": 0.3266,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/520.ogg": {
+"cat": "خطأ وفشل",
+"conf": 0.4314,
+"second": "بطة",
+"margin": 0.1064,
+"fam": "آلة ومحرك",
+"fam_conf": 0.3314,
+"fam_second": "إنسان"
+},
+"newlib/521.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.5528,
+"second": "بقرة",
+"margin": 0.1161,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2893,
+"fam_second": "إنسان"
+},
+"newlib/522.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.4821,
+"second": "محرك سيارة",
+"margin": 0.17,
+"fam": "إنسان",
+"fam_conf": 0.3076,
+"fam_second": "آلة ومحرك"
+},
+"newlib/523.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.6274,
+"second": "محرك سيارة",
+"margin": 0.1524,
+"fam": "إنسان",
+"fam_conf": 0.2973,
+"fam_second": "آلة ومحرك"
+},
+"newlib/524.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.6117,
+"second": "محرك قارب",
+"margin": 0.0861,
+"fam": "آلة ومحرك",
+"fam_conf": 0.4117,
+"fam_second": "إنسان"
+},
+"newlib/525.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.5882,
+"second": "محرك سيارة",
+"margin": 0.1074,
+"fam": "آلة ومحرك",
+"fam_conf": 0.3642,
+"fam_second": "إنسان"
+},
+"newlib/526.ogg": {
+"cat": "كلاكس",
+"conf": 0.3847,
+"second": "دجاجة",
+"margin": 0.0113,
+"fam": "حيوان",
+"fam_conf": 0.1439,
+"fam_second": "طبيعة"
+},
+"newlib/527.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.5343,
+"second": "كلاكس",
+"margin": 0.2009,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2924,
+"fam_second": "إنسان"
+},
+"newlib/528.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.4293,
+"second": "مدينة وزحمة",
+"margin": 0.1002,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2463,
+"fam_second": "إنسان"
+},
+"newlib/529.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.5598,
+"second": "دراجة نارية",
+"margin": 0.1972,
+"fam": "إنسان",
+"fam_conf": 0.2581,
+"fam_second": "آلة ومحرك"
+},
+"newlib/530.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.6343,
+"second": "محرك قارب",
+"margin": 0.0963,
+"fam": "آلة ومحرك",
+"fam_conf": 0.5436,
+"fam_second": "حيوان"
+},
+"newlib/531.ogg": {
+"cat": "ضفدع",
+"conf": 0.4344,
+"second": "رعد",
+"margin": 0.0273,
+"fam": "حيوان",
+"fam_conf": 0.2697,
+"fam_second": "إنسان"
+},
+"newlib/532.ogg": {
+"cat": "رشاش ماء",
+"conf": 0.6555,
+"second": "ماء يتدفق",
+"margin": 0.3002,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3115,
+"fam_second": "طبيعة"
+},
+"newlib/533.ogg": {
+"cat": "محرك طائرة",
+"conf": 0.5241,
+"second": "دراجة نارية",
+"margin": 0.0578,
+"fam": "حيوان",
+"fam_conf": 0.3461,
+"fam_second": "آلة ومحرك"
+},
+"newlib/534.ogg": {
+"cat": "رشاش ماء",
+"conf": 0.6344,
+"second": "اصطدام",
+"margin": 0.2836,
+"fam": "إنسان",
+"fam_conf": 0.2603,
+"fam_second": "طبيعة"
+},
+"newlib/535.ogg": {
+"cat": "موج بحر",
+"conf": 0.3116,
+"second": "ماكينة",
+"margin": 0.026,
+"fam": "آلة ومحرك",
+"fam_conf": 0.259,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/536.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.4753,
+"second": "محرك سيارة",
+"margin": 0.1658,
+"fam": "طبيعة",
+"fam_conf": 0.3259,
+"fam_second": "إنسان"
+},
+"newlib/537.ogg": {
+"cat": "جرس",
+"conf": 0.5549,
+"second": "عملة معدنية",
+"margin": 0.1003,
+"fam": "حيوان",
+"fam_conf": 0.2864,
+"fam_second": "آلة ومحرك"
+},
+"newlib/538.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.3319,
+"second": "رنة هاتف",
+"margin": 0.0347,
+"fam": "طبيعة",
+"fam_conf": 0.2724,
+"fam_second": "حيوان"
+},
+"newlib/539.ogg": {
+"cat": "روبوت",
+"conf": 0.4196,
+"second": "رشاش ماء",
+"margin": 0.1114,
+"fam": "إنسان",
+"fam_conf": 0.2978,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/540.ogg": {
+"cat": "كلاكس",
+"conf": 0.4084,
+"second": "فيل",
+"margin": 0.0099,
+"fam": "إنسان",
+"fam_conf": 0.174,
+"fam_second": "آلة ومحرك"
+},
+"newlib/541.ogg": {
+"cat": "صفارة",
+"conf": 0.4559,
+"second": "منبه",
+"margin": 0.1606,
+"fam": "إنسان",
+"fam_conf": 0.227,
+"fam_second": "حيوان"
+},
+"newlib/542.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.4033,
+"second": "ماكينة",
+"margin": 0.0997,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2385,
+"fam_second": "إنسان"
+},
+"newlib/543.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.4868,
+"second": "مدينة وزحمة",
+"margin": 0.1631,
+"fam": "إنسان",
+"fam_conf": 0.2646,
+"fam_second": "حيوان"
+},
+"newlib/544.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.482,
+"second": "دراجة نارية",
+"margin": 0.0165,
+"fam": "حيوان",
+"fam_conf": 0.248,
+"fam_second": "طبيعة"
+},
+"newlib/545.ogg": {
+"cat": "مدينة وزحمة",
+"conf": 0.4098,
+"second": "حصان",
+"margin": 0.0472,
+"fam": "حيوان",
+"fam_conf": 0.1697,
+"fam_second": "حركة وانتقال"
+},
+"newlib/546.ogg": {
+"cat": "روبوت",
+"conf": 0.3558,
+"second": "حصان",
+"margin": 0.1079,
+"fam": "إنسان",
+"fam_conf": 0.2316,
+"fam_second": "موسيقى"
+},
+"newlib/547.ogg": {
+"cat": "نار",
+"conf": 0.2897,
+"second": "ديك",
+"margin": 0.0296,
+"fam": "آلة ومحرك",
+"fam_conf": 0.3281,
+"fam_second": "حيوان"
+},
+"newlib/548.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.4845,
+"second": "دراجة نارية",
+"margin": 0.1697,
+"fam": "حركة وانتقال",
+"fam_conf": 0.3535,
+"fam_second": "طبيعة"
+},
+"newlib/549.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.5362,
+"second": "دراجة نارية",
+"margin": 0.1658,
+"fam": "إنسان",
+"fam_conf": 0.2263,
+"fam_second": "آلة ومحرك"
+},
+"newlib/550.ogg": {
+"cat": "محرك سيارة",
+"conf": 0.4108,
+"second": "كلاكس",
+"margin": 0.03,
+"fam": "حركة وانتقال",
+"fam_conf": 0.291,
+"fam_second": "واجهة رقمية"
+},
+"newlib/551.ogg": {
+"cat": "كلاكس",
+"conf": 0.4346,
+"second": "محرك سيارة",
+"margin": 0.1943,
+"fam": "طبيعة",
+"fam_conf": 0.1539,
+"fam_second": "حيوان"
+},
+"newlib/552.ogg": {
+"cat": "كلاكس",
+"conf": 0.4146,
+"second": "محرك سيارة",
+"margin": 0.1611,
+"fam": "طبيعة",
+"fam_conf": 0.1383,
+"fam_second": "آلة ومحرك"
+},
+"newlib/553.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.4424,
+"second": "سارينة",
+"margin": 0.0089,
+"fam": "حركة وانتقال",
+"fam_conf": 0.1963,
+"fam_second": "إنسان"
+},
+"newlib/554.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.6485,
+"second": "محرك سيارة",
+"margin": 0.1571,
+"fam": "آلة ومحرك",
+"fam_conf": 0.3742,
+"fam_second": "إنسان"
+},
+"newlib/555.ogg": {
+"cat": "كلاكس",
+"conf": 0.3191,
+"second": "فيل",
+"margin": 0.0493,
+"fam": "طبيعة",
+"fam_conf": 0.114,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/556.ogg": {
+"cat": "محرك قارب",
+"conf": 0.4228,
+"second": "مطر",
+"margin": 0.0354,
+"fam": "طبيعة",
+"fam_conf": 0.3474,
+"fam_second": "آلة ومحرك"
+},
+"newlib/557.ogg": {
+"cat": "كلاكس",
+"conf": 0.4202,
+"second": "مؤثر رعب",
+"margin": 0.0618,
+"fam": "إنسان",
+"fam_conf": 0.0651,
+"fam_second": "موسيقى"
+},
+"newlib/558.ogg": {
+"cat": "كلاكس",
+"conf": 0.4848,
+"second": "محرك سيارة",
+"margin": 0.1298,
+"fam": "آلة ومحرك",
+"fam_conf": 0.1323,
+"fam_second": "طبيعة"
+},
+"newlib/559.ogg": {
+"cat": "محرك طائرة",
+"conf": 0.5025,
+"second": "دراجة نارية",
+"margin": 0.0022,
+"fam": "حيوان",
+"fam_conf": 0.4183,
+"fam_second": "آلة ومحرك"
+},
+"newlib/560.ogg": {
+"cat": "محرك طائرة",
+"conf": 0.5559,
+"second": "دراجة نارية",
+"margin": 0.0916,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2634,
+"fam_second": "إنسان"
+},
+"newlib/561.ogg": {
+"cat": "محرك طائرة",
+"conf": 0.5749,
+"second": "دراجة نارية",
+"margin": 0.1236,
+"fam": "إنسان",
+"fam_conf": 0.1779,
+"fam_second": "آلة ومحرك"
+},
+"newlib/562.ogg": {
+"cat": "جرس",
+"conf": 0.6769,
+"second": "عملة معدنية",
+"margin": 0.2623,
+"fam": "إنسان",
+"fam_conf": 0.2749,
+"fam_second": "طبيعة"
+},
+"newlib/563.ogg": {
+"cat": "إشعار",
+"conf": 0.3877,
+"second": "رسالة جديدة",
+"margin": 0.0086,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3635,
+"fam_second": "إنسان"
+},
+"newlib/564.ogg": {
+"cat": "واجهة ولمسات",
+"conf": 0.3976,
+"second": "منبه",
+"margin": 0.1112,
+"fam": "إنسان",
+"fam_conf": 0.2589,
+"fam_second": "حيوان"
+},
+"newlib/565.ogg": {
+"cat": "خطأ وفشل",
+"conf": 0.4609,
+"second": "سارينة",
+"margin": 0.1305,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2189,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/566.ogg": {
+"cat": "منبه",
+"conf": 0.448,
+"second": "سارينة",
+"margin": 0.0364,
+"fam": "آلة ومحرك",
+"fam_conf": 0.3233,
+"fam_second": "حيوان"
+},
+"newlib/567.ogg": {
+"cat": "خطأ وفشل",
+"conf": 0.4397,
+"second": "منبه",
+"margin": 0.014,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2613,
+"fam_second": "حيوان"
+},
+"newlib/568.ogg": {
+"cat": "رنة هاتف",
+"conf": 0.4781,
+"second": "منبه",
+"margin": 0.0905,
+"fam": "موسيقى",
+"fam_conf": 0.1936,
+"fam_second": "واجهة رقمية"
+},
+"newlib/569.ogg": {
+"cat": "كاميرا",
+"conf": 0.4559,
+"second": "منبه",
+"margin": 0.2103,
+"fam": "آلة ومحرك",
+"fam_conf": 0.3485,
+"fam_second": "حيوان"
+},
+"newlib/570.ogg": {
+"cat": "روبوت",
+"conf": 0.2388,
+"second": "ماكينة",
+"margin": 0.0013,
+"fam": "حيوان",
+"fam_conf": 0.2235,
+"fam_second": "آلة ومحرك"
+},
+"newlib/571.ogg": {
+"cat": "كاميرا",
+"conf": 0.3831,
+"second": "منبه",
+"margin": 0.0692,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2748,
+"fam_second": "حيوان"
+},
+"newlib/572.ogg": {
+"cat": "كاميرا",
+"conf": 0.5128,
+"second": "مثقاب كهربائي",
+"margin": 0.2608,
+"fam": "آلة ومحرك",
+"fam_conf": 0.3059,
+"fam_second": "حيوان"
+},
+"newlib/573.ogg": {
+"cat": "منبه",
+"conf": 0.4794,
+"second": "رنة هاتف",
+"margin": 0.1622,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2923,
+"fam_second": "حيوان"
+},
+"newlib/574.ogg": {
+"cat": "منبه",
+"conf": 0.414,
+"second": "تكتكة ساعة",
+"margin": 0.0009,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2825,
+"fam_second": "حركة وانتقال"
+},
+"newlib/575.ogg": {
+"cat": "دجاجة",
+"conf": 0.2892,
+"second": "محرك سيارة",
+"margin": 0.0431,
+"fam": "حيوان",
+"fam_conf": 0.3357,
+"fam_second": "إنسان"
+},
+"newlib/576.ogg": {
+"cat": "دجاجة",
+"conf": 0.2391,
+"second": "كيبورد وكتابة",
+"margin": 0.0134,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2746,
+"fam_second": "حيوان"
+},
+"newlib/577.ogg": {
+"cat": "منبه",
+"conf": 0.4516,
+"second": "تكتكة ساعة",
+"margin": 0.1238,
+"fam": "حيوان",
+"fam_conf": 0.182,
+"fam_second": "موسيقى"
+},
+"newlib/578.ogg": {
+"cat": "رنة هاتف",
+"conf": 0.6303,
+"second": "منبه",
+"margin": 0.089,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.1586,
+"fam_second": "آلة ومحرك"
+},
+"newlib/579.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.4072,
+"second": "فأر",
+"margin": 0.0045,
+"fam": "حيوان",
+"fam_conf": 0.3667,
+"fam_second": "إنسان"
+},
+"newlib/580.ogg": {
+"cat": "صفارة",
+"conf": 0.5282,
+"second": "بومة",
+"margin": 0.098,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2432,
+"fam_second": "حركة وانتقال"
+},
+"newlib/581.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.4455,
+"second": "بطة",
+"margin": 0.0116,
+"fam": "حيوان",
+"fam_conf": 0.3565,
+"fam_second": "آلة ومحرك"
+},
+"newlib/582.ogg": {
+"cat": "نار",
+"conf": 0.234,
+"second": "كهرباء",
+"margin": 0.0218,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.2696,
+"fam_second": "حيوان"
+},
+"newlib/583.ogg": {
+"cat": "رسالة جديدة",
+"conf": 0.4167,
+"second": "سارينة",
+"margin": 0.1931,
+"fam": "واجهة رقمية",
+"fam_conf": 0.4326,
+"fam_second": "موسيقى"
+},
+"newlib/584.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.2878,
+"second": "منبه",
+"margin": 0.0189,
+"fam": "حيوان",
+"fam_conf": 0.3428,
+"fam_second": "إنسان"
+},
+"newlib/585.ogg": {
+"cat": "صفارة",
+"conf": 0.3465,
+"second": "مؤثر كوميدي",
+"margin": 0.0094,
+"fam": "حيوان",
+"fam_conf": 0.3955,
+"fam_second": "آلة ومحرك"
+},
+"newlib/586.ogg": {
+"cat": "فأر",
+"conf": 0.4258,
+"second": "صفارة",
+"margin": 0.0086,
+"fam": "حيوان",
+"fam_conf": 0.3511,
+"fam_second": "آلة ومحرك"
+},
+"newlib/587.ogg": {
+"cat": "صفارة",
+"conf": 0.4209,
+"second": "كهرباء",
+"margin": 0.0185,
+"fam": "حيوان",
+"fam_conf": 0.2183,
+"fam_second": "آلة ومحرك"
+},
+"newlib/588.ogg": {
+"cat": "فيل",
+"conf": 0.4109,
+"second": "رياح",
+"margin": 0.0746,
+"fam": "إنسان",
+"fam_conf": 0.2755,
+"fam_second": "حيوان"
+},
+"newlib/589.ogg": {
+"cat": "صفارة",
+"conf": 0.5199,
+"second": "زجاج يتكسر",
+"margin": 0.1625,
+"fam": "حيوان",
+"fam_conf": 0.1196,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/590.ogg": {
+"cat": "خطوات",
+"conf": 0.3352,
+"second": "صفارة",
+"margin": 0.0085,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.1601,
+"fam_second": "حركة وانتقال"
+},
+"newlib/591.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.335,
+"second": "صفارة",
+"margin": 0.0031,
+"fam": "حيوان",
+"fam_conf": 0.2716,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/592.ogg": {
+"cat": "نار",
+"conf": 0.5608,
+"second": "مطر",
+"margin": 0.1443,
+"fam": "طبيعة",
+"fam_conf": 0.3588,
+"fam_second": "موسيقى"
+},
+"newlib/593.ogg": {
+"cat": "ضفدع",
+"conf": 0.3579,
+"second": "كهرباء",
+"margin": 0.0145,
+"fam": "حيوان",
+"fam_conf": 0.2469,
+"fam_second": "إنسان"
+},
+"newlib/594.ogg": {
+"cat": "صفارة",
+"conf": 0.3493,
+"second": "أطفال يلعبون",
+"margin": 0.0486,
+"fam": "حيوان",
+"fam_conf": 0.1522,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/595.ogg": {
+"cat": "صفارة",
+"conf": 0.3527,
+"second": "أطفال يلعبون",
+"margin": 0.108,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.1588,
+"fam_second": "إنسان"
+},
+"newlib/596.ogg": {
+"cat": "طلقة",
+"conf": 0.3907,
+"second": "دراجة نارية",
+"margin": 0.0732,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3658,
+"fam_second": "إنسان"
+},
+"newlib/597.ogg": {
+"cat": "طلقة",
+"conf": 0.3422,
+"second": "دجاجة",
+"margin": 0.0577,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3054,
+"fam_second": "آلة ومحرك"
+},
+"newlib/598.ogg": {
+"cat": "جرس",
+"conf": 0.546,
+"second": "تكتكة ساعة",
+"margin": 0.1757,
+"fam": "إنسان",
+"fam_conf": 0.2714,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/599.ogg": {
+"cat": "جرس",
+"conf": 0.5427,
+"second": "تكتكة ساعة",
+"margin": 0.1562,
+"fam": "إنسان",
+"fam_conf": 0.2963,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/600.ogg": {
+"cat": "صفارة",
+"conf": 0.666,
+"second": "كلاكس",
+"margin": 0.3028,
+"fam": "حيوان",
+"fam_conf": 0.2512,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/601.ogg": {
+"cat": "صفارة",
+"conf": 0.5224,
+"second": "فأر",
+"margin": 0.1533,
+"fam": "حيوان",
+"fam_conf": 0.4176,
+"fam_second": "إنسان"
+},
+"newlib/602.ogg": {
+"cat": "سحر ولمعة",
+"conf": 0.6106,
+"second": "جرس",
+"margin": 0.3693,
+"fam": "طبيعة",
+"fam_conf": 0.2407,
+"fam_second": "واجهة رقمية"
+},
+"newlib/603.ogg": {
+"cat": "سحر ولمعة",
+"conf": 0.6033,
+"second": "مؤثر رعب",
+"margin": 0.3614,
+"fam": "واجهة رقمية",
+"fam_conf": 0.3025,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/604.ogg": {
+"cat": "ديك",
+"conf": 0.3384,
+"second": "خطوات",
+"margin": 0.0819,
+"fam": "حيوان",
+"fam_conf": 0.0981,
+"fam_second": "آلة ومحرك"
+},
+"newlib/605.ogg": {
+"cat": "رنة هاتف",
+"conf": 0.453,
+"second": "حصان",
+"margin": 0.0688,
+"fam": "حيوان",
+"fam_conf": 0.3329,
+"fam_second": "طبيعة"
+},
+"newlib/606.ogg": {
+"cat": "سارينة",
+"conf": 0.5822,
+"second": "كلب",
+"margin": 0.2193,
+"fam": "آلة ومحرك",
+"fam_conf": 0.2439,
+"fam_second": "حيوان"
+},
+"newlib/607.ogg": {
+"cat": "إشعار",
+"conf": 0.3157,
+"second": "خطوات",
+"margin": 0.0169,
+"fam": "إنسان",
+"fam_conf": 0.2529,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/608.ogg": {
+"cat": "انتقال ووش",
+"conf": 0.4087,
+"second": "مؤثر رعب",
+"margin": 0.1112,
+"fam": "حركة وانتقال",
+"fam_conf": 0.3485,
+"fam_second": "حيوان"
+},
+"newlib/609.ogg": {
+"cat": "ديك",
+"conf": 0.4065,
+"second": "أسد",
+"margin": 0.0077,
+"fam": "حيوان",
+"fam_conf": 0.3335,
+"fam_second": "إنسان"
+},
+"newlib/610.ogg": {
+"cat": "أسد",
+"conf": 0.4855,
+"second": "ضفدع",
+"margin": 0.1131,
+"fam": "حيوان",
+"fam_conf": 0.3319,
+"fam_second": "إنسان"
+},
+"newlib/611.ogg": {
+"cat": "دراجة نارية",
+"conf": 0.5044,
+"second": "ضفدع",
+"margin": 0.1409,
+"fam": "حيوان",
+"fam_conf": 0.4755,
+"fam_second": "إنسان"
+},
+"newlib/612.ogg": {
+"cat": "بقرة",
+"conf": 0.5048,
+"second": "فيل",
+"margin": 0.0379,
+"fam": "حيوان",
+"fam_conf": 0.311,
+"fam_second": "طبيعة"
+},
+"newlib/613.ogg": {
+"cat": "كلب",
+"conf": 0.4679,
+"second": "ديك",
+"margin": 0.1696,
+"fam": "حيوان",
+"fam_conf": 0.3844,
+"fam_second": "إنسان"
+},
+"newlib/614.ogg": {
+"cat": "أسد",
+"conf": 0.3752,
+"second": "ديك",
+"margin": 0.0399,
+"fam": "طبيعة",
+"fam_conf": 0.185,
+"fam_second": "حيوان"
+},
+"newlib/615.ogg": {
+"cat": "مؤثر كوميدي",
+"conf": 0.4829,
+"second": "ضبع",
+"margin": 0.0024,
+"fam": "حيوان",
+"fam_conf": 0.4841,
+"fam_second": "إنسان"
+},
+"newlib/616.ogg": {
+"cat": "ضحك",
+"conf": 0.5074,
+"second": "ضبع",
+"margin": 0.0822,
+"fam": "إنسان",
+"fam_conf": 0.4861,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/617.ogg": {
+"cat": "حصان",
+"conf": 0.2757,
+"second": "فيل",
+"margin": 0.0062,
+"fam": "حيوان",
+"fam_conf": 0.1823,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/618.ogg": {
+"cat": "رياح",
+"conf": 0.3649,
+"second": "حصان",
+"margin": 0.046,
+"fam": "إنسان",
+"fam_conf": 0.3391,
+"fam_second": "حيوان"
+},
+"newlib/619.ogg": {
+"cat": "حصان",
+"conf": 0.3239,
+"second": "مؤثر رعب",
+"margin": 0.0448,
+"fam": "إنسان",
+"fam_conf": 0.3273,
+"fam_second": "حيوان"
+},
+"newlib/620.ogg": {
+"cat": "ضبع",
+"conf": 0.4353,
+"second": "مؤثر كوميدي",
+"margin": 0.0075,
+"fam": "حيوان",
+"fam_conf": 0.4273,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/621.ogg": {
+"cat": "حصان",
+"conf": 0.3673,
+"second": "فأر",
+"margin": 0.051,
+"fam": "حيوان",
+"fam_conf": 0.5084,
+"fam_second": "إنسان"
+},
+"newlib/622.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.3845,
+"second": "خطوات",
+"margin": 0.0468,
+"fam": "إنسان",
+"fam_conf": 0.212,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/623.ogg": {
+"cat": "تكتكة ساعة",
+"conf": 0.3591,
+"second": "خطوات",
+"margin": 0.0259,
+"fam": "اصطدام وانفجار",
+"fam_conf": 0.3226,
+"fam_second": "إنسان"
+},
+"newlib/624.ogg": {
+"cat": "كحة",
+"conf": 0.3169,
+"second": "رياح",
+"margin": 0.1175,
+"fam": "إنسان",
+"fam_conf": 0.4575,
+"fam_second": "حيوان"
+},
+"newlib/625.ogg": {
+"cat": "كحة",
+"conf": 0.3279,
+"second": "روبوت",
+"margin": 0.0559,
+"fam": "إنسان",
+"fam_conf": 0.4417,
+"fam_second": "حيوان"
+},
+"newlib/626.ogg": {
+"cat": "أسد",
+"conf": 0.3174,
+"second": "نحلة",
+"margin": 0.0031,
+"fam": "حيوان",
+"fam_conf": 0.41,
+"fam_second": "إنسان"
+},
+"newlib/627.ogg": {
+"cat": "نحلة",
+"conf": 0.3732,
+"second": "أسد",
+"margin": 0.0121,
+"fam": "حيوان",
+"fam_conf": 0.3315,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/628.ogg": {
+"cat": "شرب",
+"conf": 0.3809,
+"second": "أكل",
+"margin": 0.0366,
+"fam": "إنسان",
+"fam_conf": 0.3322,
+"fam_second": "حيوان"
+},
+"newlib/629.ogg": {
+"cat": "أسد",
+"conf": 0.3968,
+"second": "ضفدع",
+"margin": 0.0097,
+"fam": "حيوان",
+"fam_conf": 0.3967,
+"fam_second": "طبيعة"
+},
+"newlib/630.ogg": {
+"cat": "ديك",
+"conf": 0.252,
+"second": "طفل يبكي",
+"margin": 0.0229,
+"fam": "إنسان",
+"fam_conf": 0.2194,
+"fam_second": "اصطدام وانفجار"
+},
+"newlib/631.ogg": {
+"cat": "ضفدع",
+"conf": 0.4702,
+"second": "مؤثر كوميدي",
+"margin": 0.038,
+"fam": "إنسان",
+"fam_conf": 0.5059,
+"fam_second": "حيوان"
+},
+"newlib/632.ogg": {
+"cat": "أسد",
+"conf": 0.4195,
+"second": "فيل",
+"margin": 0.0956,
+"fam": "حيوان",
+"fam_conf": 0.3174,
+"fam_second": "إنسان"
+}
+}

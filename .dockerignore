@@ -1,0 +1,7 @@
+bot_v2*.py
+bot_v3*.py
+bot_v40*.py
+bot_v41[0-5].py
+.git
+__pycache__
+*.pyc
